@@ -6,6 +6,8 @@ import 'package:jxledger/app/router.dart';
 import 'package:jxledger/features/cryptos/controller.dart';
 import 'package:jxledger/features/cryptos/model.dart';
 import 'package:jxledger/features/rates/controller.dart';
+import 'package:jxledger/features/transactions/batch/action.dart';
+import 'package:jxledger/features/transactions/batch/ops.dart';
 import 'package:jxledger/features/transactions/controller.dart';
 import 'package:jxledger/features/transactions/dialogs/batch_trade.dart';
 import 'package:jxledger/features/transactions/model.dart';
@@ -66,6 +68,10 @@ class _TestRatesController extends ChangeNotifier implements RatesController {
 class _TestTransactionsController extends ChangeNotifier implements TransactionsController {
   final children = <TransactionsModel>[];
   final closed = <TransactionsModel>[];
+  final removed = <TransactionsModel>[];
+  final updated = <TransactionsModel>[];
+  final refunded = <TransactionsModel>[];
+  final finalized = <TransactionsModel>[];
   final Map<String, TransactionsModel> indexed = {};
   var _nextId = 0;
 
@@ -109,6 +115,53 @@ class _TestTransactionsController extends ChangeNotifier implements Transactions
     indexed[tx.tid] = tx.copyWith(balance: Decimal.zero, status: TransactionStatus.closed.index);
     notifyListeners();
     return tx.uuid;
+  }
+
+  @override
+  Future<TransactionsBatchOps> batchOperation(TransactionsBatchOps ops) async {
+    final failedTags = <Object>{};
+
+    for (final action in ops.actions) {
+      if (action.tag != null && failedTags.contains(action.tag)) {
+        action.error = StateError('Skipped because a previous step in the group failed.');
+        continue;
+      }
+
+      try {
+        switch (action) {
+          case TransactionsAddAction(:final tx):
+            children.add(tx);
+            indexed[tx.tid] = tx;
+
+          case TransactionsCloseAction(:final tx):
+            closed.add(tx);
+            indexed[tx.tid] = tx.copyWith(balance: Decimal.zero, status: TransactionStatus.closed.index);
+
+          case TransactionsRemoveAction(:final tx):
+            removed.add(tx);
+            indexed.remove(tx.tid);
+
+          case TransactionsUpdateAction(:final tx):
+            updated.add(tx);
+            indexed[tx.tid] = tx;
+
+          case TransactionsRefundAction(:final tx):
+            refunded.add(tx);
+            indexed[tx.tid] = tx; // Adjust status/balance if needed
+
+          case TransactionsFinalizeAction(:final tx):
+            finalized.add(tx);
+            indexed[tx.tid] = tx; // Adjust status if needed
+        }
+        action.id = action.tx.tid;
+      } catch (e) {
+        action.error = e;
+        if (action.tag != null) failedTags.add(action.tag!);
+      }
+    }
+
+    notifyListeners();
+    return ops;
   }
 
   @override
@@ -376,7 +429,8 @@ void main() {
     await tester.tap(find.text('Trade').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Trade').last);
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
   }
 
   testWidgets('Rate mode multiplies each selected transaction balance by the rate', (tester) async {
