@@ -4,6 +4,7 @@ import 'package:data_table_2/data_table_2.dart';
 import 'package:flutter/material.dart';
 
 import '../../../app/exceptions.dart';
+import '../../../core/abstracts/exceptions.dart';
 import '../../../core/locator.dart';
 import '../../../mixins/selectable_table.dart';
 import '../../../mixins/state.dart';
@@ -200,47 +201,7 @@ class _TransactionsDialogsBatchEditState extends State<TransactionsDialogsBatchE
                     if (txs.isNotEmpty) _buildForm(),
                     if (txs.isNotEmpty) tableBuild(),
                     if (txs.isEmpty) const Text("No transactions to edit", style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 15.0, bottom: 5),
-                      child: Wrap(
-                        direction: Axis.horizontal,
-                        runSpacing: 20,
-                        spacing: 10,
-                        runAlignment: WrapAlignment.center,
-                        alignment: WrapAlignment.center,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          WidgetsButtonsAction(
-                            label: txs.isNotEmpty ? 'Cancel' : 'Close',
-                            onPressed: (_) => Navigator.pop(context),
-                            evaluator: (s) {
-                              _isProcessing ? s.disable() : s.normal();
-                            },
-                          ),
-                          if (txs.isNotEmpty)
-                            WidgetsDialogsAlert(
-                              label: "Update",
-                              padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 16),
-                              filledMode: true,
-                              dialogTitle: "Update Confirmation",
-                              dialogMessage: "This action is irreversible and will override any existing note and accents",
-                              dialogCancelLabel: "Cancel",
-                              dialogConfirmLabel: "Update",
-                              showMessage: false,
-                              initialState: WidgetsButtonActionState.action,
-                              tooltip: "Update all selected transactions",
-                              evaluator: (s) {
-                                if (_isProcessing) {
-                                  s.progress();
-                                  return;
-                                }
-                                selectableHasSelectedRows() ? s.action() : s.disable();
-                              },
-                              actionCompleteCallback: _handleSave,
-                            ),
-                        ],
-                      ),
-                    ),
+                    _buildButton(),
                   ],
                 ),
               ),
@@ -305,6 +266,50 @@ class _TransactionsDialogsBatchEditState extends State<TransactionsDialogsBatchE
     );
   }
 
+  Widget _buildButton() {
+    return Padding(
+      padding: const EdgeInsets.only(top: 15.0, bottom: 5),
+      child: Wrap(
+        direction: Axis.horizontal,
+        runSpacing: 20,
+        spacing: 10,
+        runAlignment: WrapAlignment.center,
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          WidgetsButtonsAction(
+            label: txs.isNotEmpty ? 'Cancel' : 'Close',
+            onPressed: (_) => Navigator.pop(context),
+            evaluator: (s) {
+              _isProcessing ? s.disable() : s.normal();
+            },
+          ),
+          if (txs.isNotEmpty)
+            WidgetsDialogsAlert(
+              label: "Update",
+              padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 16),
+              filledMode: true,
+              dialogTitle: "Update Confirmation",
+              dialogMessage: "This action is irreversible and will override any existing note and accents",
+              dialogCancelLabel: "Cancel",
+              dialogConfirmLabel: "Update",
+              showMessage: false,
+              initialState: WidgetsButtonActionState.action,
+              tooltip: "Update all selected transactions",
+              evaluator: (s) {
+                if (_isProcessing) {
+                  s.progress();
+                  return;
+                }
+                selectableHasSelectedRows() ? s.action() : s.disable();
+              },
+              actionCompleteCallback: _handleSave,
+            ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _handleSave() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -316,13 +321,28 @@ class _TransactionsDialogsBatchEditState extends State<TransactionsDialogsBatchE
 
     final ops = TransactionsBatchOps();
     for (final tx in stxs) {
-      final updated = tx.copyWith(
-        meta: {
-          ...tx.meta,
-          if (_noteEntry != null) 'group_notes': _noteEntry,
-          if (_accentColor != null) 'accent_color': _accentColor!.toARGB32().toRadixString(16).padLeft(8, '0'),
-        },
-      );
+      TransactionsModel? updated;
+      try {
+        updated = tx.copyWith(
+          meta: {
+            ...tx.meta,
+            if (_noteEntry != null) 'group_notes': _noteEntry,
+            if (_accentColor != null) 'accent_color': _accentColor!.toARGB32().toRadixString(16).padLeft(8, '0'),
+          },
+        );
+      } on CoreBaseException catch (e) {
+        widgetsNotifyError(e.userMessage);
+      } catch (e) {
+        widgetsNotifyError(e.toString());
+      }
+
+      if (updated == null) {
+        setState(() {
+          _isExiting = false;
+          _isProcessing = false;
+        });
+        return;
+      }
 
       ops.update(updated, tag: tx);
     }

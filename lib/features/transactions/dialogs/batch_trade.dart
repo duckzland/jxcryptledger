@@ -370,16 +370,11 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
   }
 
   Widget _buildForm() {
-    bool hasError = false;
-    if (_formKey.currentState != null) {
-      hasError = !_formKey.currentState!.validate();
-    }
-
     final isRateMode = _mode == TransactionsDialogBatchTradeMode.rate;
 
     return Form(
       key: _formKey,
-      autovalidateMode: AutovalidateMode.onUserInteractionIfError,
+      autovalidateMode: AutovalidateMode.disabled,
       child: LayoutBuilder(
         builder: (context, constraints) {
           if (constraints.maxWidth > 800) {
@@ -388,7 +383,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
               children: [
                 SizedBox(
                   width: double.infinity,
-                  height: hasError ? 110 : 92,
+                  height: 110,
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

@@ -243,60 +243,7 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
                     if (txs.isNotEmpty) tableBuild(),
                     if (txs.isEmpty) Text(emptyMessage, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
 
-                    Padding(
-                      padding: const EdgeInsets.only(top: 15.0, bottom: 5),
-                      child: Wrap(
-                        direction: Axis.horizontal,
-                        runSpacing: 20,
-                        spacing: 10,
-                        runAlignment: WrapAlignment.center,
-                        alignment: WrapAlignment.center,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          WidgetsButtonsAction(
-                            label: 'Cancel',
-                            onPressed: (_) => Navigator.pop(context),
-                            evaluator: (s) {
-                              _isProcessing ? s.disable() : s.normal();
-                            },
-                          ),
-                          if (txs.isNotEmpty)
-                            WidgetsDialogsAlert(
-                              label: buttonLabel,
-                              padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 16),
-                              filledMode: true,
-                              dialogTitle: confirmTitle,
-                              dialogMessage: confirmMessage,
-                              dialogCancelLabel: "Cancel",
-                              dialogConfirmLabel: buttonLabel,
-                              showMessage: false,
-                              initialState: buttonActionState,
-                              tooltip: tooltip,
-                              evaluator: (s) {
-                                if (_isProcessing) {
-                                  s.progress();
-                                  return;
-                                }
-                                if (selectableHasSelectedRows()) {
-                                  switch (widget.mode) {
-                                    case TransactionsBatchActionMode.close:
-                                    case TransactionsBatchActionMode.finalize:
-                                      s.warning();
-                                      break;
-                                    case TransactionsBatchActionMode.delete:
-                                    case TransactionsBatchActionMode.refund:
-                                      s.error();
-                                      break;
-                                  }
-                                } else {
-                                  s.disable();
-                                }
-                              },
-                              actionCompleteCallback: _handleSave,
-                            ),
-                        ],
-                      ),
-                    ),
+                    _buildButton(),
                   ],
                 ),
               ),
@@ -305,6 +252,63 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
             if (_isProcessing) WidgetsAsyncLoader.mask(),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildButton() {
+    return Padding(
+      padding: const EdgeInsets.only(top: 15.0, bottom: 5),
+      child: Wrap(
+        direction: Axis.horizontal,
+        runSpacing: 20,
+        spacing: 10,
+        runAlignment: WrapAlignment.center,
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          WidgetsButtonsAction(
+            label: 'Cancel',
+            onPressed: (_) => Navigator.pop(context),
+            evaluator: (s) {
+              _isProcessing ? s.disable() : s.normal();
+            },
+          ),
+          if (txs.isNotEmpty)
+            WidgetsDialogsAlert(
+              label: buttonLabel,
+              padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 16),
+              filledMode: true,
+              dialogTitle: confirmTitle,
+              dialogMessage: confirmMessage,
+              dialogCancelLabel: "Cancel",
+              dialogConfirmLabel: buttonLabel,
+              showMessage: false,
+              initialState: buttonActionState,
+              tooltip: tooltip,
+              evaluator: (s) {
+                if (_isProcessing) {
+                  s.progress();
+                  return;
+                }
+                if (selectableHasSelectedRows()) {
+                  switch (widget.mode) {
+                    case TransactionsBatchActionMode.close:
+                    case TransactionsBatchActionMode.finalize:
+                      s.warning();
+                      break;
+                    case TransactionsBatchActionMode.delete:
+                    case TransactionsBatchActionMode.refund:
+                      s.error();
+                      break;
+                  }
+                } else {
+                  s.disable();
+                }
+              },
+              actionCompleteCallback: _handleSave,
+            ),
+        ],
       ),
     );
   }
