@@ -374,7 +374,6 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
 
     return Form(
       key: _formKey,
-      autovalidateMode: AutovalidateMode.disabled,
       child: LayoutBuilder(
         builder: (context, constraints) {
           if (constraints.maxWidth > 800) {
