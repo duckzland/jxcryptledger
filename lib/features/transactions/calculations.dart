@@ -116,6 +116,10 @@ class TransactionCalculation {
     return txs.fold<Decimal>(Decimal.zero, (sum, tx) => Math.add(sum, (tx.isFinalized) ? tx.balance : Decimal.zero));
   }
 
+  Decimal totalCapitalAmount(List<TransactionsModel> txs) {
+    return txs.fold<Decimal>(Decimal.zero, (sum, tx) => Math.add(sum, (tx.isCapital) ? tx.srAmount : Decimal.zero));
+  }
+
   Map<int, Decimal> totalFinalizedGroup(List<TransactionsModel> txs) {
     final map = <int, Decimal>{};
 

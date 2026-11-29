@@ -111,6 +111,8 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
   Decimal _totalLoss = Decimal.zero;
   Decimal _totalGain = Decimal.zero;
   Decimal _plPercentage = Decimal.zero;
+  Decimal _totalCapital = Decimal.zero;
+  Decimal _totalCapitalUsed = Decimal.zero;
   Decimal? _customRate;
 
   bool _isReversed = false;
@@ -679,6 +681,12 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               spacing: 16,
               children: [
+                if (isCapital)
+                  TransactionsWidgetsPanelItem(
+                    title: 'Total Capital',
+                    subtitle: '${Utils.formatSmartDecimal(_totalCapital)} $_sourceSymbol',
+                  ),
+
                 TransactionsWidgetsPanelItem(
                   title: 'Total Balance',
                   subtitle: isCapital
@@ -686,29 +694,37 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
                       : '${Utils.formatSmartDecimal(_totalSourceBalance)} $_sourceSymbol - ${Utils.formatSmartDecimal(_totalBalance)} $_resultSymbol',
                 ),
 
+                if (isCapital)
+                  TransactionsWidgetsPanelItem(
+                    title: 'Total Used',
+                    subtitle: '${Utils.formatSmartDecimal(_totalCapitalUsed)} $_sourceSymbol',
+                  ),
+
                 if (!isCapital) TransactionsWidgetsPanelItem(title: 'Avg Rate', subtitle: Utils.formatSmartDecimal(_averageRate)),
 
                 if (_totalProfit != Decimal.zero)
                   TransactionsWidgetsPanelItem(
                     title: 'Profit',
-                    subtitle: Utils.formatSmartDecimal(_totalProfit),
+                    subtitle: "${Utils.formatSmartDecimal(_totalProfit)} $_sourceSymbol",
                     value: _totalProfit.toDouble(),
                   ),
 
                 if (_totalLoss != Decimal.zero)
                   TransactionsWidgetsPanelItem(title: 'Loss', subtitle: Utils.formatSmartDecimal(_totalLoss), value: _totalLoss.toDouble()),
 
-                TransactionsWidgetsPanelItem(
-                  title: 'Total P/L',
-                  subtitle: "${Utils.formatSmartDecimal(_totalPL)} $_sourceSymbol",
-                  value: _plPercentage.toDouble(),
-                ),
+                if (isCapital && _totalPL != Decimal.zero || !isCapital)
+                  TransactionsWidgetsPanelItem(
+                    title: 'Total P/L',
+                    subtitle: "${Utils.formatSmartDecimal(_totalPL)} $_sourceSymbol",
+                    value: _plPercentage.toDouble(),
+                  ),
 
-                TransactionsWidgetsPanelItem(
-                  title: 'P/L %',
-                  subtitle: '${Utils.formatSmartDecimal(_plPercentage, maxDecimals: 2)}%',
-                  value: _plPercentage.toDouble(),
-                ),
+                if (isCapital && _plPercentage != Decimal.zero || !isCapital)
+                  TransactionsWidgetsPanelItem(
+                    title: 'P/L %',
+                    subtitle: '${Utils.formatSmartDecimal(_plPercentage, maxDecimals: 2)}%',
+                    value: _plPercentage.toDouble(),
+                  ),
 
                 if (_totalGain != Decimal.zero)
                   TransactionsWidgetsPanelItem(
@@ -748,6 +764,14 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
     _totalProfit = _calc.totalProfit(atxs, _currentRate, reverse: _isReversed, shrinkPartial: true);
     _totalLoss = _calc.totalLoss(atxs, _currentRate, reverse: _isReversed, shrinkPartial: true);
     _plPercentage = _calc.profitLossPercentage(atxs, _currentRate, reverse: _isReversed, shrinkPartial: true);
+    _totalCapital = _calc.totalCapitalAmount(stxs);
+    _totalCapitalUsed = Math.subtract(_totalCapital, _totalBalance);
+
+    if (isCapital) {
+      _totalProfit = (_totalCapital < _totalBalance) ? (_totalBalance - _totalCapital) : Decimal.zero;
+      _totalPL = _totalProfit;
+      _plPercentage = _totalProfit > Decimal.zero ? Math.divide(_totalCapital, _totalProfit) : Decimal.zero;
+    }
   }
 
   void _reverseRateAction(WidgetsButtonsActionState s) {
