@@ -163,7 +163,7 @@ class TransactionsWidgetsButtonsAction extends StatelessWidget with MixinsAction
           actionData: tx,
           actionCallback: _actionRefund,
           actionCompleteCallback: onAction,
-          actionSuccessMessage: "${tx.srAmountText} $sourceSymbol - ${tx.balanceText} $targetSymbol transaction deleted.",
+          actionSuccessMessage: "${tx.srAmountText} $sourceSymbol - ${tx.balanceText} $targetSymbol transaction refunded.",
         ),
       );
       states.add(WidgetsButtonActionState.error);
@@ -186,7 +186,7 @@ class TransactionsWidgetsButtonsAction extends StatelessWidget with MixinsAction
           actionData: tx,
           actionCallback: txController.close,
           actionCompleteCallback: onAction,
-          actionSuccessMessage: "${tx.srAmountText} - ${tx.balanceText} transaction closed.",
+          actionSuccessMessage: "${tx.srAmountText} $sourceSymbol - ${tx.balanceText} $targetSymbol transaction closed.",
         ),
       );
       states.add(WidgetsButtonActionState.warning);
@@ -207,9 +207,9 @@ class TransactionsWidgetsButtonsAction extends StatelessWidget with MixinsAction
           dialogMessage: "Are you sure you want to finalize this transaction?",
           dialogConfirmLabel: "finalize",
           actionData: tx,
-          actionCallback: txController.finalize,
+          actionCallback: _actionFinalize,
           actionCompleteCallback: onAction,
-          actionSuccessMessage: "${tx.srAmountText} - ${tx.balanceText} transaction finalized.",
+          actionSuccessMessage: "${tx.srAmountText} $sourceSymbol - ${tx.balanceText} $targetSymbol transaction finalized.",
         ),
       );
       states.add(WidgetsButtonActionState.warning);
@@ -226,20 +226,34 @@ class TransactionsWidgetsButtonsAction extends StatelessWidget with MixinsAction
     );
   }
 
-  Future<void> _actionRefund(TransactionsModel tx) async {
+  Future<void> _actionFinalize(TransactionsModel tx) async {
+    await txController.finalize(tx);
+
     if (onExit != null) {
-      onExit?.call();
-      await Future.delayed(Duration(milliseconds: 150));
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        onExit?.call();
+      });
     }
+  }
+
+  Future<void> _actionRefund(TransactionsModel tx) async {
     await txController.refund(tx);
+
+    if (onExit != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        onExit?.call();
+      });
+    }
   }
 
   Future<void> _actionDelete(TransactionsModel tx) async {
-    if (onExit != null) {
-      onExit?.call();
-      await Future.delayed(Duration(milliseconds: 150));
-    }
     await txController.remove(tx);
+
+    if (onExit != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        onExit?.call();
+      });
+    }
   }
 
   void _evaluatorShowBalance(WidgetsButtonsActionState s) {

@@ -153,6 +153,8 @@ class TransactionsPageState extends State<TransactionsPage>
 
   @override
   Widget actionbarLeftAction() {
+    final isEmpty = txController.isEmpty();
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       spacing: 10,
@@ -443,29 +445,31 @@ class TransactionsPageState extends State<TransactionsPage>
               },
             ),
 
-            WidgetsDialogsExport(
-              key: const Key("export-button-batch"),
-              tooltip: "Export transactions from database",
-              label: "Export DB",
-              suggestedPrefix: "transactions_",
-              onExport: txController.exportDatabase,
-              isEmpty: txController.isEmpty,
-            ),
+            if (!isEmpty)
+              WidgetsDialogsExport(
+                key: const Key("export-button-batch"),
+                tooltip: "Export transactions from database",
+                label: "Export DB",
+                suggestedPrefix: "transactions_",
+                onExport: txController.exportDatabase,
+                isEmpty: txController.isEmpty,
+              ),
 
-            WidgetsDialogsReset(
-              key: const Key("reset-button-batch"),
-              tooltip: "Reset transactions database",
-              label: "Reset DB",
-              dialogTitle: "Delete All Transactions",
-              dialogMessage:
-                  "This will delete all transactions and all of its history.\n"
-                  "This action cannot be undone.",
-              onWipe: () {
-                states.removeByPrefix('tx-group');
-                return txController.wipe();
-              },
-              isEmpty: txController.isEmpty,
-            ),
+            if (!isEmpty)
+              WidgetsDialogsReset(
+                key: const Key("reset-button-batch"),
+                tooltip: "Reset transactions database",
+                label: "Reset DB",
+                dialogTitle: "Delete All Transactions",
+                dialogMessage:
+                    "This will delete all transactions and all of its history.\n"
+                    "This action cannot be undone.",
+                onWipe: () {
+                  states.removeByPrefix('tx-group');
+                  return txController.wipe();
+                },
+                isEmpty: txController.isEmpty,
+              ),
           ],
         ),
       ],

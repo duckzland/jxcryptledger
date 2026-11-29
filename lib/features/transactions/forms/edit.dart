@@ -412,7 +412,9 @@ class _TransactionFormEditState extends State<TransactionFormEdit> {
       );
 
       await _txController.update(tx);
-      widget.onSave?.call(null, tx);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        widget.onSave?.call(null, tx);
+      });
     } on ValidationException catch (e) {
       widget.onSave?.call(e, null);
     } catch (e) {

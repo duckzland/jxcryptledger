@@ -346,7 +346,9 @@ class _TransactionFormTradeState extends State<TransactionFormTrade> {
       }
 
       await _txController.add(child);
-      widget.onSave?.call(null, child);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        widget.onSave?.call(null, child);
+      });
     } on ValidationException catch (e) {
       widget.onSave?.call(e, null);
     } catch (e) {

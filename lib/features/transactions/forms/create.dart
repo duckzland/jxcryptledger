@@ -300,7 +300,9 @@ class _TransactionFormCreateState extends State<TransactionFormCreate> {
       );
 
       await _txController.add(tx);
-      widget.onSave?.call(null, tx);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        widget.onSave?.call(null, tx);
+      });
     } on ValidationException catch (e) {
       widget.onSave?.call(e, null);
     } catch (e) {

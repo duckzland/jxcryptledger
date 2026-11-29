@@ -337,7 +337,7 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
     }
 
     if (ops.isAllSuccess) {
-      widgetsNotifySuccess(successMessage);
+      if (txs.isNotEmpty) widgetsNotifySuccess(successMessage);
     } else {
       widget.onSave?.call(
         ops.toException(
@@ -348,7 +348,9 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
     }
 
     if (txs.isEmpty) {
-      widget.onSave?.call(null);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        widget.onSave?.call(null);
+      });
       return;
     }
 

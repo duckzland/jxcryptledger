@@ -74,8 +74,10 @@ mixin MixinsActionable {
 
       onComplete?.call();
 
-      if (showMessage && context != null && context.mounted && successMessage != null) {
-        widgetsNotifySuccess(successMessage, ctx: context);
+      if (showMessage && successMessage != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          widgetsNotifySuccess(successMessage);
+        });
       }
     } on CoreBaseException catch (e) {
       if (showMessage && context != null && context.mounted) {

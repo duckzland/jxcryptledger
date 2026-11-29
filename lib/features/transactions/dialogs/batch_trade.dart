@@ -922,14 +922,16 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     }
 
     if (ops.isAllSuccess) {
-      widgetsNotifySuccess("Trade completed successfully.");
+      if (txs.isNotEmpty) widgetsNotifySuccess("Trade completed successfully.");
     } else {
       logln(ops.failedMessages.join('\n'));
       widget.onSave?.call(ops.toException(AppErrorCode.batchOpsFailed, "Failed to trade some of the transactions."));
     }
 
     if (txs.isEmpty) {
-      widget.onSave?.call(null);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        widget.onSave?.call(null);
+      });
       return;
     }
 

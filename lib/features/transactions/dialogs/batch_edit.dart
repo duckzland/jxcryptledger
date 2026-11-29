@@ -334,7 +334,7 @@ class _TransactionsDialogsBatchEditState extends State<TransactionsDialogsBatchE
     }
 
     if (ops.isAllSuccess) {
-      widgetsNotifySuccess("Updating transactions completed successfully.");
+      if (txs.isNotEmpty) widgetsNotifySuccess("Updating transactions completed successfully.");
     } else {
       widget.onSave?.call(
         ops.toException(AppErrorCode.batchOpsFailed, 'Unable to edit the selected transactions. Please check their status and try again.'),
@@ -342,7 +342,9 @@ class _TransactionsDialogsBatchEditState extends State<TransactionsDialogsBatchE
     }
 
     if (txs.isEmpty) {
-      widget.onSave?.call(null);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        widget.onSave?.call(null);
+      });
       return;
     }
 

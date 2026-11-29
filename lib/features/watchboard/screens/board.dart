@@ -203,29 +203,34 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
               showDialogBeforeImport: true,
               onImport: _actionImport,
             ),
-            WidgetsDialogsExport(
-              key: const Key("export-button-batch"),
-              label: "Export DB",
-              tooltip: "Export watchboard from database",
-              suggestedPrefix: "watchboards_",
-              onExport: _pxController.exportDatabase,
-              isEmpty: _pxController.isEmpty,
-            ),
-            WidgetsDialogsReset(
-              key: const Key("reset-button-batch"),
-              label: "Reset DB",
-              tooltip: "Reset watchboard database",
-              dialogTitle: "Reset Watchboard Database",
-              dialogMessage:
-                  "This will delete all watchboard entries.\n"
-                  "This action cannot be undone.",
-              onWipe: _actionWipe,
-              isEmpty: _pxController.isEmpty,
-            ),
+
+            if (_pxController.isNotEmpty())
+              WidgetsDialogsExport(
+                key: const Key("export-button-batch"),
+                label: "Export DB",
+                tooltip: "Export watchboard from database",
+                suggestedPrefix: "watchboards_",
+                onExport: _pxController.exportDatabase,
+                isEmpty: _pxController.isEmpty,
+              ),
+
+            if (_pxController.isNotEmpty())
+              WidgetsDialogsReset(
+                key: const Key("reset-button-batch"),
+                label: "Reset DB",
+                tooltip: "Reset watchboard database",
+                dialogTitle: "Reset Watchboard Database",
+                dialogMessage:
+                    "This will delete all watchboard entries.\n"
+                    "This action cannot be undone.",
+                onWipe: _actionWipe,
+                isEmpty: _pxController.isEmpty,
+              ),
           ],
         ),
       ];
     }
+
     return Row(mainAxisSize: MainAxisSize.min, spacing: 10, children: navigation);
   }
 
