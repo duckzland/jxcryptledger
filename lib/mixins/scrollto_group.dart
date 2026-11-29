@@ -53,6 +53,10 @@ mixin MixinsScrollToGroup<T extends StatefulWidget, K extends CoreModelWithId> {
     final keysB = b.keys.toList();
 
     for (int i = 0; i < keysA.length; i++) {
+      if (i >= keysB.length) {
+        return keysA[i];
+      }
+      
       if (keysA[i] != keysB[i] && !keysB.contains(keysA[i])) {
         return keysA[i];
       }

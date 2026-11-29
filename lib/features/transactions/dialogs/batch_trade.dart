@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app/exceptions.dart';
 import '../../../app/theme.dart';
+import '../../../core/abstracts/exceptions.dart';
 import '../../../core/locator.dart';
 import '../../../core/log.dart';
 import '../../../core/math.dart';
@@ -228,6 +229,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
                 selectableSetSelected(row['uuid'], v!);
                 _updateField();
                 _updateResult(rateableAmount);
+                _updateTableState();
               });
             }
           : null,
@@ -278,6 +280,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
             selectableOnSelectAll(() => tableData.map((r) => r['uuid'] as String))(selected);
             setState(() {
               _updateField();
+              _updateTableState();
             });
           },
           columns: tableColumns,
@@ -307,133 +310,14 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: 16,
                   children: [
-                    if (txs.isNotEmpty)
-                      Row(
-                        spacing: 6,
-                        children: [
-                          const Text("Trading Transactions", style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
-                          const Spacer(),
-                          WidgetsButtonsAction(
-                            icon: Icons.account_balance_wallet_outlined,
-                            iconSize: 14,
-                            padding: const EdgeInsets.all(10),
-                            minimumSize: const Size(40, 40),
-                            tooltip: _mode == TransactionsDialogBatchTradeMode.balance ? "Show rate mode" : "Show custom balance",
-                            onPressed: (s) {
-                              setState(() {
-                                _mode = _mode == TransactionsDialogBatchTradeMode.balance
-                                    ? TransactionsDialogBatchTradeMode.rate
-                                    : TransactionsDialogBatchTradeMode.balance;
-                                _updateField();
-                              });
-
-                              switch (_mode) {
-                                case TransactionsDialogBatchTradeMode.profit:
-                                  s.primary();
-                                  break;
-                                case TransactionsDialogBatchTradeMode.balance:
-                                  s.action();
-                                  break;
-                                case TransactionsDialogBatchTradeMode.rate:
-                                  s.normal();
-                                  break;
-                              }
-                            },
-                            evaluator: (s) {
-                              if (_isProcessing) {
-                                s.disable();
-                                return;
-                              }
-
-                              switch (_mode) {
-                                case TransactionsDialogBatchTradeMode.profit:
-                                  s.primary();
-                                  break;
-                                case TransactionsDialogBatchTradeMode.balance:
-                                  s.action();
-                                  break;
-                                case TransactionsDialogBatchTradeMode.rate:
-                                  s.normal();
-                                  break;
-                              }
-                            },
-                          ),
-                          WidgetsButtonsAction(
-                            icon: Icons.note_add,
-                            iconSize: 14,
-                            padding: const EdgeInsets.all(10),
-                            minimumSize: const Size(40, 40),
-                            tooltip: _showNotes ? "Hide notes" : "Show Notes",
-                            onPressed: (s) {
-                              setState(() {
-                                _showNotes = !_showNotes;
-                              });
-
-                              if (_showNotes) {
-                                s.action();
-                              } else {
-                                s.normal();
-                              }
-                            },
-                            evaluator: (s) => _isProcessing
-                                ? s.disable()
-                                : _showNotes
-                                ? s.action()
-                                : s.normal(),
-                          ),
-                        ],
-                      ),
+                    if (txs.isNotEmpty) _buildModeSwitch(),
                     if (txs.isNotEmpty) _buildForm(),
                     if (txs.isNotEmpty) Column(spacing: 4, children: [tableBuild(), _buildTotal()]),
                     if (txs.isEmpty)
                       const Center(
                         child: Text("No transactions to trade", style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
                       ),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 15.0, bottom: 5),
-                      child: Wrap(
-                        direction: Axis.horizontal,
-                        runSpacing: 20,
-                        spacing: 10,
-                        runAlignment: WrapAlignment.center,
-                        alignment: WrapAlignment.center,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          WidgetsButtonsAction(
-                            label: txs.isNotEmpty ? 'Cancel' : 'Close',
-                            onPressed: (_) => Navigator.pop(context),
-                            evaluator: (s) {
-                              _isProcessing ? s.disable() : s.normal();
-                            },
-                          ),
-                          if (txs.isNotEmpty)
-                            WidgetsDialogsAlert(
-                              label: "Trade",
-                              padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 16),
-                              filledMode: true,
-                              dialogTitle: "Trade Confirmation",
-                              dialogMessage: "This action cannot be undone.",
-                              dialogCancelLabel: "Cancel",
-                              dialogConfirmLabel: "Trade",
-                              showMessage: false,
-                              initialState: WidgetsButtonActionState.action,
-                              tooltip: "Trade all selected transactions",
-                              evaluator: (s) {
-                                if (_isProcessing) {
-                                  s.progress();
-                                  return;
-                                }
-                                if (selectableHasSelectedRows()) {
-                                  s.action();
-                                } else {
-                                  s.disable();
-                                }
-                              },
-                              actionCompleteCallback: _handleSave,
-                            ),
-                        ],
-                      ),
-                    ),
+                    _buildActionButton(),
                   ],
                 ),
               ),
@@ -772,6 +656,132 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     );
   }
 
+  Widget _buildActionButton() {
+    return Padding(
+      padding: const EdgeInsets.only(top: 15.0, bottom: 5),
+      child: Wrap(
+        direction: Axis.horizontal,
+        runSpacing: 20,
+        spacing: 10,
+        runAlignment: WrapAlignment.center,
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          WidgetsButtonsAction(
+            label: txs.isNotEmpty ? 'Cancel' : 'Close',
+            onPressed: (_) => Navigator.pop(context),
+            evaluator: (s) {
+              _isProcessing ? s.disable() : s.normal();
+            },
+          ),
+          if (txs.isNotEmpty)
+            WidgetsDialogsAlert(
+              label: "Trade",
+              padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 16),
+              filledMode: true,
+              dialogTitle: "Trade Confirmation",
+              dialogMessage: "This action cannot be undone.",
+              dialogCancelLabel: "Cancel",
+              dialogConfirmLabel: "Trade",
+              showMessage: false,
+              initialState: WidgetsButtonActionState.action,
+              tooltip: "Trade all selected transactions",
+              evaluator: (s) {
+                if (_isProcessing) {
+                  s.progress();
+                  return;
+                }
+                if (selectableHasSelectedRows()) {
+                  s.action();
+                } else {
+                  s.disable();
+                }
+              },
+              actionCompleteCallback: _handleSave,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildModeSwitch() {
+    return Row(
+      spacing: 6,
+      children: [
+        const Text("Trading Transactions", style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
+        const Spacer(),
+        WidgetsButtonsAction(
+          icon: Icons.account_balance_wallet_outlined,
+          iconSize: 14,
+          padding: const EdgeInsets.all(10),
+          minimumSize: const Size(40, 40),
+          tooltip: _mode == TransactionsDialogBatchTradeMode.balance ? "Show rate mode" : "Show custom balance",
+          onPressed: (s) {
+            setState(() {
+              _mode = _mode == TransactionsDialogBatchTradeMode.balance
+                  ? TransactionsDialogBatchTradeMode.rate
+                  : TransactionsDialogBatchTradeMode.balance;
+              _updateField();
+            });
+
+            switch (_mode) {
+              case TransactionsDialogBatchTradeMode.profit:
+                s.primary();
+                break;
+              case TransactionsDialogBatchTradeMode.balance:
+                s.action();
+                break;
+              case TransactionsDialogBatchTradeMode.rate:
+                s.normal();
+                break;
+            }
+          },
+          evaluator: (s) {
+            if (_isProcessing) {
+              s.disable();
+              return;
+            }
+
+            switch (_mode) {
+              case TransactionsDialogBatchTradeMode.profit:
+                s.primary();
+                break;
+              case TransactionsDialogBatchTradeMode.balance:
+                s.action();
+                break;
+              case TransactionsDialogBatchTradeMode.rate:
+                s.normal();
+                break;
+            }
+          },
+        ),
+        WidgetsButtonsAction(
+          icon: Icons.note_add,
+          iconSize: 14,
+          padding: const EdgeInsets.all(10),
+          minimumSize: const Size(40, 40),
+          tooltip: _showNotes ? "Hide notes" : "Show Notes",
+          onPressed: (s) {
+            setState(() {
+              _showNotes = !_showNotes;
+            });
+
+            if (_showNotes) {
+              s.action();
+            } else {
+              s.normal();
+            }
+          },
+          evaluator: (s) => _isProcessing
+              ? s.disable()
+              : _showNotes
+              ? s.action()
+              : s.normal(),
+        ),
+      ],
+    );
+  }
+
   void _updateTableState() {
     final Decimal rate = rateableAmount == null ? Decimal.zero : rateableParseToDecimal(rateableAmount!, reverse: _isReversed);
 
@@ -892,20 +902,35 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
       if (_noteEntry != null) meta['trading_notes'] = _noteEntry;
       if (accentColor.isNotEmpty) meta['accent_color'] = accentColor;
 
-      final child = TransactionsModel(
-        tid: _txController.generateId(),
-        rid: parent.isRoot ? parent.tid : parent.rid,
-        pid: parent.tid,
-        srId: parent.rrId,
-        srAmount: sourceAmount,
-        rrId: rateableTarget!,
-        rrAmount: amount,
-        balance: amount,
-        status: TransactionStatus.active.index,
-        timestamp: Utils.dateToTimestamp(DateTime.now()),
-        closable: false,
-        meta: meta,
-      );
+      TransactionsModel? child;
+      try {
+        child = TransactionsModel(
+          tid: _txController.generateId(),
+          rid: parent.isRoot ? parent.tid : parent.rid,
+          pid: parent.tid,
+          srId: parent.rrId,
+          srAmount: sourceAmount,
+          rrId: rateableTarget!,
+          rrAmount: amount,
+          balance: amount,
+          status: TransactionStatus.active.index,
+          timestamp: Utils.dateToTimestamp(DateTime.now()),
+          closable: false,
+          meta: meta,
+        );
+      } on CoreBaseException catch (e) {
+        widgetsNotifyError(e.userMessage);
+      } catch (e) {
+        widgetsNotifyError(e.toString());
+      }
+
+      if (child == null) {
+        setState(() {
+          _isExiting = false;
+          _isProcessing = false;
+        });
+        return;
+      }
 
       if (isTakeProfit) {
         ops.close(tx, tag: tx);
@@ -959,7 +984,6 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
   bool _validate(List<TransactionsModel> txs) {
     if (_mode == TransactionsDialogBatchTradeMode.profit || _mode == TransactionsDialogBatchTradeMode.balance) {
       if (_fromAmount <= Decimal.zero || _toAmount <= Decimal.zero) {
-        logln("Checking for valid amount $_fromAmount $_toAmount");
         return false;
       }
     }
@@ -967,11 +991,9 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     switch (_mode) {
       case TransactionsDialogBatchTradeMode.profit:
         final totalProfit = txs.fold<Decimal>(Decimal.zero, (sum, tx) => Math.add(sum, _compoundedProfits[tx.uuid] ?? Decimal.zero));
-        logln("Checking for valid amount $_fromAmount $totalProfit ${Utils.sanitizeFractalDecimal(totalProfit)}");
         return _fromAmount <= Utils.sanitizeFractalDecimal(totalProfit);
 
       case TransactionsDialogBatchTradeMode.balance:
-        logln("Checking for valid amount $_fromAmount ${_calc.totalActiveBalance(txs)}");
         return _fromAmount <= Utils.sanitizeFractalDecimal(_calc.totalActiveBalance(txs));
 
       case TransactionsDialogBatchTradeMode.rate:
