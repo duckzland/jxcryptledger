@@ -28,25 +28,25 @@ mixin MixinsActionable {
 
       onComplete?.call();
 
-      if (showMessage && context != null && context.mounted) {
-        widgetsNotifySuccess(successMessage, ctx: context);
+      if (showMessage) {
+        widgetsNotifySuccess(successMessage, ctx: (context != null && context.mounted) ? context : null);
       }
 
-      if (broadcast && context != null && context.mounted) {
+      if (broadcast) {
         widgetsNotifyBroadcast("success", broadcastMessage);
       }
       return;
     }
 
     if (error is CoreBaseException) {
-      if (showMessage && context != null && context.mounted) {
-        widgetsNotifyError(error.userMessage, ctx: context);
+      if (showMessage) {
+        widgetsNotifyError(error.userMessage, ctx: (context != null && context.mounted) ? context : null);
       }
       return;
     }
 
-    if (showMessage && context != null && context.mounted) {
-      widgetsNotifyError(error.toString(), ctx: context);
+    if (showMessage) {
+      widgetsNotifyError(error.toString(), ctx: (context != null && context.mounted) ? context : null);
     }
   }
 
@@ -75,17 +75,15 @@ mixin MixinsActionable {
       onComplete?.call();
 
       if (showMessage && successMessage != null) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          widgetsNotifySuccess(successMessage);
-        });
+        widgetsNotifySuccess(successMessage, ctx: (context != null && context.mounted) ? context : null);
       }
     } on CoreBaseException catch (e) {
-      if (showMessage && context != null && context.mounted) {
-        widgetsNotifyError(e.userMessage, ctx: context);
+      if (showMessage) {
+        widgetsNotifyError(e.userMessage, ctx: (context != null && context.mounted) ? context : null);
       }
     } catch (e) {
-      if (showMessage && context != null && context.mounted) {
-        widgetsNotifyError(errorMessage ?? e.toString(), ctx: context);
+      if (showMessage) {
+        widgetsNotifyError(errorMessage ?? e.toString(), ctx: (context != null && context.mounted) ? context : null);
       }
     }
   }

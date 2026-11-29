@@ -154,19 +154,20 @@ class _WatchersPageState extends State<WatchersPage>
               onExport: _wxController.exportDatabase,
               isEmpty: _wxController.isEmpty,
             ),
-            WidgetsDialogsReset(
-              key: const Key("reset-button-batch"),
-              tooltip: "Delete all rate watcher",
-              dialogTitle: "Delete All Rate Watchers",
-              dialogMessage:
-                  "This will delete all rate watcher.\n"
-                  "This action cannot be undone.",
-              onWipe: () {
-                states.removeByPrefix('wx-group');
-                return _wxController.clear();
-              },
-              isEmpty: _wxController.isEmpty,
-            ),
+            if (_wxController.isNotEmpty())
+              WidgetsDialogsReset(
+                key: const Key("reset-button-batch"),
+                tooltip: "Delete all rate watcher",
+                dialogTitle: "Delete All Rate Watchers",
+                dialogMessage:
+                    "This will delete all rate watcher.\n"
+                    "This action cannot be undone.",
+                onWipe: () {
+                  states.removeByPrefix('wx-group');
+                  return _wxController.clear();
+                },
+                isEmpty: _wxController.isEmpty,
+              ),
           ],
         ),
       ],
@@ -280,6 +281,7 @@ class _WatchersPageState extends State<WatchersPage>
       child: WatchersForm(
         onSave: (e) async {
           if (e == null) {
+            widgetsNotifySuccess("Created new rate watcher entry");
             Navigator.pop(dialogContext);
             return;
           }

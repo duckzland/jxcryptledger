@@ -74,7 +74,7 @@ class PanelsButtons extends StatelessWidget with MixinsActionable {
                 context,
                 dialogContext: dialogContext,
                 onComplete: onAction,
-                successMessage: "watchboard panel updated.",
+                successMessage: "Watchboard panel updated.",
                 error: e,
               ),
             );

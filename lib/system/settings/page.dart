@@ -85,18 +85,19 @@ class _SettingsPageState extends State<SettingsPage> with MixinsActionBar<Settin
                   onExport: _controller.exportDatabase,
                   isEmpty: _controller.isEmpty,
                 ),
-                WidgetsDialogsReset(
-                  key: const Key("reset-button-batch"),
-                  tooltip: "Delete all settings data",
-                  dialogTitle: "Delete All Settings",
-                  dialogMessage:
-                      "This will delete all settings data.\n"
-                      "This action cannot be undone.",
-                  onWipe: () {
-                    return _controller.clear();
-                  },
-                  isEmpty: _controller.isEmpty,
-                ),
+                if (_controller.isNotEmpty())
+                  WidgetsDialogsReset(
+                    key: const Key("reset-button-batch"),
+                    tooltip: "Delete all settings data",
+                    dialogTitle: "Delete All Settings",
+                    dialogMessage:
+                        "This will delete all settings data.\n"
+                        "This action cannot be undone.",
+                    onWipe: () {
+                      return _controller.clear();
+                    },
+                    isEmpty: _controller.isEmpty,
+                  ),
               ],
             );
           },

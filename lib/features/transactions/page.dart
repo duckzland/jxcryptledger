@@ -153,8 +153,6 @@ class TransactionsPageState extends State<TransactionsPage>
 
   @override
   Widget actionbarLeftAction() {
-    final isEmpty = txController.isEmpty();
-
     return Row(
       mainAxisSize: MainAxisSize.min,
       spacing: 10,
@@ -445,7 +443,7 @@ class TransactionsPageState extends State<TransactionsPage>
               },
             ),
 
-            if (!isEmpty)
+            if (txController.isNotEmpty())
               WidgetsDialogsExport(
                 key: const Key("export-button-batch"),
                 tooltip: "Export transactions from database",
@@ -455,7 +453,7 @@ class TransactionsPageState extends State<TransactionsPage>
                 isEmpty: txController.isEmpty,
               ),
 
-            if (!isEmpty)
+            if (txController.isNotEmpty())
               WidgetsDialogsReset(
                 key: const Key("reset-button-batch"),
                 tooltip: "Reset transactions database",

@@ -339,6 +339,7 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
       child: PanelsForm(
         onSave: (e) async {
           if (e == null) {
+            widgetsNotifySuccess("Added new Watchboard panel");
             Navigator.pop(dialogContext);
             return;
           }

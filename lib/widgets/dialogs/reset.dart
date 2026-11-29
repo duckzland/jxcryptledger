@@ -27,6 +27,9 @@ class WidgetsDialogsReset extends StatefulWidget {
   final String dialogCancelLabel;
   final String dialogWipeLabel;
 
+  final String actionSuccessMessage;
+  final String actionErrorMessage;
+
   const WidgetsDialogsReset({
     super.key,
     required this.onWipe,
@@ -46,6 +49,9 @@ class WidgetsDialogsReset extends StatefulWidget {
     this.ghostMode = false,
     this.centerMode = true,
     this.listener,
+
+    this.actionSuccessMessage = "Database reset complete.",
+    this.actionErrorMessage = "Failed to reset database",
 
     this.dialogTitle = "Reset Database",
     this.dialogMessage =
@@ -78,6 +84,8 @@ class WidgetsDialogsReset extends StatefulWidget {
     String? dialogMessage,
     String? dialogCancelLabel,
     String? dialogWipeLabel,
+    String? actionSuccessMessage,
+    String? actionErrorMessage,
     Future<void> Function()? onWipe,
   }) {
     return WidgetsDialogsReset(
@@ -95,6 +103,8 @@ class WidgetsDialogsReset extends StatefulWidget {
       plainMode: plainMode ?? this.plainMode,
       centerMode: centerMode ?? this.centerMode,
       listener: listener ?? this.listener,
+      actionSuccessMessage: actionSuccessMessage ?? this.actionSuccessMessage,
+      actionErrorMessage: actionErrorMessage ?? this.actionErrorMessage,
       dialogTitle: dialogTitle ?? this.dialogTitle,
       dialogMessage: dialogMessage ?? this.dialogMessage,
       dialogCancelLabel: dialogCancelLabel ?? this.dialogCancelLabel,
@@ -125,6 +135,8 @@ class _WidgetsDialogsResetState extends State<WidgetsDialogsReset> {
     }
 
     return WidgetsDialogsAlert(
+      actionSuccessMessage: widget.actionSuccessMessage,
+      actionErrorMessage: widget.actionErrorMessage,
       dialogTitle: widget.dialogTitle,
       dialogMessage: widget.dialogMessage,
       dialogCancelLabel: widget.dialogCancelLabel,

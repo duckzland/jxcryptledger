@@ -7,7 +7,10 @@ import '../ipc/client.dart';
 import '../ipc/status/op.dart';
 
 BuildContext _resolveContext(BuildContext? ctx) {
-  return ctx ?? rootNavigatorKey.currentContext!;
+  if (ctx != null && ctx.mounted) {
+    return ctx;
+  }
+  return rootNavigatorKey.currentState?.overlay?.context ?? rootNavigatorKey.currentContext!;
 }
 
 void widgetsNotifyClear({BuildContext? ctx}) {

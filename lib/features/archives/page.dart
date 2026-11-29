@@ -143,19 +143,20 @@ class _ArchivesPageState extends State<ArchivesPage>
               onExport: _controller.exportDatabase,
               isEmpty: _controller.isEmpty,
             ),
-            WidgetsDialogsReset(
-              key: const Key("reset-button-batch"),
-              tooltip: "Delete all archived data",
-              dialogTitle: "Delete All Archives",
-              dialogMessage:
-                  "This will delete all archived data.\n"
-                  "This action cannot be undone.",
-              onWipe: () {
-                states.removeByPrefix('ax-group');
-                return _controller.clear();
-              },
-              isEmpty: _controller.isEmpty,
-            ),
+            if (_controller.isNotEmpty())
+              WidgetsDialogsReset(
+                key: const Key("reset-button-batch"),
+                tooltip: "Delete all archived data",
+                dialogTitle: "Delete All Archives",
+                dialogMessage:
+                    "This will delete all archived data.\n"
+                    "This action cannot be undone.",
+                onWipe: () {
+                  states.removeByPrefix('ax-group');
+                  return _controller.clear();
+                },
+                isEmpty: _controller.isEmpty,
+              ),
           ],
         ),
       ],
