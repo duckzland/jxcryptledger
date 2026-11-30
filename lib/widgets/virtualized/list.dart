@@ -82,6 +82,7 @@ class _WidgetsVirtualizedListState extends State<WidgetsVirtualizedList> {
     return result;
   }
 
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -91,63 +92,65 @@ class _WidgetsVirtualizedListState extends State<WidgetsVirtualizedList> {
 
         _ensureLayout(_width, _height);
 
+        final maxScroll = (_totalHeight - _height).clamp(0.0, double.infinity);
+
         if (widget.controller.hasClients) {
           final offset = widget.controller.position;
-          final maxHeight = _totalHeight > _height ? (_totalHeight - _height).clamp(0.0, double.infinity) : 0.0;
 
           offset.applyViewportDimension(_height);
-          offset.applyContentDimensions(0.0, maxHeight);
+          offset.applyContentDimensions(0.0, maxScroll);
 
-          if (offset.hasPixels && offset.pixels > maxHeight) {
-            offset.correctBy(maxHeight - offset.pixels);
+          if (offset.hasPixels && offset.pixels > maxScroll) {
+            offset.correctBy(maxScroll - offset.pixels);
             offset.notifyListeners();
           }
         }
 
-        return Stack(
-          fit: StackFit.expand,
-          clipBehavior: Clip.none,
-          children: [
-            SingleChildScrollView(
-              controller: widget.controller,
-              child: SizedBox(
-                height: _totalHeight,
-                child: ListenableBuilder(
-                  listenable: widget.controller,
-                  builder: (context, _) {
-                    final scrollPx = widget.controller.hasClients ? widget.controller.offset : 0.0;
-                    final start = _firstVisibleIndex(scrollPx);
-                    final children = <Widget>[];
+        return ListenableBuilder(
+          listenable: widget.controller,
+          builder: (context, _) {
+            final scrollPx = widget.controller.hasClients ? widget.controller.offset : 0.0;
+            final start = _firstVisibleIndex(scrollPx);
+            final children = <Widget>[];
 
-                    for (int i = start; i < _tops.length && _tops[i] <= scrollPx + _height; i++) {
-                      children.add(
-                        Positioned(
-                          top: _tops[i],
-                          left: 2,
-                          right: 2,
-                          height: _heights[i] + widget.separatorHeight,
-                          child: widget.itemBuilder(context, i, _tops[i], _heights[i]),
-                        ),
-                      );
-                    }
-
-                    return Stack(children: children);
-                  },
+            for (int i = start; i < _tops.length && _tops[i] <= scrollPx + _height; i++) {
+              children.add(
+                Positioned(
+                  top: _tops[i],
+                  left: 2,
+                  right: 2,
+                  height: _heights[i] + widget.separatorHeight,
+                  child: widget.itemBuilder(context, i, _tops[i], _heights[i]),
                 ),
-              ),
-            ),
-            if (widget.itemCount > 1 && _width > 1000)
-              Positioned(
-                left: -10,
-                bottom: 60,
-                child: WidgetsVirtualizedPager(
+              );
+            }
+
+            return Stack(
+              fit: StackFit.expand,
+              clipBehavior: Clip.none,
+              children: [
+                SingleChildScrollView(
                   controller: widget.controller,
-                  tops: _tops,
-                  heights: _heights,
-                  separatorHeight: widget.separatorHeight,
+                  child: SizedBox(
+                    height: _totalHeight,
+                    child: Stack(children: children),
+                  ),
                 ),
-              ),
-          ],
+                if (widget.itemCount > 1 && _width > 1000)
+                  Positioned(
+                    left: -10,
+                    bottom: 60,
+                    child: WidgetsVirtualizedPager(
+                      controller: widget.controller,
+                      tops: _tops,
+                      heights: _heights,
+                      offset: scrollPx,
+                      maxScroll: maxScroll,
+                    ),
+                  ),
+              ],
+            );
+          },
         );
       },
     );

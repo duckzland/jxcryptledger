@@ -3,91 +3,44 @@ import 'package:flutter/material.dart';
 import '../buttons/action.dart';
 import '../panel.dart';
 
-class WidgetsVirtualizedPager extends StatefulWidget {
+class WidgetsVirtualizedPager extends StatelessWidget {
   final ScrollController controller;
   final List<double> tops;
   final List<double> heights;
-  final double separatorHeight;
+  final double offset;
+  final double maxScroll;
 
   const WidgetsVirtualizedPager({
     super.key,
     required this.controller,
     required this.tops,
     required this.heights,
-    this.separatorHeight = 0.0,
+    required this.offset,
+    required this.maxScroll,
   });
 
-  @override
-  State<WidgetsVirtualizedPager> createState() => _WidgetsVirtualizedPagerState();
-}
+  void _scrollBy(int delta) {
+    int current = tops.length - 1;
 
-class _WidgetsVirtualizedPagerState extends State<WidgetsVirtualizedPager> {
-  int _index = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    widget.controller.addListener(_onScroll);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() {});
-    });
-  }
-
-  @override
-  void didUpdateWidget(covariant WidgetsVirtualizedPager oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.controller != widget.controller) {
-      oldWidget.controller.removeListener(_onScroll);
-      widget.controller.addListener(_onScroll);
-    }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() {});
-    });
-  }
-
-  @override
-  void dispose() {
-    widget.controller.removeListener(_onScroll);
-    super.dispose();
-  }
-
-  void _onScroll() {
-    if (!mounted || !widget.controller.hasClients) return;
-    final offset = widget.controller.offset;
-    int detected = 0;
-    for (int i = 0; i < widget.tops.length; i++) {
-      if (offset >= widget.tops[i] - 10.0) {
-        detected = i;
-      } else {
+    for (int i = 0; i < tops.length - 1; i++) {
+      if (offset >= tops[i] - 1.0 && offset < tops[i + 1] - 1.0) {
+        current = i;
         break;
       }
     }
-    setState(() => _index = detected);
-  }
 
-  void _scrollToIndex(int index) {
-    if (!widget.controller.hasClients || !widget.controller.position.hasContentDimensions) return;
-
-    final clamped = index.clamp(0, widget.tops.length - 1);
-    final maxScroll = widget.controller.position.maxScrollExtent;
-    final target = clamped == widget.tops.length - 1 ? maxScroll : widget.tops[clamped].clamp(0.0, maxScroll);
-
-    setState(() => _index = clamped);
-    widget.controller.jumpTo(target);
+    final targetIndex = (current + delta).clamp(0, tops.length - 1);
+    controller.jumpTo(tops[targetIndex]);
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.controller.hasClients || !widget.controller.position.hasContentDimensions || widget.tops.length <= 1) {
+    if (tops.length <= 1 || maxScroll <= 1.0) {
       return const SizedBox.shrink();
     }
 
-    final offset = widget.controller.offset;
-    final maxScroll = widget.controller.position.maxScrollExtent;
-    if (maxScroll <= 1.0) return const SizedBox.shrink();
-
-    final isAtTop = offset <= 1.0 && _index == 0;
-    final isAtBottom = offset >= maxScroll - 1.0 && _index >= widget.tops.length - 1;
+    final isAtTop = offset <= 1.0;
+    final isAtBottom = offset >= maxScroll - 1.0;
 
     const btnSize = Size(32, 36);
     const iconSize = 13.0;
@@ -106,7 +59,7 @@ class _WidgetsVirtualizedPagerState extends State<WidgetsVirtualizedPager> {
             padding: paddingSize,
             iconSize: iconSize,
             minimumSize: btnSize,
-            onPressed: (_) => _scrollToIndex(0),
+            onPressed: (_) => controller.jumpTo(0.0),
             ghostMode: true,
             filledMode: false,
             radius: 0.0,
@@ -118,7 +71,7 @@ class _WidgetsVirtualizedPagerState extends State<WidgetsVirtualizedPager> {
             padding: paddingSize,
             iconSize: iconSize,
             minimumSize: btnSize,
-            onPressed: (_) => _scrollToIndex(_index - 1),
+            onPressed: (_) => _scrollBy(-1),
             ghostMode: true,
             filledMode: false,
             radius: 0.0,
@@ -130,7 +83,7 @@ class _WidgetsVirtualizedPagerState extends State<WidgetsVirtualizedPager> {
             padding: paddingSize,
             iconSize: iconSize,
             minimumSize: btnSize,
-            onPressed: (_) => _scrollToIndex(_index + 1),
+            onPressed: (_) => _scrollBy(1),
             ghostMode: true,
             filledMode: false,
             radius: 0.0,
@@ -142,7 +95,7 @@ class _WidgetsVirtualizedPagerState extends State<WidgetsVirtualizedPager> {
             padding: paddingSize,
             iconSize: iconSize,
             minimumSize: btnSize,
-            onPressed: (_) => _scrollToIndex(widget.tops.length - 1),
+            onPressed: (_) => controller.jumpTo(tops.last + heights.last),
             ghostMode: true,
             filledMode: false,
             radius: 0.0,
