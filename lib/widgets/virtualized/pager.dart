@@ -30,7 +30,7 @@ class WidgetsVirtualizedPager extends StatelessWidget {
     }
 
     final targetIndex = (current + delta).clamp(0, tops.length - 1);
-    controller.jumpTo(tops[targetIndex]);
+    controller.jumpTo(tops[targetIndex].clamp(0.0, maxScroll));
   }
 
   @override
@@ -95,7 +95,7 @@ class WidgetsVirtualizedPager extends StatelessWidget {
             padding: paddingSize,
             iconSize: iconSize,
             minimumSize: btnSize,
-            onPressed: (_) => controller.jumpTo(tops.last + heights.last),
+            onPressed: (_) => controller.jumpTo(maxScroll),
             ghostMode: true,
             filledMode: false,
             radius: 0.0,
