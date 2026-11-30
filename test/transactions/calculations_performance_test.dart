@@ -107,10 +107,6 @@ void main() {
       () => calculation.spreadAmount(_decimal('100000'), transactions),
     );
     measure(
-      'cumulativeSourceValue',
-      () => calculation.cumulativeSourceValue(transactions),
-    );
-    measure(
       'averageExchangedRate',
       () => calculation.averageExchangedRate(transactions),
     );
@@ -136,20 +132,8 @@ void main() {
       () => calculation.totalActiveBalance(transactions),
     );
     measure(
-      'calculateBalanceProfit',
-      () => calculation.calculateBalanceProfit(transactions),
-    );
-    measure(
       'totalFinalizedBalance',
       () => calculation.totalFinalizedBalance(transactions),
-    );
-    measure(
-      'totalFinalizedGroup',
-      () => calculation.totalFinalizedGroup(transactions),
-    );
-    measure(
-      'averageProfitLoss',
-      () => calculation.averageProfitLoss(transactions, rate),
     );
     measure(
       'totalProfitLoss',

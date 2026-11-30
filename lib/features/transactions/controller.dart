@@ -167,17 +167,6 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
     return false;
   }
 
-  bool isAddable(TransactionsModel tx) {
-    try {
-      repo.canAdd(tx, silent: true);
-      return true;
-    } on ValidationException catch (_) {
-      return false;
-    } catch (e) {
-      return false;
-    }
-  }
-
   bool isClosable(TransactionsModel tx) {
     try {
       repo.canClose(tx, silent: true);
@@ -256,40 +245,46 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
     return true;
   }
 
-  Decimal getCapitalBalance(TransactionsModel tx) {
-    final children = TransactionsHelper.getLeaf(tx, childrenMap: repo.getIndexedParentMap());
-    final Decimal spent = children.fold<Decimal>(Decimal.zero, (sum, leaf) => Math.add(sum, leaf.srAmount));
-    final Decimal balance = Math.subtract(tx.rrAmount, spent);
+  bool isBothEqual(TransactionsModel txA, TransactionsModel txB) {
+    if (txA.tid != txB.tid ||
+        txA.rid != txB.rid ||
+        txA.pid != txB.pid ||
+        txA.srId != txB.srId ||
+        txA.rrId != txB.rrId ||
+        txA.srAmount != txB.srAmount ||
+        txA.rrAmount != txB.rrAmount ||
+        txA.balance != txB.balance ||
+        txA.status != txB.status ||
+        txA.closable != txB.closable ||
+        txA.timestamp != txB.timestamp ||
+        !mapEquals(txA.meta, txB.meta)) {
+      return false;
+    }
 
-    return balance;
+    return true;
+  }
+
+  bool isBothEqualGroup(List<TransactionsModel> a, List<TransactionsModel> b) {
+    if (a.length != b.length) return false;
+
+    for (int i = 0; i < a.length; i++) {
+      final txA = a[i];
+      final txB = b[i];
+
+      if (!isBothEqual(txA, txB)) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  bool isEqualToItems(List<TransactionsModel> a) {
+    return isBothEqualGroup(a, items);
   }
 
   List<TransactionsModel> collectAllRoots() {
     return TransactionsHelper.collectAllRoots(rootMap: repo.getIndexedRootMap());
-  }
-
-  Decimal collectAllTerminalResultAmount(TransactionsModel tx) {
-    Decimal balance = Decimal.zero;
-    final leaves = TransactionsHelper.collectAllTerminalLeaves(txsMap: repo.getIndexedMap(), childrenMap: repo.getIndexedParentMap());
-
-    for (final ltx in leaves) {
-      if (ltx.rrId == tx.rrId && ltx.isActive) {
-        balance = Math.add(balance, ltx.balance);
-      }
-    }
-    return balance;
-  }
-
-  Decimal collectBranchTotalResultAmount(TransactionsModel tx) {
-    final txs = TransactionsHelper.collectAllLeaves(tx, childrenMap: repo.getIndexedParentMap());
-    Decimal balance = Decimal.zero;
-    for (final rtx in txs) {
-      if (rtx.rrId == tx.srId && (rtx.isActive || rtx.isPartial)) {
-        balance = Math.add(balance, rtx.balance);
-      }
-    }
-
-    return balance;
   }
 
   Map<int, Decimal> collectBranchActiveAmount(TransactionsModel tx) {
@@ -362,43 +357,5 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
     collectChildren(target);
 
     return [...branch, ...descendants];
-  }
-
-  bool isBothEqual(TransactionsModel txA, TransactionsModel txB) {
-    if (txA.tid != txB.tid ||
-        txA.rid != txB.rid ||
-        txA.pid != txB.pid ||
-        txA.srId != txB.srId ||
-        txA.rrId != txB.rrId ||
-        txA.srAmount != txB.srAmount ||
-        txA.rrAmount != txB.rrAmount ||
-        txA.balance != txB.balance ||
-        txA.status != txB.status ||
-        txA.closable != txB.closable ||
-        txA.timestamp != txB.timestamp ||
-        !mapEquals(txA.meta, txB.meta)) {
-      return false;
-    }
-
-    return true;
-  }
-
-  bool isBothEqualGroup(List<TransactionsModel> a, List<TransactionsModel> b) {
-    if (a.length != b.length) return false;
-
-    for (int i = 0; i < a.length; i++) {
-      final txA = a[i];
-      final txB = b[i];
-
-      if (!isBothEqual(txA, txB)) {
-        return false;
-      }
-    }
-
-    return true;
-  }
-
-  bool isEqualToItems(List<TransactionsModel> a) {
-    return isBothEqualGroup(a, items);
   }
 }

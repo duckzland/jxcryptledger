@@ -15,19 +15,8 @@ class SystemEncryptionService {
   final AesGcm _cipher = AesGcm.with256bits();
   SecretKey? _secretKey;
 
-  Future<void> generateKey() async {
-    _secretKey = await _cipher.newSecretKey();
-  }
-
   Future<void> loadKey(List<int> keyBytes) async {
     _secretKey = SecretKey(keyBytes);
-  }
-
-  Future<List<int>> exportKey() async {
-    if (_secretKey == null) {
-      throw Exception('Encryption key not initialized');
-    }
-    return await _secretKey!.extractBytes();
   }
 
   Future<String> encrypt(String plainText) async {

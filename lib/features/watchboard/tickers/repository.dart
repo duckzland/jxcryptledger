@@ -29,20 +29,4 @@ class TickersRepository extends CoreBaseRepository<TickersModel> with CoreMixins
       await box.addAll(payload);
     }
   }
-
-  Future<void> updateByType(int type, String newVal, {String? title}) async {
-    TickersModel? model;
-    try {
-      model = box.values.firstWhere((m) => m.type == type);
-    } catch (_) {
-      return;
-    }
-
-    if (title != null) {
-      model = model.copyWith(title: title);
-    }
-
-    model.value = newVal;
-    await box.put(model.uuid, model);
-  }
 }

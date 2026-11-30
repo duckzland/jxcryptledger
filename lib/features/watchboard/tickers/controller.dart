@@ -9,11 +9,6 @@ class TickersController extends CoreBaseController<TickersModel, TickersReposito
     with CoreMixinsControllersIdGenerator<TickersModel, TickersRepository>, TickersMixinsHelper {
   TickersController(super.repo);
 
-  Future<void> updateByType(int type, String newVal) async {
-    await repo.updateByType(type, newVal);
-    load();
-  }
-
   Future<void> populate({bool refresh = true, bool fetchRate = true}) async {
     for (final tx in defaultTickers) {
       await repo.add(tx);

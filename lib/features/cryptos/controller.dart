@@ -50,10 +50,6 @@ class CryptosController extends CoreBaseController<CryptosModel, CryptosReposito
     return repo.filter(query);
   }
 
-  Map<int, String> getSymbolMap() {
-    return repo.getSymbolMap();
-  }
-
   void generateSymbolMap() {
     repo.onAction();
     repo.getSymbolMap();

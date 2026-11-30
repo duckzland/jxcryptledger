@@ -38,14 +38,6 @@ class CryptosService extends CoreBaseService<CryptosModel, CryptosRepository> {
     return repo.getSymbol(id);
   }
 
-  List<CryptosModel> getAll() {
-    return repo.extract();
-  }
-
-  CryptosModel? getById(int id) {
-    return repo.get(id.toString());
-  }
-
   int? getIdBySymbol(String symbol) {
     return repo.getIdBySymbol(symbol);
   }

@@ -130,28 +130,6 @@ void main() {
   });
 
   group('balance and rate calculations', () {
-    test('calculateBalanceProfit sums profits from eligible transactions', () {
-      final txs = [_tx(id: 'a', rrAmount: '20', balance: '25'), _tx(id: 'b', rrAmount: '10', balance: '13')];
-
-      expect(calc.calculateBalanceProfit(txs), _d('8'));
-      expect(calc.calculateBalanceProfit([]), isNull);
-      expect(calc.calculateBalanceProfit([_tx(id: 'equal', rrAmount: '20', balance: '20')]), isNull);
-      expect(calc.calculateBalanceProfit([_tx(id: 'loss', rrAmount: '20', balance: '19')]), isNull);
-      expect(
-        calc.calculateBalanceProfit([_tx(id: 'profit', rrAmount: '20', balance: '22'), _tx(id: 'equal', rrAmount: '20', balance: '20')]),
-        _d('2'),
-      );
-    });
-
-    test('cumulativeSourceValue prorates remaining balance and ignores zero result amounts', () {
-      final txs = [
-        _tx(id: 'partial', srAmount: '20', rrAmount: '40', balance: '10'),
-        _tx(id: 'full', srAmount: '8', rrAmount: '20', balance: '20'),
-      ];
-      expect(calc.cumulativeSourceValue(txs), _d('13'));
-      expect(calc.cumulativeSourceValue([]), Decimal.zero);
-    });
-
     test('averageExchangedRate calculates normal and inverse mean rates', () {
       final txs = [_tx(id: 'a', srAmount: '10', rrAmount: '20'), _tx(id: 'b', srAmount: '10', rrAmount: '40')];
       expect(calc.averageExchangedRate(txs), _d('3'));
@@ -194,9 +172,7 @@ void main() {
         _tx(id: 'active', rrId: 3, balance: '100'),
       ];
       expect(calc.totalFinalizedBalance(txs), _d('14'));
-      expect(calc.totalFinalizedGroup(txs), {3: _d('12'), 4: _d('2')});
       expect(calc.totalFinalizedBalance([]), Decimal.zero);
-      expect(calc.totalFinalizedGroup([]), isEmpty);
     });
   });
 
@@ -229,12 +205,6 @@ void main() {
       final partial = _tx(id: 'partial', srAmount: '10', rrAmount: '20', balance: '10', status: TransactionStatus.partial);
       expect(calc.totalProfitLoss([partial], Decimal.one), Decimal.zero);
       expect(calc.totalProfitLoss([partial], Decimal.one, shrinkPartial: true), _d('5'));
-    });
-
-    test('averageProfitLoss divides by transaction count and handles empty input', () {
-      final closed = _tx(id: 'closed', srAmount: '1', rrAmount: '2', balance: '2', status: TransactionStatus.closed);
-      expect(calc.averageProfitLoss([profitable, closed], _d('2')), Decimal.one);
-      expect(calc.averageProfitLoss([], _d('2')), Decimal.zero);
     });
 
     test('profitLossPercentage returns a source-relative percentage', () {

@@ -45,24 +45,6 @@ class TransactionCalculation {
     return spreadByWeights(amount, txList, {for (final tx in txList) tx.uuid: tx.balance});
   }
 
-  Decimal cumulativeSourceValue(List<TransactionsModel> txs) {
-    Decimal total = Decimal.zero;
-
-    for (int i = 0; i < txs.length; i++) {
-      final tx = txs[i];
-      if (tx.rrAmount <= Decimal.zero || tx.balance == Decimal.zero) continue;
-
-      if (tx.balance == tx.rrAmount) {
-        total = Math.add(total, tx.srAmount);
-        continue;
-      }
-
-      total = Math.add(total, Math.divide(Math.multiply(tx.balance, tx.srAmount), tx.rrAmount));
-    }
-
-    return total;
-  }
-
   Decimal averageExchangedRate(List<TransactionsModel> txs, {bool reverse = false}) {
     Decimal totalRate = Decimal.zero;
     int count = 0;
@@ -105,41 +87,12 @@ class TransactionCalculation {
     return txs.fold<Decimal>(Decimal.zero, (sum, tx) => Math.add(sum, (tx.isActive || tx.isPartial) ? tx.balance : Decimal.zero));
   }
 
-  Decimal? calculateBalanceProfit(List<TransactionsModel> txs) {
-    final profitableTxs = txs.where((tx) => tx.balance > tx.rrAmount);
-    if (profitableTxs.isEmpty) return null;
-
-    return profitableTxs.fold<Decimal>(Decimal.zero, (total, tx) => Math.add(total, Math.subtract(tx.balance, tx.rrAmount)));
-  }
-
   Decimal totalFinalizedBalance(List<TransactionsModel> txs) {
     return txs.fold<Decimal>(Decimal.zero, (sum, tx) => Math.add(sum, (tx.isFinalized) ? tx.balance : Decimal.zero));
   }
 
   Decimal totalCapitalAmount(List<TransactionsModel> txs) {
     return txs.fold<Decimal>(Decimal.zero, (sum, tx) => Math.add(sum, (tx.isCapital) ? tx.srAmount : Decimal.zero));
-  }
-
-  Map<int, Decimal> totalFinalizedGroup(List<TransactionsModel> txs) {
-    final map = <int, Decimal>{};
-
-    for (final tx in txs) {
-      if (!tx.isFinalized) continue;
-
-      final key = tx.rrId;
-      final current = map[key] ?? Decimal.zero;
-
-      map[key] = Math.add(current, tx.balance);
-    }
-
-    return map;
-  }
-
-  Decimal averageProfitLoss(List<TransactionsModel> txs, Decimal currentRate, {bool reverse = false, bool shrinkPartial = false}) {
-    if (txs.isEmpty) return Decimal.zero;
-    Decimal totalPL = totalProfitLoss(txs, currentRate, reverse: reverse, shrinkPartial: shrinkPartial);
-
-    return Math.divide(totalPL, txs.length.toDecimal());
   }
 
   Decimal totalProfitLoss(List<TransactionsModel> txs, Decimal currentRate, {bool reverse = false, bool shrinkPartial = false}) {

@@ -122,22 +122,4 @@ class SettingsRepository extends CoreBaseRepository<SettingsModel> with CoreMixi
       return null;
     }
   }
-
-  bool has(SettingKey key) => box.containsKey(key.id);
-
-  Future<void> deleteByKey(SettingKey key) async {
-    // Dont really allow to delete!
-    if (key.isUserEditable) {
-      await save(key, key.defaultValue);
-    }
-  }
-
-  Map<String, dynamic> toMap() {
-    final values = <String, dynamic>{};
-    for (final entry in box.items.entries) {
-      final model = entry.value as SettingsModel?;
-      values[entry.key.toString()] = model?.value;
-    }
-    return values;
-  }
 }
