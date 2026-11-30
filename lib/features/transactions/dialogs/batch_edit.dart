@@ -130,9 +130,7 @@ class _TransactionsDialogsBatchEditState extends State<TransactionsDialogsBatchE
     return DataRow(
       selected: selectableIsSelected(row['uuid']),
       onSelectChanged: (v) {
-        setState(() {
-          selectableSetSelected(row['uuid'], v!);
-        });
+        selectableSetSelected(row['uuid'], v!);
       },
       cells: [
         DataCell(WidgetsWithTooltip(WidgetsTextSelectable(row['date'] ?? ''), tx.noteText, tx.meta['accent_color'])),

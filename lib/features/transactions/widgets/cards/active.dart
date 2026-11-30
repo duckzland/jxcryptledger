@@ -238,11 +238,6 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
     sortableApplySorting(); // Sortable will call setState!
   }
 
-  void _selectAllRowsChanged() {
-    _calculateProfitLoss();
-    sortableApplySorting();
-  }
-
   @override
   void rateableUpdateRate() {
     rateableGetRate(refresh: false, silent: true);
@@ -509,7 +504,6 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
           ? (v) {
               selectableSetSelected(tx.uuid, v!);
               _calculateProfitLoss();
-              sortableApplySorting();
             }
           : null,
       onTap: () {
@@ -535,7 +529,11 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
           datarowCheckboxTheme: widget.theme.checkboxTheme,
           onSelectAll: selectableOnSelectAll(
             () => txs.where((tx) => tx.isActive || tx.isPartial).map((tx) => tx.uuid),
-            onChanged: _selectAllRowsChanged,
+            onChanged: () {
+              setState(() {
+                _calculateProfitLoss();
+              });
+            },
           ),
           showHeadingCheckBox: true,
           showCheckboxColumn: true,

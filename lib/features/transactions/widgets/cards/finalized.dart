@@ -213,7 +213,6 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
       onSelectChanged: (v) {
         selectableSetSelected(tx.uuid, v!);
         _calculatePanelData();
-        sortableApplySorting();
       },
       onTap: () {
         TransactionsDialogsDetails.show(context, tx);
@@ -269,10 +268,11 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
           headingCheckboxTheme: widget.theme.checkboxTheme,
           datarowCheckboxTheme: widget.theme.checkboxTheme,
           onSelectAll: selectableOnSelectAll(
-            () => txs.where((tx) => tx.isActive || tx.isPartial).map((tx) => tx.uuid),
+            () => txs.where((tx) => tx.isFinalized).map((tx) => tx.uuid),
             onChanged: () {
-              _calculatePanelData();
-              sortableApplySorting();
+              setState(() {
+                _calculatePanelData();
+              });
             },
           ),
           showHeadingCheckBox: true,

@@ -295,7 +295,6 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
           ? (v) {
               selectableSetSelected(tx.uuid, v!);
               _calculateProfitLoss();
-              sortableApplySorting();
             }
           : null,
       onTap: () {
@@ -366,8 +365,9 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
                 })
                 .map((r) => (r['tx'] as TransactionsModel).uuid),
             onChanged: () {
-              _calculateProfitLoss();
-              sortableApplySorting();
+              setState(() {
+                _calculateProfitLoss();
+              });
             },
           ),
           showHeadingCheckBox: isActive,

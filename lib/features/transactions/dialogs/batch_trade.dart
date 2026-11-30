@@ -225,12 +225,10 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
       selected: canSelect ? selectableIsSelected(row['uuid']) : false,
       onSelectChanged: canSelect
           ? (v) {
-              setState(() {
-                selectableSetSelected(row['uuid'], v!);
-                _updateField();
-                _updateResult(rateableAmount);
-                _updateTableState();
-              });
+              selectableSetSelected(row['uuid'], v!);
+              _updateField();
+              _updateResult(rateableAmount);
+              _updateTableState();
             }
           : null,
       cells: [
@@ -278,10 +276,8 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
           ),
           onSelectAll: (bool? selected) {
             selectableOnSelectAll(() => tableData.map((r) => r['uuid'] as String))(selected);
-            setState(() {
-              _updateField();
-              _updateTableState();
-            });
+            _updateField();
+            _updateTableState();
           },
           columns: tableColumns,
           rows: rows,
