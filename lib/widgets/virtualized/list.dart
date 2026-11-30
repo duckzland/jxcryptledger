@@ -82,7 +82,6 @@ class _WidgetsVirtualizedListState extends State<WidgetsVirtualizedList> {
     return result;
   }
 
-
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -136,7 +135,7 @@ class _WidgetsVirtualizedListState extends State<WidgetsVirtualizedList> {
                     child: Stack(children: children),
                   ),
                 ),
-                if (widget.itemCount > 1 && _width > 1000)
+                if (_width > 1000)
                   Positioned(
                     left: -10,
                     bottom: 60,
