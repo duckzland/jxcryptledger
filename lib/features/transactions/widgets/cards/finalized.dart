@@ -191,13 +191,13 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
   List<DataColumn> tableBuildColumns() {
     if (tableColumns.isEmpty) {
       tableColumns = [
-        WidgetsTableColumn(label: Text('Date '), fixedWidth: 100, onSort: sortableSorters["timestamp"]),
-        WidgetsTableColumn(label: Text('From '), size: ColumnSize.M, onSort: sortableSorters["srAmount"]),
-        WidgetsTableColumn(label: Text('To '), size: ColumnSize.M, onSort: sortableSorters["rrAmount"]),
-        WidgetsTableColumn(label: Text('Balance '), size: ColumnSize.M, onSort: sortableSorters["balance"]),
-        WidgetsTableColumn(label: Text('Rate '), size: ColumnSize.M, onSort: sortableSorters["rate"]),
-        WidgetsTableColumn(label: Text('Capital Used '), size: ColumnSize.M, onSort: sortableSorters["capital"]),
-        DataColumn2(label: Text(' '), fixedWidth: 30),
+        WidgetsTableColumn(label: Text('Date '), fixedWidth: 120, onSort: sortableSorters["timestamp"]),
+        WidgetsTableColumn(label: Text('From '), size: ColumnSize.S, onSort: sortableSorters["srAmount"]),
+        WidgetsTableColumn(label: Text('To '), size: ColumnSize.S, onSort: sortableSorters["rrAmount"]),
+        WidgetsTableColumn(label: Text('Balance '), size: ColumnSize.S, onSort: sortableSorters["balance"]),
+        WidgetsTableColumn(label: Text('Rate '), size: ColumnSize.S, onSort: sortableSorters["rate"]),
+        WidgetsTableColumn(label: Text('Capital Used '), size: ColumnSize.S, onSort: sortableSorters["capital"]),
+        DataColumn2(label: Text('  '), fixedWidth: 50), // 50 is the minimum sane width table can handle.
       ];
     }
 
@@ -220,6 +220,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
       },
       cells: [
         DataCell(WidgetsWithTooltip(WidgetsTextSelectable(tx.timestampAsFormattedDate), tx.noteText, tx.meta['accent_color'])),
+
         DataCell(WidgetsTextSelectable(row['from'])),
 
         DataCell(WidgetsTextSelectable(row['to'])),
