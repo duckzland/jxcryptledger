@@ -30,7 +30,7 @@ class ScrollTo with MixinsState {
     _debounce?.cancel();
     _debounce = Timer(Duration(milliseconds: 50), () {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        controller.jumpTo(offset);
+        controller.jumpTo(offset.clamp(0, controller.position.maxScrollExtent));
       });
     });
   }
