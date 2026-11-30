@@ -19,10 +19,10 @@ class WidgetsVirtualizedTableSingle<T> extends WidgetsVirtualizedTableBase<T> {
   });
 
   @override
-  State<WidgetsVirtualizedTableSingle<T>> createState() => _WidgetsTableVirtualizedSingleState<T>();
+  State<WidgetsVirtualizedTableSingle<T>> createState() => _WidgetsVirtualizedTableSingleState<T>();
 }
 
-class _WidgetsTableVirtualizedSingleState<T> extends WidgetsVirtualizedTableBaseState<T, WidgetsVirtualizedTableSingle<T>> {
+class _WidgetsVirtualizedTableSingleState<T> extends WidgetsVirtualizedTableBaseState<T, WidgetsVirtualizedTableSingle<T>> {
   @override
   (int, int) computeRawRange(ScrollPosition pos) {
     final top = pos.pixels;

@@ -24,10 +24,10 @@ class WidgetsVirtualizedTableMultiple<T> extends WidgetsVirtualizedTableBase<T> 
   });
 
   @override
-  State<WidgetsVirtualizedTableMultiple<T>> createState() => _WidgetsTableVirtualizedMultipleState<T>();
+  State<WidgetsVirtualizedTableMultiple<T>> createState() => _WidgetsVirtualizedTableMultipleState<T>();
 }
 
-class _WidgetsTableVirtualizedMultipleState<T> extends WidgetsVirtualizedTableBaseState<T, WidgetsVirtualizedTableMultiple<T>> {
+class _WidgetsVirtualizedTableMultipleState<T> extends WidgetsVirtualizedTableBaseState<T, WidgetsVirtualizedTableMultiple<T>> {
   @override
   bool get shouldLateRefresh => widget.lateRefresh;
 
