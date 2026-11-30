@@ -30,15 +30,31 @@ class _WidgetsVirtualizedListState extends State<WidgetsVirtualizedList> {
   String? _cachedKey;
 
   @override
+  void initState() {
+    super.initState();
+
+    _ensureLayout(_width, _height);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        setState(() {
+          _cachedKey = null;
+          _ensureLayout(_width, _height);
+        });
+      }
+    });
+  }
+
+  @override
   void didUpdateWidget(covariant WidgetsVirtualizedList oldWidget) {
     super.didUpdateWidget(oldWidget);
     _cachedKey = null;
     _ensureLayout(_width, _height);
 
-    // Fix update too fast showing blank screen
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       setState(() {
+        _cachedKey = null;
         _ensureLayout(_width, _height);
       });
     });
