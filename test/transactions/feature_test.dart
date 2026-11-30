@@ -126,7 +126,10 @@ class _TestTransactionsController extends ChangeNotifier implements Transactions
   bool isEqualToItems(List<TransactionsModel> other) => other.isEmpty;
 
   @override
-  bool isEmpty() => true;
+  bool isEmpty() => items.isEmpty;
+
+  @override
+  bool isNotEmpty() => items.isNotEmpty;
 
   @override
   Future<String> exportDatabase() async => '[]';
