@@ -39,7 +39,6 @@ class _WidgetsVirtualizedListState extends State<WidgetsVirtualizedList> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       setState(() {
-        _cachedKey = null;
         _ensureLayout(_width, _height);
       });
     });
