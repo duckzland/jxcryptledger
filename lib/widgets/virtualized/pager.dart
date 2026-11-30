@@ -22,6 +22,8 @@ class WidgetsVirtualizedPager extends StatefulWidget {
 }
 
 class _WidgetsVirtualizedPagerState extends State<WidgetsVirtualizedPager> {
+  int _index = 0;
+
   @override
   void initState() {
     super.initState();
@@ -50,24 +52,27 @@ class _WidgetsVirtualizedPagerState extends State<WidgetsVirtualizedPager> {
   }
 
   void _onScroll() {
-    if (mounted) setState(() {});
-  }
-
-  int _getCurrentPanelIndex(double scrollPx) {
-    final probe = scrollPx + 20.0;
+    if (!mounted || !widget.controller.hasClients) return;
+    final offset = widget.controller.offset;
+    int detected = 0;
     for (int i = 0; i < widget.tops.length; i++) {
-      if (probe < widget.tops[i] + widget.heights[i] + widget.separatorHeight) {
-        return i;
+      if (offset >= widget.tops[i] - 10.0) {
+        detected = i;
+      } else {
+        break;
       }
     }
-    return widget.tops.length - 1;
+    setState(() => _index = detected);
   }
 
   void _scrollToIndex(int index) {
     if (!widget.controller.hasClients || !widget.controller.position.hasContentDimensions) return;
 
+    final clamped = index.clamp(0, widget.tops.length - 1);
     final maxScroll = widget.controller.position.maxScrollExtent;
-    final target = index >= widget.tops.length - 1 ? maxScroll : widget.tops[index.clamp(0, widget.tops.length - 1)].clamp(0.0, maxScroll);
+    final target = clamped == widget.tops.length - 1 ? maxScroll : widget.tops[clamped].clamp(0.0, maxScroll);
+
+    setState(() => _index = clamped);
     widget.controller.jumpTo(target);
   }
 
@@ -81,10 +86,8 @@ class _WidgetsVirtualizedPagerState extends State<WidgetsVirtualizedPager> {
     final maxScroll = widget.controller.position.maxScrollExtent;
     if (maxScroll <= 1.0) return const SizedBox.shrink();
 
-    final current = _getCurrentPanelIndex(offset);
-    final isAtTop = offset <= 1.0;
-    final isAtBottom = offset >= maxScroll - 1.0 || current >= widget.tops.length - 1;
-    final isPartiallyScrolled = (offset - widget.tops[current]).abs() > 24.0;
+    final isAtTop = offset <= 1.0 && _index == 0;
+    final isAtBottom = offset >= maxScroll - 1.0 && _index >= widget.tops.length - 1;
 
     const btnSize = Size(32, 36);
     const iconSize = 13.0;
@@ -115,7 +118,7 @@ class _WidgetsVirtualizedPagerState extends State<WidgetsVirtualizedPager> {
             padding: paddingSize,
             iconSize: iconSize,
             minimumSize: btnSize,
-            onPressed: (_) => _scrollToIndex(isPartiallyScrolled ? current : current - 1),
+            onPressed: (_) => _scrollToIndex(_index - 1),
             ghostMode: true,
             filledMode: false,
             radius: 0.0,
@@ -127,7 +130,7 @@ class _WidgetsVirtualizedPagerState extends State<WidgetsVirtualizedPager> {
             padding: paddingSize,
             iconSize: iconSize,
             minimumSize: btnSize,
-            onPressed: (_) => _scrollToIndex(current + 1),
+            onPressed: (_) => _scrollToIndex(_index + 1),
             ghostMode: true,
             filledMode: false,
             radius: 0.0,
@@ -139,7 +142,7 @@ class _WidgetsVirtualizedPagerState extends State<WidgetsVirtualizedPager> {
             padding: paddingSize,
             iconSize: iconSize,
             minimumSize: btnSize,
-            onPressed: (_) => _scrollToIndex(widget.tops.length),
+            onPressed: (_) => _scrollToIndex(widget.tops.length - 1),
             ghostMode: true,
             filledMode: false,
             radius: 0.0,
