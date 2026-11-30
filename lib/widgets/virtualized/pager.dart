@@ -26,6 +26,9 @@ class _WidgetsVirtualizedPagerState extends State<WidgetsVirtualizedPager> {
   void initState() {
     super.initState();
     widget.controller.addListener(_onScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
@@ -35,6 +38,9 @@ class _WidgetsVirtualizedPagerState extends State<WidgetsVirtualizedPager> {
       oldWidget.controller.removeListener(_onScroll);
       widget.controller.addListener(_onScroll);
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
@@ -58,6 +64,8 @@ class _WidgetsVirtualizedPagerState extends State<WidgetsVirtualizedPager> {
   }
 
   void _scrollToIndex(int index) {
+    if (!widget.controller.hasClients || !widget.controller.position.hasContentDimensions) return;
+
     final maxScroll = widget.controller.position.maxScrollExtent;
     final target = index >= widget.tops.length - 1 ? maxScroll : widget.tops[index.clamp(0, widget.tops.length - 1)].clamp(0.0, maxScroll);
     widget.controller.jumpTo(target);
@@ -65,7 +73,7 @@ class _WidgetsVirtualizedPagerState extends State<WidgetsVirtualizedPager> {
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.controller.hasClients || widget.tops.length <= 1) {
+    if (!widget.controller.hasClients || !widget.controller.position.hasContentDimensions || widget.tops.length <= 1) {
       return const SizedBox.shrink();
     }
 

@@ -11,6 +11,7 @@ Todo list
 - [DONE] Created a getCloseTargetParent func and new tx helper static class. Add function to drill the furthest close point for this.
 - [DONE] Batch action dialog cancel button showing the success message
 - [DONE] tx note not showing at batch trade and edit table
+- [DONE] Mini pager for virtualized list
 
 - [PARTIAL] Improve rates ops by using batch ops - only group per call not the whole worker run
 
