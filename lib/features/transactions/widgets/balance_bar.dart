@@ -48,6 +48,7 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
     return ListenableBuilder(
       listenable: widget.data,
       builder: (context, _) {
+        final screenWidth = MediaQuery.sizeOf(context).width;
         final txIds = widget.data.value;
 
         if (txIds.isEmpty) {
@@ -57,8 +58,8 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
         final used = _showAmountUsed ? _populateAmount(txIds) : _populateCapital(txIds);
 
         return Positioned(
-          left: 6,
-          right: 6,
+          left: 3,
+          right: 3,
           bottom: 3,
           child: Material(
             elevation: snackTheme.elevation!,
@@ -70,26 +71,28 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
                 spacing: 12,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text("${txIds.length} transactions selected", style: textStyle),
-                  IconButton(
-                    constraints: const BoxConstraints(),
-                    padding: EdgeInsets.zero,
-                    tooltip: _showAmountUsed ? "Show capital used" : "Show amount used",
-                    icon: Icon(
-                      _showAmountUsed ? Icons.account_balance_wallet : Icons.payments,
-                      color: snackTheme.contentTextStyle?.color,
-                      size: AppTheme.notifyFontSize,
+                  if (screenWidth > 800) Text("${txIds.length} transactions selected", style: textStyle),
+                  if (screenWidth > 800)
+                    IconButton(
+                      constraints: const BoxConstraints(),
+                      padding: EdgeInsets.zero,
+                      tooltip: _showAmountUsed ? "Show capital used" : "Show amount used",
+                      icon: Icon(
+                        _showAmountUsed ? Icons.account_balance_wallet : Icons.payments,
+                        color: snackTheme.contentTextStyle?.color,
+                        size: AppTheme.notifyFontSize,
+                      ),
+                      onPressed: _toggleInfoDisplay,
                     ),
-                    onPressed: _toggleInfoDisplay,
-                  ),
-                  Expanded(
-                    child: (used.isNotEmpty)
-                        ? SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: WidgetsTextSelectable(used.join("   "), textAlign: TextAlign.center),
-                          )
-                        : const SizedBox.shrink(),
-                  ),
+                  if (screenWidth > 800)
+                    Expanded(
+                      child: (used.isNotEmpty)
+                          ? SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: WidgetsTextSelectable(used.join("   "), textAlign: TextAlign.center),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
                   ListenableBuilder(
                     listenable: rateController,
                     builder: (context, _) {

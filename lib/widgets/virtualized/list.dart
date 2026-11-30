@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
+import 'pager.dart';
 
-class WidgetsListVirtualized extends StatefulWidget {
+class WidgetsVirtualizedList extends StatefulWidget {
   final ScrollController controller;
   final int itemCount;
   final double separatorHeight;
   final double Function(int index, double crossAxisExtent) itemHeightBuilder;
   final Widget Function(BuildContext context, int index, double itemTop, double itemHeight) itemBuilder;
 
-  const WidgetsListVirtualized({
+  const WidgetsVirtualizedList({
     super.key,
     required this.controller,
     required this.itemCount,
@@ -17,10 +18,10 @@ class WidgetsListVirtualized extends StatefulWidget {
   });
 
   @override
-  State<WidgetsListVirtualized> createState() => _WidgetsListVirtualizedState();
+  State<WidgetsVirtualizedList> createState() => _WidgetsVirtualizedListState();
 }
 
-class _WidgetsListVirtualizedState extends State<WidgetsListVirtualized> {
+class _WidgetsVirtualizedListState extends State<WidgetsVirtualizedList> {
   double _width = 0.0;
   double _height = 0.0;
   List<double> _tops = const [];
@@ -29,7 +30,7 @@ class _WidgetsListVirtualizedState extends State<WidgetsListVirtualized> {
   String? _cachedKey;
 
   @override
-  void didUpdateWidget(covariant WidgetsListVirtualized oldWidget) {
+  void didUpdateWidget(covariant WidgetsVirtualizedList oldWidget) {
     super.didUpdateWidget(oldWidget);
     _cachedKey = null;
     _ensureLayout(_width, _height);
@@ -92,7 +93,7 @@ class _WidgetsListVirtualizedState extends State<WidgetsListVirtualized> {
 
         if (widget.controller.hasClients) {
           final offset = widget.controller.position;
-          final maxHeight = _totalHeight > _height ? (_totalHeight - _height).clamp(0.0, double.infinity) : _height;
+          final maxHeight = _totalHeight > _height ? (_totalHeight - _height).clamp(0.0, double.infinity) : 0.0;
 
           offset.applyViewportDimension(_height);
           offset.applyContentDimensions(0.0, maxHeight);
@@ -103,33 +104,50 @@ class _WidgetsListVirtualizedState extends State<WidgetsListVirtualized> {
           }
         }
 
-        return SingleChildScrollView(
-          controller: widget.controller,
-          child: SizedBox(
-            height: _totalHeight,
-            child: ListenableBuilder(
-              listenable: widget.controller,
-              builder: (context, _) {
-                final scrollPx = widget.controller.hasClients ? widget.controller.offset : 0.0;
-                final start = _firstVisibleIndex(scrollPx);
-                final children = <Widget>[];
+        return Stack(
+          fit: StackFit.expand,
+          clipBehavior: Clip.none,
+          children: [
+            SingleChildScrollView(
+              controller: widget.controller,
+              child: SizedBox(
+                height: _totalHeight,
+                child: ListenableBuilder(
+                  listenable: widget.controller,
+                  builder: (context, _) {
+                    final scrollPx = widget.controller.hasClients ? widget.controller.offset : 0.0;
+                    final start = _firstVisibleIndex(scrollPx);
+                    final children = <Widget>[];
 
-                for (int i = start; i < _tops.length && _tops[i] <= scrollPx + _height; i++) {
-                  children.add(
-                    Positioned(
-                      top: _tops[i],
-                      left: 0,
-                      right: 0,
-                      height: _heights[i] + widget.separatorHeight,
-                      child: widget.itemBuilder(context, i, _tops[i], _heights[i]),
-                    ),
-                  );
-                }
+                    for (int i = start; i < _tops.length && _tops[i] <= scrollPx + _height; i++) {
+                      children.add(
+                        Positioned(
+                          top: _tops[i],
+                          left: 2,
+                          right: 2,
+                          height: _heights[i] + widget.separatorHeight,
+                          child: widget.itemBuilder(context, i, _tops[i], _heights[i]),
+                        ),
+                      );
+                    }
 
-                return Stack(children: children);
-              },
+                    return Stack(children: children);
+                  },
+                ),
+              ),
             ),
-          ),
+            if (widget.itemCount > 1 && _width > 1000)
+              Positioned(
+                left: -10,
+                bottom: 60,
+                child: WidgetsVirtualizedPager(
+                  controller: widget.controller,
+                  tops: _tops,
+                  heights: _heights,
+                  separatorHeight: widget.separatorHeight,
+                ),
+              ),
+          ],
         );
       },
     );

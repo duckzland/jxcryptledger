@@ -2,9 +2,9 @@ import 'package:data_table_2/data_table_2.dart';
 import 'package:flutter/material.dart';
 
 import '../../../app/theme.dart';
-import '../proxy.dart';
+import '../../table/proxy.dart';
 
-abstract class WidgetsTableVirtualizedBase<T> extends StatefulWidget {
+abstract class WidgetsVirtualizedTableBase<T> extends StatefulWidget {
   final ScrollController controller;
   final List<T> data;
   final DataRow Function(T row) rowBuilder;
@@ -19,7 +19,7 @@ abstract class WidgetsTableVirtualizedBase<T> extends StatefulWidget {
   final Widget Function()? loaderBuilder;
   final double viewportMultiplier;
 
-  const WidgetsTableVirtualizedBase({
+  const WidgetsVirtualizedTableBase({
     super.key,
     required this.controller,
     required this.data,
@@ -36,7 +36,7 @@ abstract class WidgetsTableVirtualizedBase<T> extends StatefulWidget {
   });
 }
 
-abstract class WidgetsTableVirtualizedBaseState<T, W extends WidgetsTableVirtualizedBase<T>> extends State<W> {
+abstract class WidgetsVirtualizedTableBaseState<T, W extends WidgetsVirtualizedTableBase<T>> extends State<W> {
   int _rowStart = 0;
   int _rowEnd = 0;
   int _rowCount = -1;

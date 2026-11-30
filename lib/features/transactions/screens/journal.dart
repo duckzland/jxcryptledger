@@ -9,7 +9,7 @@ import '../../../mixins/state.dart';
 import '../../../mixins/table.dart';
 import '../../../widgets/panel.dart';
 import '../../../widgets/table/column.dart';
-import '../../../widgets/table/virtualized/single.dart';
+import '../../../widgets/virtualized/table/single.dart';
 import '../../../widgets/text/selectable.dart';
 import '../../../widgets/with_tooltip.dart';
 import '../../cryptos/controller.dart';
@@ -209,7 +209,7 @@ class _TransactionsJournalViewState extends State<TransactionsJournalView>
   }
 
   Widget tableBuild() {
-    return WidgetsTableVirtualizedSingle<Map<String, dynamic>>(
+    return WidgetsVirtualizedTableSingle<Map<String, dynamic>>(
       controller: scrollToUtil.controller,
       data: tableData,
       rowBuilder: tableBuildRow,

@@ -23,7 +23,7 @@ import '../../widgets/panel.dart';
 import '../../widgets/screens/empty.dart';
 import '../../widgets/screens/fetch_cryptos.dart';
 import '../../widgets/separator.dart';
-import '../../widgets/table/virtualized/single.dart';
+import '../../widgets/virtualized/table/single.dart';
 import '../../widgets/text/selectable.dart';
 import '../cryptos/controller.dart';
 import 'buttons.dart';
@@ -226,7 +226,7 @@ class _WatchersPageState extends State<WatchersPage>
 
   Widget tableBuild() {
     return WidgetsPanel(
-      child: WidgetsTableVirtualizedSingle<Map<String, dynamic>>(
+      child: WidgetsVirtualizedTableSingle<Map<String, dynamic>>(
         controller: scrollToUtil.controller,
         data: tableData,
         rowBuilder: tableBuildRow,

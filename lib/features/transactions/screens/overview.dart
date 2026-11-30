@@ -6,7 +6,7 @@ import '../../../core/scrollto.dart';
 import '../../../mixins/rateable.dart';
 import '../../../mixins/scrollto_group.dart';
 import '../../../mixins/state.dart';
-import '../../../widgets/list/virtualized.dart';
+import '../../../widgets/virtualized/list.dart';
 import '../../cryptos/controller.dart';
 import '../widgets/balance_bar.dart';
 import '../widgets/cards/overview.dart';
@@ -177,7 +177,7 @@ class _TransactionsOverviewViewState extends State<TransactionsOverviewView>
     return Stack(
       fit: StackFit.expand,
       children: [
-        WidgetsListVirtualized(
+        WidgetsVirtualizedList(
           controller: scrollToUtil.controller,
           itemCount: groupKeys.length,
           separatorHeight: separatorHeight,

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'base.dart';
 
-class WidgetsTableVirtualizedMultiple<T> extends WidgetsTableVirtualizedBase<T> {
+class WidgetsVirtualizedTableMultiple<T> extends WidgetsVirtualizedTableBase<T> {
   final double positionTop;
   final bool lateRefresh;
 
-  const WidgetsTableVirtualizedMultiple({
+  const WidgetsVirtualizedTableMultiple({
     super.key,
     required super.controller,
     required super.data,
@@ -24,10 +24,10 @@ class WidgetsTableVirtualizedMultiple<T> extends WidgetsTableVirtualizedBase<T> 
   });
 
   @override
-  State<WidgetsTableVirtualizedMultiple<T>> createState() => _WidgetsTableVirtualizedMultipleState<T>();
+  State<WidgetsVirtualizedTableMultiple<T>> createState() => _WidgetsTableVirtualizedMultipleState<T>();
 }
 
-class _WidgetsTableVirtualizedMultipleState<T> extends WidgetsTableVirtualizedBaseState<T, WidgetsTableVirtualizedMultiple<T>> {
+class _WidgetsTableVirtualizedMultipleState<T> extends WidgetsVirtualizedTableBaseState<T, WidgetsVirtualizedTableMultiple<T>> {
   @override
   bool get shouldLateRefresh => widget.lateRefresh;
 

@@ -18,7 +18,7 @@ import '../../../../mixins/table.dart';
 import '../../../../widgets/buttons/action.dart';
 import '../../../../widgets/fields/amount.dart';
 import '../../../../widgets/table/column.dart';
-import '../../../../widgets/table/virtualized/multiple.dart';
+import '../../../../widgets/virtualized/table/multiple.dart';
 import '../../../../widgets/text/selectable.dart';
 import '../../../../widgets/text/balance.dart';
 import '../../../../widgets/with_tooltip.dart';
@@ -424,7 +424,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
           if (hasCompound)
             WidgetsTableColumn(
               size: ColumnSize.S,
-              label: WidgetsHeader(title: 'Co. Gain ', subtitle: _resultSymbol),
+              label: WidgetsHeader(title: 'Gain ', subtitle: _resultSymbol),
               onSort: sortableSorters["compound"],
             ),
         ],
@@ -523,7 +523,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
     return SizedBox(
       width: double.infinity,
       height: tableCalculateHeight(),
-      child: WidgetsTableVirtualizedMultiple<Map<String, dynamic>>(
+      child: WidgetsVirtualizedTableMultiple<Map<String, dynamic>>(
         controller: widget.scrollController,
         positionTop: widget.positionTop,
         data: tableData,
@@ -573,8 +573,8 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
             children: [
               WidgetsHeader(
                 key: Key("title-${widget.srid}-${widget.rrid}"),
-                title: isCapital ? '$_sourceSymbol Capital' : '$_sourceSymbol to $_resultSymbol Trades',
-                subtitle: isCapital ? 'Coin ID: ${widget.srid}' : 'Coin ID: ${widget.srid} - ${widget.rrid}',
+                title: isCapital ? ' $_sourceSymbol Capital' : ' $_sourceSymbol to $_resultSymbol Trades',
+                subtitle: isCapital ? ' Coin ID: ${widget.srid}' : ' Coin ID: ${widget.srid} - ${widget.rrid}',
               ),
               Expanded(child: _buildPanels()),
               _buildActions(),
@@ -728,7 +728,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
 
                 if (_totalGain != Decimal.zero)
                   TransactionsWidgetsPanelItem(
-                    title: 'Comp. Gain',
+                    title: 'Total Gain',
                     subtitle: "${Utils.formatSmartDecimal(_totalGain)} $_resultSymbol",
                     value: _totalGain.toDouble(),
                   ),

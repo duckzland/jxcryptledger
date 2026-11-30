@@ -16,7 +16,7 @@ import '../../../widgets/fields/accent_colors.dart';
 import '../../../widgets/fields/textarea.dart';
 import '../../../widgets/header.dart';
 import '../../../widgets/notify.dart';
-import '../../../widgets/table/virtualized/single.dart';
+import '../../../widgets/virtualized/table/single.dart';
 import '../../../widgets/text/selectable.dart';
 import '../../../widgets/with_tooltip.dart';
 import '../../cryptos/controller.dart';
@@ -149,7 +149,7 @@ class _TransactionsDialogsBatchEditState extends State<TransactionsDialogsBatchE
     return SizedBox(
       width: double.infinity,
       height: tableCalculateAdjustedMaxHeight(),
-      child: WidgetsTableVirtualizedSingle<Map<String, dynamic>>(
+      child: WidgetsVirtualizedTableSingle<Map<String, dynamic>>(
         controller: tableScrollController,
         data: tableData,
         rowBuilder: tableBuildRow,

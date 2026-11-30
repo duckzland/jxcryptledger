@@ -8,7 +8,7 @@ import '../../../core/math.dart';
 import '../../../core/utils.dart';
 import '../../../mixins/state.dart';
 import '../../../mixins/table.dart';
-import '../../../widgets/table/virtualized/single.dart';
+import '../../../widgets/virtualized/table/single.dart';
 import '../../../widgets/text/balance.dart';
 import '../../../widgets/buttons/action.dart';
 import '../../../widgets/text/selectable.dart';
@@ -174,7 +174,7 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
     return SizedBox(
       width: double.infinity,
       height: tableCalculateAdjustedMaxHeight(),
-      child: WidgetsTableVirtualizedSingle<Map<String, dynamic>>(
+      child: WidgetsVirtualizedTableSingle<Map<String, dynamic>>(
         controller: tableScrollController,
         data: tableData,
         rowBuilder: tableBuildRow,

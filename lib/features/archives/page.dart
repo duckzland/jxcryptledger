@@ -21,7 +21,7 @@ import '../../widgets/screens/empty.dart';
 import '../../widgets/screens/fetch_cryptos.dart';
 import '../../widgets/separator.dart';
 import '../../system/settings/controller.dart';
-import '../../widgets/table/virtualized/single.dart';
+import '../../widgets/virtualized/table/single.dart';
 import '../../widgets/text/selectable.dart';
 import '../cryptos/controller.dart';
 import '../transactions/controller.dart';
@@ -197,7 +197,7 @@ class _ArchivesPageState extends State<ArchivesPage>
 
   Widget tableBuild() {
     return WidgetsPanel(
-      child: WidgetsTableVirtualizedSingle<Map<String, dynamic>>(
+      child: WidgetsVirtualizedTableSingle<Map<String, dynamic>>(
         controller: tableScrollController,
         data: tableData,
         rowBuilder: tableBuildRow,

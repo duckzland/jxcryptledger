@@ -10,7 +10,7 @@ import '../../../mixins/scrollto_table.dart';
 import '../../../mixins/sortable_table.dart';
 import '../../../mixins/state.dart';
 import '../../../mixins/table.dart';
-import '../../../widgets/table/virtualized/single.dart';
+import '../../../widgets/virtualized/table/single.dart';
 import '../../../widgets/text/balance.dart';
 import '../../../widgets/header.dart';
 import '../../../widgets/panel.dart';
@@ -153,7 +153,7 @@ class _WatchboardScreensMarketState extends State<WatchboardScreensMarket>
   }
 
   Widget tableBuild() {
-    return WidgetsTableVirtualizedSingle<Map<String, dynamic>>(
+    return WidgetsVirtualizedTableSingle<Map<String, dynamic>>(
       controller: scrollToUtil.controller,
       headerHeight: tableHeadingHeight,
       rowHeight: tableRowHeight,

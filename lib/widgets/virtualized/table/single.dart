@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'base.dart';
 
-class WidgetsTableVirtualizedSingle<T> extends WidgetsTableVirtualizedBase<T> {
-  const WidgetsTableVirtualizedSingle({
+class WidgetsVirtualizedTableSingle<T> extends WidgetsVirtualizedTableBase<T> {
+  const WidgetsVirtualizedTableSingle({
     super.key,
     required super.controller,
     required super.data,
@@ -19,10 +19,10 @@ class WidgetsTableVirtualizedSingle<T> extends WidgetsTableVirtualizedBase<T> {
   });
 
   @override
-  State<WidgetsTableVirtualizedSingle<T>> createState() => _WidgetsTableVirtualizedSingleState<T>();
+  State<WidgetsVirtualizedTableSingle<T>> createState() => _WidgetsTableVirtualizedSingleState<T>();
 }
 
-class _WidgetsTableVirtualizedSingleState<T> extends WidgetsTableVirtualizedBaseState<T, WidgetsTableVirtualizedSingle<T>> {
+class _WidgetsTableVirtualizedSingleState<T> extends WidgetsVirtualizedTableBaseState<T, WidgetsVirtualizedTableSingle<T>> {
   @override
   (int, int) computeRawRange(ScrollPosition pos) {
     final top = pos.pixels;

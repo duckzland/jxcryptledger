@@ -13,7 +13,7 @@ import '../../../../widgets/buttons/action.dart';
 import '../../../../widgets/header.dart';
 import '../../../../widgets/panel.dart';
 import '../../../../widgets/table/column.dart';
-import '../../../../widgets/table/virtualized/multiple.dart';
+import '../../../../widgets/virtualized/table/multiple.dart';
 import '../../../../widgets/text/selectable.dart';
 import '../../../../widgets/with_tooltip.dart';
 
@@ -257,7 +257,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
     return SizedBox(
       width: double.infinity,
       height: tableCalculateHeight(),
-      child: WidgetsTableVirtualizedMultiple<Map<String, dynamic>>(
+      child: WidgetsVirtualizedTableMultiple<Map<String, dynamic>>(
         controller: widget.scrollController,
         positionTop: widget.positionTop,
         data: tableData,
