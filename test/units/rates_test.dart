@@ -8,7 +8,8 @@ import 'package:jxledger/features/rates/model.dart';
 import 'package:jxledger/features/rates/parsers/v3.dart';
 import 'package:jxledger/features/rates/repository.dart';
 
-import 'faker/hive.dart';
+import '../faker/hive.dart';
+import '../support/units.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -33,14 +34,22 @@ void main() {
           'id': 1,
           'amount': '1.2345678901234567890123456789',
           'quote': [
-            {'symbol': 'USD', 'cryptoId': 2, 'price': '3.1415926535897932384626433832795'},
+            {
+              'symbol': 'USD',
+              'cryptoId': 2,
+              'price': '3.1415926535897932384626433832795',
+            },
           ],
         },
       });
 
       final parsed = parseRatesJsonV3(body);
-      final directRate = parsed.rates.firstWhere((rate) => rate.sourceId == 1 && rate.targetId == 2);
-      final reversedRate = parsed.rates.firstWhere((rate) => rate.sourceId == 2 && rate.targetId == 1);
+      final directRate = parsed.rates.firstWhere(
+        (rate) => rate.sourceId == 1 && rate.targetId == 2,
+      );
+      final reversedRate = parsed.rates.firstWhere(
+        (rate) => rate.sourceId == 2 && rate.targetId == 1,
+      );
 
       await repo.add(directRate);
       await repo.add(reversedRate);
@@ -48,13 +57,15 @@ void main() {
       final storedDirect = repo.get('1-2')!;
       final storedReverse = repo.get('2-1')!;
 
-      expect(storedDirect.sourceAmount, Decimal.parse('1.2345678901234567890123456789'));
-      expect(storedDirect.targetAmount, Decimal.parse('3.1415926535897932384626433832795'));
+      expect(storedDirect.sourceAmount, d('1.2345678901234567890123456789'));
+      expect(storedDirect.targetAmount, d('3.1415926535897932384626433832795'));
 
-      expect(storedReverse.sourceAmount, Decimal.parse('1.2345678901234567890123456789'));
+      expect(storedReverse.sourceAmount, d('1.2345678901234567890123456789'));
       expect(
         storedReverse.targetAmount,
-        (Decimal.one / Decimal.parse('3.1415926535897932384626433832795')).toDecimal(scaleOnInfinitePrecision: 18),
+        (Decimal.one / d('3.1415926535897932384626433832795')).toDecimal(
+          scaleOnInfinitePrecision: 18,
+        ),
       );
     });
   });

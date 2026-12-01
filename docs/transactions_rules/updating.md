@@ -1,60 +1,43 @@
-# Transaction Update Rules (`TransactionsRulesUpdate`)
+# Transaction Update Rules
 
-## Core Requirements
+`TransactionsRulesUpdate` validates changes against the stored transaction and
+the current tree indexes.
 
-- `tid != '0'` — updated transaction must reference a valid existing ID.
-- Required fields > 0: `srId`, `rrId`, `srAmount`, `rrAmount`, `timestamp`.
-- `srId != rrId` — source and result accounts must differ.
-- Original transaction (`origTx`) must exist.
+## Lookup and immutable fields
 
-## Structural & Linkage Rules
+- A root with no children returns valid immediately.
+- Otherwise, the original transaction must exist. A root must retain
+  `pid == "0"` and `rid == "0"`; a child must have valid parent and root
+  records.
+- `srId`, `rrId`, `srAmount`, and `rrAmount` cannot change when the
+  transaction has children.
+- Increasing `srAmount` requires the parent to have enough balance for the
+  increase.
 
-- Root transactions cannot change `pid` or `rid`.
-- Leaf transactions must have valid parent and root (`parentTx != null`, `rootTx != null`).
+## Status transitions
 
-## SR/RR Modification Rules
+The status checks run only when status changes:
 
-- SR/RR fields (`srId`, `rrId`, `srAmount`, `rrAmount`) cannot change if the transaction has children.
-- If increasing `srAmount`, parent must have sufficient remaining balance.
+- **inactive:** children are required, and the original transaction's
+  `rrAmount` minus its children's source amounts must be zero.
+- **active:** without children, the updated balance must be positive. With
+  children, all terminal descendants must be closed or finalized.
+- **partial:** children are required, and the terminal descendants must not
+  all be closed or finalized.
+- **closed:** roots cannot be closed directly; a child must have a close
+  target.
+- **finalized:** the stored transaction must be active (not partial), and its
+  descendants must not be active or partial.
 
-## Status Transition Rules
+## Closable changes
 
-Status changes must follow strict invariants:
+These checks run only when `closable` changes:
 
-### To `inactive`
+- Setting it to `true` requires a root's terminal descendants to be closed or
+  finalized. For a child, the stored transaction must be active and have a
+  close target.
+- Setting it to `false` is rejected for a root whose terminal descendants are
+  all closed or finalized. It is also rejected for an active child that has a
+  close target.
 
-- Must have children.
-- Original balance must be zero.
-
-### To `active`
-
-- If no children → `balance > 0`.
-- If has children → all children must be closed.
-
-### To `partial`
-
-- Must have children.
-- Terminal leaves must not all be closed.
-
-### To `closed`
-
-- Transaction must not be root.
-- A valid `targetCloser` must exist.
-
-## Closable Flag Rules
-
-When `closable` changes:
-
-### Setting `closable = true`
-
-- If root → all children must be closed.
-- If leaf → original must be active AND a valid `targetCloser` must exist.
-
-### Setting `closable = false`
-
-- Root cannot be not‑closable if all children are closed.
-- Leaf cannot be not‑closable if active AND a `targetCloser` exists.
-
-## Summary
-
-An UPDATE transaction must reference a valid original record, maintain structural integrity, respect SR/RR constraints, follow strict status‑transition rules, and preserve closable semantics based on tree state and child relationships.
+An empty terminal-descendant set counts as "all closed" in these checks.

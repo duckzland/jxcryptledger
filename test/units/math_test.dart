@@ -1,6 +1,7 @@
-import 'package:decimal/decimal.dart';
 import 'package:jxledger/core/math.dart';
 import 'package:test/test.dart';
+
+import '../support/units.dart';
 
 void main() {
   group('SafeMath sanity checks', () {
@@ -30,17 +31,26 @@ void main() {
   group('SafeMath weird edge cases', () {
     test('Tiny subtraction near zero', () {
       // Need Decimal help to get the correct string representation of the result
-      expect(Decimal.parse(Math.subtract(0.00000001, 0.000000009).toString()).toString(), "0.000000001");
+      expect(
+        d(Math.subtract(0.00000001, 0.000000009).toString()).toString(),
+        "0.000000001",
+      );
     });
 
     test('Huge addition', () {
       // Add two massive values
-      expect(Math.add(999999999999.99999999, 0.00000001).toString(), "1000000000000.0");
+      expect(
+        Math.add(999999999999.99999999, 0.00000001).toString(),
+        "1000000000000.0",
+      );
     });
 
     test('Multiplication with extreme scale', () {
       // Multiply tiny by huge
-      expect(Math.multiply(0.0000000000000001, 10000000000000000.0).toString(), "1.0");
+      expect(
+        Math.multiply(0.0000000000000001, 10000000000000000.0).toString(),
+        "1.0",
+      );
     });
 
     test('Division with repeating decimal', () {
@@ -55,7 +65,10 @@ void main() {
 
     test('Subtraction with many decimals exact', () {
       // The result isnt 100% accurate as it will be rounded to 18 decimals
-      expect(Math.subtract(123456789.123456789, 0.000000001).toString(), "123456789.12345679");
+      expect(
+        Math.subtract(123456789.123456789, 0.000000001).toString(),
+        "123456789.12345679",
+      );
     });
 
     test('Addition of scientific notation doubles', () {
@@ -75,7 +88,10 @@ void main() {
 
     test('Subtracting satoshis exact', () {
       // Need Decimal help to get the correct string representation of the result
-      expect(Decimal.parse(Math.subtract(0.00000002, 0.00000001).toString()).toString(), "0.00000001");
+      expect(
+        d(Math.subtract(0.00000002, 0.00000001).toString()).toString(),
+        "0.00000001",
+      );
     });
 
     test('Division: split 1 BTC among 3 people', () {
@@ -97,7 +113,12 @@ void main() {
 
     test('Subtracting wei exact', () {
       // Need Decimal help to get the correct string representation of the result
-      expect(Decimal.parse(Math.subtract(0.000000000000000002, 0.000000000000000001).toString()).toString(), "0.000000000000000001");
+      expect(
+        d(
+          Math.subtract(0.000000000000000002, 0.000000000000000001).toString(),
+        ).toString(),
+        "0.000000000000000001",
+      );
     });
 
     test('Division: split 1 ETH among 7 people exact', () {

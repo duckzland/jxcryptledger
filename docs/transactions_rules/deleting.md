@@ -1,24 +1,11 @@
-# Transaction Deletion Rules (`TransactionsRulesDelete`)
+# Transaction Deletion Rules
 
-## Core Requirements
+`TransactionsRulesDelete` allows deletion only for a root transaction.
 
-- Transaction must be a **root** (`tx.isRoot == true`).
-- Root ID rules apply: `pid == '0'` and `rid == '0'`.
+- Every terminal descendant must be closed or finalized. A root with no
+  terminal descendants passes this check.
+- Every descendant in the root tree must be closed, inactive, or finalized.
+  Active and partial descendants prevent deletion.
 
-## Terminal/Leaf State Requirements
-
-Deletion is only allowed when the entire subtree is fully resolved.
-
-### Terminal Leaves
-
-- All terminal leaves must be **closed**.
-- No active terminal children may exist.
-
-### All Leaves
-
-- All leaves must be either **closed** or **inactive**.
-- No leaf may remain active.
-
-## Summary
-
-A DELETE operation is only valid for a root transaction whose entire subtree is fully resolved: all terminal leaves closed, all leaves inactive or closed, and no active descendants remaining.
+These are status checks only; deletion removes the root and its descendants
+from the repository after validation succeeds.

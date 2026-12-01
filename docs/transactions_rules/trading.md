@@ -1,24 +1,14 @@
-# Transaction Trading Rules (`TransactionsRulesTrade`)
+# Transaction Trading Rules
 
-## Core Requirements
+`TransactionsRulesTrade` receives the original transaction and looks it up by
+`tid` in the repository indexes.
 
-- `tid != '0'` — trade must reference a valid existing transaction.
-- Required fields > 0: `srId`, `rrId`, `srAmount`, `rrAmount`, `timestamp`.
-- `srId != rrId` — cannot trade between the same account.
-- Original transaction (`origTx`) must exist.
+- The original transaction must exist.
+- If it is a child, both its parent and root must exist.
+- The original must be active or partial and have a positive balance.
+- Roots do not require a parent/root lookup.
 
-## Structural Rules
-
-- If original is a leaf → both `parentTx` and `rootTx` must exist.
-- Original must be either **active** or **partial**.
-- Original must have **positive balance**.
-
-## Trade Validity Rules
-
-- Trade cannot proceed if the original transaction is closed or inactive.
-- Trade cannot proceed if the original transaction has invalid or missing linkage.
-- Trade cannot proceed if the remaining balance is zero or negative.
-
-## Summary
-
-A TRADE operation is only valid when the original transaction exists, is active or partial, has valid parent/root linkage, has positive remaining balance, and contains valid SR/RR fields with distinct accounts.
+The trade rule validates whether the existing transaction may be traded; it
+does not validate the proposed trade's amount or account fields. Those fields
+are validated by `TransactionsModel` and the create rule when the new child is
+added.

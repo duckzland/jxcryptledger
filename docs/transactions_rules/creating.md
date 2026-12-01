@@ -1,29 +1,28 @@
-# Transaction Creation Rules (`TransactionsRulesCreate`)
+# Transaction Creation Rules
 
-## Core Requirements
+`TransactionsRulesCreate` validates a new transaction. `TransactionsModel`
+performs the field-level checks before the rule runs.
 
-- `tid != '0'` — no transaction may use `'0'` as its ID.
-- Required fields must be > 0: `srId`, `rrId`, `srAmount`, `rrAmount`, `timestamp`.
-- `srId != rrId` — source and result accounts must differ.
-- `status == active` — all new transactions must start active.
+## Model requirements
 
-## Root Rules (`tx.isRoot`)
+- `tid`, `pid`, and `rid` are non-empty; `tid` cannot be `"0"`.
+- `pid` and `rid` must both be `"0"` for a root, or both be non-zero for a
+  child.
+- Source/result IDs and amounts must be positive; balance must be non-negative.
+- Source and result IDs must differ, except for a capital root whose source
+  and result amounts and IDs are equal.
+- Status must be a defined `TransactionStatus`; timestamp must be positive and
+  not in the future.
 
-- If `pid == '0'` → `rid == '0'` — root must use both pid/rid as `"0"`.
-- If `rid == '0'` → `pid == '0"` — same rule in reverse.
-- `balance == rrAmount` — root balance initializes to full result amount.
-- `closable == true` — root must be closable at creation.
+## Create rule
 
-## Leaf Rules (`tx.isLeaf`)
+- Every new transaction must be active.
+- A root must have `balance == rrAmount` and `closable == true`.
+- A child must reference an existing parent and root, and its `srId` must
+  equal `parent.rrId`.
+- A child's `srAmount` cannot exceed the parent's current balance.
+- A child marked closable must resolve a close target. A child not marked
+  closable must not have a close target.
 
-- `rootTx != null` — referenced root must exist.
-- `parentTx != null` — referenced parent must exist.
-- `srId == parent.rrId` — leaf must consume from parent’s output account.
-- `srAmount <= parent.balance` — leaf cannot overspend parent.
-- Closable consistency:
-  - If `closable == true` → `targetCloser != null`
-  - If `closable == false` → `targetCloser == null`
-
-## Summary
-
-A CREATE transaction must be structurally valid, correctly linked, start active, follow account‑flow rules, respect parent balance, and satisfy root/leaf invariants.
+The rule does not rewrite a supplied hierarchy. It validates links and account
+flow against the repository's current indexes.
