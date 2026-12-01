@@ -28,10 +28,12 @@ class ScrollTo with MixinsState {
       return;
     }
     _debounce?.cancel();
-    _debounce = Timer(Duration(milliseconds: 50), () {
+    _debounce = Timer(const Duration(milliseconds: 50), () {
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!controller.hasClients) return;
         controller.jumpTo(offset.clamp(0, controller.position.maxScrollExtent));
       });
+      WidgetsBinding.instance.scheduleFrame();
     });
   }
 
