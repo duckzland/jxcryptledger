@@ -1,17 +1,15 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:decimal/decimal.dart';
 import 'package:jxledger/app/exceptions.dart';
 import 'package:jxledger/features/rates/controller.dart';
+import 'package:jxledger/features/transactions/batch/ops.dart';
+import 'package:jxledger/features/transactions/calculations.dart';
 import 'package:jxledger/features/transactions/model.dart';
 import 'package:jxledger/features/transactions/repository.dart';
 
+import '../../faker/controllers.dart';
 import 'support.dart';
-
-class _RatesController extends ChangeNotifier implements RatesController {
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
 
 void main() {
   final locator = GetIt.instance;
@@ -21,7 +19,7 @@ void main() {
 
   setUp(() async {
     await locator.reset();
-    locator.registerSingleton<RatesController>(_RatesController());
+    locator.registerSingleton<RatesController>(RatesControllerFaker());
     context = await TransactionsTestContext.open('transactions_basic_test');
     repository = context.repository;
     tree = TransactionsTreeFixture.complex();
@@ -60,6 +58,22 @@ void main() {
           timestamp ?? DateTime.now().toUtc().microsecondsSinceEpoch - 1000,
       meta: const {},
     );
+
+    test('normalizes crypto amounts to 18 decimal places', () {
+      final tx = model(
+        tid: 'precision-limited',
+        srAmount:
+            '0.127266191291089153004429207673135602572699339075740039250169142912',
+        rrAmount:
+            '0.127266191291089153004429207673135602572699339075740039250169142912',
+        balance:
+            '0.000000000000000000004429207673135602572699339075740039250169142912',
+      );
+
+      expect(tx.srAmount, d('0.127266191291089153'));
+      expect(tx.rrAmount, d('0.127266191291089153'));
+      expect(tx.balance, d('0'));
+    });
 
     test('validates identifiers and root hierarchy on a new model', () {
       expect(model().tid, 'model-valid');
@@ -370,6 +384,72 @@ void main() {
       ]);
       expect(context.hiveBox.get(overdrawn.tid), isNull);
       expect(context.hiveBox.get(tree.leaf.tid)!.balance, d('541.0698'));
+    },
+  );
+
+  test(
+    'batch allocations consume exact normalized thirds without dust',
+    () async {
+      final parent = tree.leaf.copyWith(
+        srAmount: d('1'),
+        rrAmount: d('1'),
+        balance: d('1'),
+        status: TransactionStatus.active.index,
+      );
+      await context.seed([
+        for (final tx in tree.transactions)
+          if (tx.tid == tree.leaf.tid) parent else tx,
+      ]);
+
+      final allocations = const TransactionCalculation().spreadAmount(d('1'), [
+        parent,
+        parent.copyWith(tid: 'batch-third-row-2'),
+        parent.copyWith(tid: 'batch-third-row-3'),
+      ]);
+
+      expect(
+        allocations.values.fold<Decimal>(
+          Decimal.zero,
+          (sum, amount) => sum + amount,
+        ),
+        d('1'),
+      );
+
+      final sourceAmounts = [
+        d('0.333333333333333333'),
+        d('0.333333333333333333'),
+        d('0.333333333333333334'),
+      ];
+
+      final ops = TransactionsBatchOps();
+      for (var i = 0; i < sourceAmounts.length; i++) {
+        ops.add(
+          transaction(
+            tid: 'batch-third-child-$i',
+            pid: parent.tid,
+            rid: tree.root.tid,
+            srAmount: sourceAmounts[i].toString(),
+            srId: parent.rrId,
+            rrAmount: sourceAmounts[i].toString(),
+            rrId: 3,
+            balance: sourceAmounts[i].toString(),
+            closable: false,
+          ),
+          tag: parent,
+        );
+      }
+
+      await context.controller.batchOperation(ops);
+
+      expect(ops.isAllSuccess, isTrue, reason: ops.failedMessages.join('\n'));
+      expect(context.hiveBox.get(parent.tid)!.balance, d('0'));
+      expect(
+        [
+          for (var i = 0; i < sourceAmounts.length; i++)
+            context.hiveBox.get('batch-third-child-$i')!.srAmount,
+        ].fold<Decimal>(Decimal.zero, (sum, amount) => sum + amount),
+        d('1'),
+      );
     },
   );
 

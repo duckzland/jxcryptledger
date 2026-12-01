@@ -1,16 +1,11 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jxledger/features/rates/controller.dart';
 import 'package:jxledger/features/transactions/helper.dart';
 import 'package:jxledger/features/transactions/model.dart';
 
+import '../../faker/controllers.dart';
 import 'support.dart';
-
-class _RatesController extends ChangeNotifier implements RatesController {
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
 
 void main() {
   final locator = GetIt.instance;
@@ -19,7 +14,7 @@ void main() {
 
   setUp(() async {
     await locator.reset();
-    locator.registerSingleton<RatesController>(_RatesController());
+    locator.registerSingleton<RatesController>(RatesControllerFaker());
     context = await TransactionsTestContext.open('transactions_helper_test');
     tree = TransactionsTreeFixture.complex();
     await context.seed(tree.transactions);
@@ -115,7 +110,7 @@ void main() {
       );
       expect(
         context.repository.getIndexedRootMap()[tree.root.tid]?.length,
-        tree.transactions.length,
+        tree.transactions.length - 1,
       );
     });
 
@@ -126,21 +121,25 @@ void main() {
           TransactionsHelper.collectAllRoots(
             rootMap: context.repository.getIndexedRootMap(),
           ).map((tx) => tx.tid),
-          [tree.root.tid],
+          [tree.root.tid, tree.maxRoot.tid],
         );
         expect(
           TransactionsHelper.collectRootTreeLeaves(
             tree.root,
             txsMap: context.repository.getIndexedMap(),
           ).map((tx) => tx.tid),
-          tree.transactions.skip(1).map((tx) => tx.tid),
+          tree.transactions.where((tx) => tx.rid == tree.root.tid).map(
+            (tx) => tx.tid,
+          ),
         );
         expect(
           TransactionsHelper.collectAllLeaves(
             tree.root,
             childrenMap: context.repository.getIndexedParentMap(),
           ).map((tx) => tx.tid),
-          tree.transactions.skip(1).map((tx) => tx.tid),
+          tree.transactions.where((tx) => tx.rid == tree.root.tid).map(
+            (tx) => tx.tid,
+          ),
         );
         expect(
           TransactionsHelper.collectTerminalLeaves(
@@ -164,7 +163,7 @@ void main() {
         TransactionsHelper.collectAllRoots(
           txs: tree.transactions,
         ).map((tx) => tx.tid),
-        [tree.root.tid],
+        [tree.root.tid, tree.maxRoot.tid],
       );
       expect(
         TransactionsHelper.collectTerminalLeaves(
@@ -290,7 +289,7 @@ void main() {
         tree.root,
         childrenMap: context.repository.getIndexedParentMap(),
       ),
-      hasLength(tree.transactions.length - 1),
+      hasLength(tree.transactions.length - 2),
     );
     reportPerformance('Transaction helpers', [result]);
   });

@@ -1,10 +1,9 @@
-import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:decimal/decimal.dart';
 import 'package:jxledger/app/router.dart';
 import 'package:jxledger/features/cryptos/controller.dart';
-import 'package:jxledger/features/cryptos/model.dart';
 import 'package:jxledger/features/rates/controller.dart';
 import 'package:jxledger/features/transactions/controller.dart';
 import 'package:jxledger/features/transactions/dialogs/batch_trade.dart';
@@ -12,100 +11,15 @@ import 'package:jxledger/features/transactions/model.dart';
 import 'package:jxledger/features/transactions/repository.dart';
 import 'package:jxledger/system/settings/states.dart';
 
+import '../../faker/controllers.dart';
 import '../../faker/runtime.dart';
 import '../../support/ux.dart';
 import '../../units/transactions/support.dart';
 
-class _TestCryptosController extends ChangeNotifier
-    implements CryptosController {
-  final cryptos = [
-    CryptosModel(
-      id: 1,
-      name: 'Source Coin',
-      symbol: 'SRC',
-      status: 1,
-      active: 1,
-    ),
-    CryptosModel(
-      id: 2,
-      name: 'Result Coin',
-      symbol: 'RES',
-      status: 1,
-      active: 1,
-    ),
-    CryptosModel(
-      id: 3,
-      name: 'Target Coin',
-      symbol: 'USD',
-      status: 1,
-      active: 1,
-    ),
-  ];
-
-  @override
-  String? getSymbol(int id) =>
-      cryptos.where((crypto) => crypto.id == id).firstOrNull?.symbol;
-
-  @override
-  List<CryptosModel> filter(String query) =>
-      cryptos.where((crypto) => crypto.searchKey.contains(query)).toList();
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) {
-    reportMissingFakeMethod('_TestCryptosController', invocation);
-    return super.noSuchMethod(invocation);
-  }
-}
-
-class _TestRatesController extends ChangeNotifier implements RatesController {
-  Decimal rate = Decimal.fromInt(-9999);
-
-  @override
-  void updateNeedRates() {}
-
-  @override
-  void addQueue(int sourceId, int targetId, {bool force = true}) {}
-
-  @override
-  Decimal getStoredRate(int sourceId, int targetId, {bool throwable = false}) =>
-      rate;
-
-  @override
-  Future<void> deleteById(int sourceId, int targetId) async {}
-
-  void storeRate(Decimal value) {
-    rate = value;
-    notifyListeners();
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) {
-    reportMissingFakeMethod('_TestRatesController', invocation);
-    return super.noSuchMethod(invocation);
-  }
-}
-
-class _TestStateController implements StateController {
-  final values = <String, dynamic>{};
-
-  @override
-  dynamic get(String key, {dynamic defaultValue}) =>
-      values[key] ?? defaultValue;
-
-  @override
-  void set(String key, dynamic value) => values[key] = value;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) {
-    reportMissingFakeMethod('_TestStateController', invocation);
-    return super.noSuchMethod(invocation);
-  }
-}
-
 void main() {
   final locator = GetIt.instance;
   late TestRuntime runtime;
-  late _TestRatesController rates;
+  late RatesControllerFaker rates;
   late TransactionsRepository transactionRepository;
   late TransactionsController transactionController;
   late TransactionsTreeFixture tree;
@@ -116,10 +30,10 @@ void main() {
 
   setUp(() async {
     runtime = await bootTestRuntime();
-    locator.registerSingleton<CryptosController>(_TestCryptosController());
-    rates = _TestRatesController();
+    locator.registerSingleton<CryptosController>(CryptosControllerFaker());
+    rates = RatesControllerFaker();
     locator.registerSingleton<RatesController>(rates);
-    locator.registerSingleton<StateController>(_TestStateController());
+    locator.registerSingleton<StateController>(StateControllerFaker());
     transactionRepository = TransactionsRepository()
       ..boxNameDefault = 'transactions_batch_trade_test'
       ..box = runtime.box<TransactionsModel>('transactions_batch_trade_test');
@@ -171,10 +85,10 @@ void main() {
         .first;
     await tester.ensureVisible(coinField);
     await tester.tap(coinField);
-    await tester.enterText(coinField, 'USD');
+    await tester.enterText(coinField, 'EUR');
     await tester.pump(const Duration(milliseconds: 100));
     await settleWidgets(tester);
-    final option = find.text('USD (#3)');
+    final option = find.text('EUR (#3)');
     await tester.ensureVisible(option);
     await tester.tap(option);
     await settleWidgets(tester);
@@ -278,6 +192,33 @@ void main() {
     expect(tradeResults().single.rrAmount, tree.root.balance * d('2'));
   }, timeout: widgetTestTimeout);
 
+  testWidgets(
+    'Rate mode handles a 30-digit rate across three real fixture rows',
+    (tester) async {
+      await pumpTrade(tester, [tree.root, tree.tx3, tree.leaf], sourceId: 1);
+      await chooseTargetCoin(tester);
+
+      const rateText = '0.123456789012345678901234567890';
+      await enterField(tester, 'Rate', rateText);
+      await confirmTrade(tester, expectedResults: 3);
+
+      final rate = d(rateText);
+      final results = tradeResults();
+      expect(results, hasLength(3));
+
+      for (final tx in [tree.root, tree.tx3, tree.leaf]) {
+        final child = results.firstWhere((result) => result.pid == tx.tid);
+        expect(child.srAmount, tx.balance);
+        expect(child.rrAmount, (tx.balance * rate).round(scale: 18));
+      }
+
+      expect(transactionRepository.get(tree.root.tid)!.balance, Decimal.zero);
+      expect(transactionRepository.get(tree.tx3.tid)!.balance, Decimal.zero);
+      expect(transactionRepository.get(tree.leaf.tid)!.balance, Decimal.zero);
+    },
+    timeout: widgetTestTimeout,
+  );
+
   testWidgets('Balance mode allocates totals by row balances', (tester) async {
     await pumpTrade(tester, batchRows, sourceId: 1);
     await chooseTargetCoin(tester);
@@ -293,6 +234,26 @@ void main() {
     expect(results[0].srAmount + results[1].srAmount, d('200'));
     expect(results[0].rrAmount + results[1].rrAmount, d('300'));
   }, timeout: widgetTestTimeout);
+
+  testWidgets(
+    'Use max consumes the exact normalized balance without dust',
+    (tester) async {
+      await pumpTrade(tester, [tree.maxRoot], sourceId: 1437);
+      await showCustomBalance(tester);
+      await tester.tap(find.byTooltip('Use maximum amount'));
+      await settleWidgets(tester);
+
+      expect(amountFieldValue(tester), '0.127266191291089153');
+
+      await chooseTargetCoin(tester);
+      await enterField(tester, 'Amount', '1', index: 1);
+      await confirmTrade(tester, expectedResults: 1);
+
+      expect(transactionRepository.get(tree.maxRoot.tid)!.balance, d('0'));
+      expect(tradeResults().single.srAmount, d('0.127266191291089153'));
+    },
+    timeout: widgetTestTimeout,
+  );
 
   testWidgets('Balance mode saves only checked transaction rows', (
     tester,
@@ -312,23 +273,21 @@ void main() {
   }, timeout: widgetTestTimeout);
 
   testWidgets(
-    'Profit mode trades only the profitable canonical leaf',
+    'Profit mode partially trades one profitable canonical leaf from three rows',
     (tester) async {
-      await pumpTrade(tester, [tree.tx3, tree.leaf], sourceId: 1);
+      await pumpTrade(tester, [tree.tx3, tree.tx5, tree.leaf], sourceId: 1);
       await showCustomBalance(tester);
       await enableTakeProfit(tester);
-      await tester.tap(find.byTooltip('Use maximum amount'));
-      await settleWidgets(tester);
 
-      expect(amountFieldValue(tester), '249.388146364225265763');
       await chooseTargetCoin(tester);
-      await enterField(tester, 'Amount', '1000', index: 1);
+      await enterField(tester, 'Amount', '100');
+      await enterField(tester, 'Amount', '500', index: 1);
       await confirmTrade(tester, expectedResults: 1);
 
       expect(tradeResults(), hasLength(1));
       expect(tradeResults().single.pid, tree.root.tid);
-      expect(tradeResults().single.srAmount, d('249.388146364225265763'));
-      expect(tradeResults().single.rrAmount, d('1000'));
+      expect(tradeResults().single.srAmount, d('100'));
+      expect(tradeResults().single.rrAmount, d('500'));
       expect(
         transactionRepository.get(tree.leaf.tid)!.statusEnum,
         TransactionStatus.closed,

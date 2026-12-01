@@ -5,7 +5,6 @@ import 'package:get_it/get_it.dart';
 
 import 'package:jxledger/app/router.dart';
 import 'package:jxledger/features/cryptos/controller.dart';
-import 'package:jxledger/features/cryptos/model.dart';
 import 'package:jxledger/features/rates/controller.dart';
 import 'package:jxledger/features/transactions/controller.dart';
 import 'package:jxledger/features/transactions/dialogs/batch_action.dart';
@@ -18,85 +17,10 @@ import 'package:jxledger/features/transactions/model.dart';
 import 'package:jxledger/features/transactions/repository.dart';
 import 'package:jxledger/system/settings/states.dart';
 
+import '../../faker/controllers.dart';
 import '../../faker/runtime.dart';
 import '../../support/ux.dart';
 import '../../units/transactions/support.dart';
-
-class _TestCryptosController extends ChangeNotifier
-    implements CryptosController {
-  final cryptos = [
-    CryptosModel(
-      id: 1,
-      name: 'Source Coin',
-      symbol: 'SRC',
-      status: 1,
-      active: 1,
-    ),
-    CryptosModel(
-      id: 2,
-      name: 'Result Coin',
-      symbol: 'RES',
-      status: 1,
-      active: 1,
-    ),
-  ];
-
-  @override
-  String? getSymbol(int id) =>
-      cryptos.where((crypto) => crypto.id == id).firstOrNull?.symbol;
-
-  @override
-  CryptosModel? get(String id) =>
-      cryptos.where((crypto) => crypto.id.toString() == id).firstOrNull;
-
-  @override
-  List<CryptosModel> filter(String query) =>
-      cryptos.where((crypto) => crypto.searchKey.contains(query)).toList();
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) {
-    reportMissingFakeMethod('_TestCryptosController', invocation);
-    return super.noSuchMethod(invocation);
-  }
-}
-
-class _TestRatesController extends ChangeNotifier implements RatesController {
-  @override
-  void updateNeedRates() {}
-
-  @override
-  void addQueue(int sourceId, int targetId, {bool force = true}) {}
-
-  @override
-  Decimal getStoredRate(int sourceId, int targetId, {bool throwable = false}) =>
-      Decimal.one;
-
-  @override
-  Future<void> deleteById(int sourceId, int targetId) async {}
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) {
-    reportMissingFakeMethod('_TestRatesController', invocation);
-    return super.noSuchMethod(invocation);
-  }
-}
-
-class _TestStateController implements StateController {
-  final values = <String, dynamic>{};
-
-  @override
-  dynamic get(String key, {dynamic defaultValue}) =>
-      values[key] ?? defaultValue;
-
-  @override
-  void set(String key, dynamic value) => values[key] = value;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) {
-    reportMissingFakeMethod('_TestStateController', invocation);
-    return super.noSuchMethod(invocation);
-  }
-}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -110,14 +34,16 @@ void main() {
   setUp(() async {
     runtime = await bootTestRuntime();
     tree = TransactionsTreeFixture.complex();
-    locator.registerSingleton<CryptosController>(_TestCryptosController());
-    locator.registerSingleton<RatesController>(_TestRatesController());
+    locator.registerSingleton<CryptosController>(CryptosControllerFaker());
+    locator.registerSingleton<RatesController>(
+      RatesControllerFaker(defaultRate: Decimal.one),
+    );
     transactionRepository = TransactionsRepository()
       ..boxNameDefault = 'transactions_dialogs_forms_test'
       ..box = runtime.box<TransactionsModel>('transactions_dialogs_forms_test');
     transactions = TransactionsController(transactionRepository);
     locator.registerSingleton<TransactionsController>(transactions);
-    locator.registerSingleton<StateController>(_TestStateController());
+    locator.registerSingleton<StateController>(StateControllerFaker());
     await transactionRepository.box.replace(tree.transactions);
     transactionRepository.resetIndexes();
     transactions.start();
@@ -146,22 +72,7 @@ void main() {
     String coin, {
     int index = 0,
   }) async {
-    final coinDecorators = find.byWidgetPredicate(
-      (widget) =>
-          widget is InputDecorator && widget.decoration.labelText == 'Coin',
-    );
-    final field = find
-        .ancestor(
-          of: coinDecorators.at(index),
-          matching: find.byType(TextField),
-        )
-        .first;
-    await tester.tap(field);
-    await tester.enterText(field, coin);
-    await tester.pump(const Duration(milliseconds: 100));
-    await settleWidgets(tester);
-    await tester.tap(find.text('$coin (#${coin == 'SRC' ? 1 : 2})'));
-    await settleWidgets(tester);
+    await selectUxCrypto(tester, coin, coin == 'BTC' ? 1 : 2, index: index);
   }
 
   Future<void> enterAmount(
@@ -169,14 +80,7 @@ void main() {
     String value, {
     int index = 0,
   }) async {
-    final fields = find.byWidgetPredicate(
-      (widget) =>
-          widget is InputDecorator && widget.decoration.labelText == 'Amount',
-    );
-    final field = find
-        .ancestor(of: fields.at(index), matching: find.byType(TextField))
-        .first;
-    await tester.enterText(field, value);
+    await tester.enterText(uxTextField(tester, 'Amount', index: index), value);
     await tester.pump(const Duration(milliseconds: 150));
   }
 
@@ -186,9 +90,9 @@ void main() {
       await pumpDialog(tester, TransactionFormCreate(onSave: (_, _) {}));
 
       await enterAmount(tester, '100');
-      await chooseCoin(tester, 'SRC');
+      await chooseCoin(tester, 'BTC');
       await enterAmount(tester, '125', index: 1);
-      await chooseCoin(tester, 'RES', index: 1);
+      await chooseCoin(tester, 'USD', index: 1);
       await tester.tap(find.text('Create New'));
       await settleWidgets(tester);
 
@@ -218,7 +122,7 @@ void main() {
       await pumpDialog(tester, TransactionFormCreate(onSave: (_, _) {}));
 
       await enterAmount(tester, '75');
-      await chooseCoin(tester, 'SRC');
+      await chooseCoin(tester, 'BTC');
       await tester.tap(find.byType(Checkbox));
       await settleWidgets(tester);
       await tester.tap(find.text('Create New'));
@@ -253,7 +157,7 @@ void main() {
 
       await enterAmount(tester, '25');
       await enterAmount(tester, '30', index: 1);
-      await chooseCoin(tester, 'RES');
+      await chooseCoin(tester, 'USD');
       await tester.tap(find.text('Trade'));
       await settleWidgets(tester);
 

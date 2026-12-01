@@ -54,7 +54,7 @@ class WatchersController extends CoreBaseController<WatchersModel, WatchersRepos
     }
 
     if (payload.isNotEmpty) {
-      repo.addAll(payload);
+      await repo.addAll(payload);
     }
 
     load();

@@ -66,7 +66,8 @@ class TransactionsTreeFixture {
   {"tid":"tx5","rid":"tx0","pid":"tx4","srAmount":"593.7528","srId":1,"rrAmount":"449.356","rrId":2,"balance":"0","status":0,"closable":true,"timestamp":6,"meta":{}},
   {"tid":"tx6","rid":"tx0","pid":"tx5","srAmount":"449.356","srId":2,"rrAmount":"612.3248","rrId":1,"balance":"0","status":0,"closable":true,"timestamp":7,"meta":{}},
   {"tid":"tx7","rid":"tx0","pid":"tx6","srAmount":"612.3248","srId":1,"rrAmount":"472.5953","rrId":2,"balance":"0","status":0,"closable":true,"timestamp":8,"meta":{}},
-  {"tid":"tx8","rid":"tx0","pid":"tx7","srAmount":"472.5953","srId":2,"rrAmount":"641.0698","rrId":1,"balance":"641.0698","status":1,"closable":true,"timestamp":9,"meta":{}}
+  {"tid":"tx8","rid":"tx0","pid":"tx7","srAmount":"472.5953","srId":2,"rrAmount":"641.0698","rrId":1,"balance":"641.0698","status":1,"closable":true,"timestamp":9,"meta":{}},
+  {"tid":"tx9","rid":"0","pid":"0","srAmount":"2107.101839214921620106120046047953579730613969091712","srId":36645,"rrAmount":"0.127266191291089153004429207673135602572699339075740039250169142912","rrId":1437,"balance":"0.127266191291089153004429207673135602572699339075740039250169142912","status":1,"closable":true,"timestamp":10,"meta":{}}
 ]
 ''';
 
@@ -87,6 +88,7 @@ class TransactionsTreeFixture {
   TransactionsModel get tx6 => byId['$prefix-tx6']!;
   TransactionsModel get tx7 => byId['$prefix-tx7']!;
   TransactionsModel get leaf => byId['$prefix-tx8']!;
+  TransactionsModel get maxRoot => byId['$prefix-tx9']!;
 
   factory TransactionsTreeFixture.complex({String prefix = 'complex'}) {
     final imported = TransactionsRulesImport().validateJson(_json);

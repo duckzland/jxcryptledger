@@ -34,16 +34,18 @@ class TransactionsModel implements CoreModelWithId, CoreModelExportable, CoreMod
     required this.tid,
     required this.rid,
     required this.pid,
-    required this.srAmount,
+    required Decimal srAmount,
     required this.srId,
-    required this.rrAmount,
+    required Decimal rrAmount,
     required this.rrId,
-    required this.balance,
+    required Decimal balance,
     required this.status,
     required this.closable,
     required this.timestamp,
     required this.meta,
-  }) {
+  }) : srAmount = Utils.sanitizeFractalDecimal(srAmount),
+       rrAmount = Utils.sanitizeFractalDecimal(rrAmount),
+       balance = Utils.sanitizeFractalDecimal(balance) {
     // --- Basic ID checks ---
     if (tid.isEmpty) {
       throw ValidationException(AppErrorCode.txBasicInvalidTid, "tid cannot be empty.", "Please enter a transaction ID.");

@@ -1,0 +1,62 @@
+import 'package:data_table_2/data_table_2.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jxledger/widgets/virtualized/table/single.dart';
+import 'package:jxledger/widgets/virtualized/table/multiple.dart';
+
+import '../../support/ux.dart';
+
+void main() {
+  testWidgets('single virtualized table renders rows', (tester) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            height: 300,
+            child: WidgetsVirtualizedTableSingle<String>(
+              controller: controller,
+              data: const ['A', 'B', 'C'],
+              columnCount: 1,
+              rowBuilder: (value) => DataRow(cells: [DataCell(Text(value))]),
+              childBuilder: (rows) => DataTable(
+                columns: const [DataColumn(label: Text('Value'))],
+                rows: rows,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await settleWidgets(tester);
+    expect(find.text('A'), findsOneWidget);
+  });
+
+  testWidgets('multiple virtualized table renders rows', (tester) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            height: 300,
+            child: WidgetsVirtualizedTableMultiple<String>(
+              controller: controller,
+              positionTop: 0,
+              data: const ['A', 'B', 'C'],
+              columnCount: 1,
+              rowBuilder: (value) => DataRow(cells: [DataCell(Text(value))]),
+              childBuilder: (rows) => DataTable(
+                columns: const [DataColumn(label: Text('Value'))],
+                rows: rows,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await settleWidgets(tester);
+    expect(find.text('B'), findsOneWidget);
+  });
+}

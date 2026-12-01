@@ -3,6 +3,7 @@ import 'package:hive_ce/hive_ce.dart';
 
 import '../../core/extensions/decimals.dart';
 import '../../core/mode.dart';
+import '../../core/utils.dart';
 import 'model.dart';
 
 class TransactionsAdapter extends TypeAdapter<TransactionsModel> {
@@ -60,11 +61,11 @@ class TransactionsAdapter extends TypeAdapter<TransactionsModel> {
       tid: tid,
       rid: rid,
       pid: pid,
-      srAmount: srAmount,
+      srAmount: Utils.sanitizeFractalDecimal(srAmount),
       srId: srId,
-      rrAmount: rrAmount,
+      rrAmount: Utils.sanitizeFractalDecimal(rrAmount),
       rrId: rrId,
-      balance: balance,
+      balance: Utils.sanitizeFractalDecimal(balance),
       status: status,
       closable: closable,
       timestamp: timestamp,
@@ -77,11 +78,11 @@ class TransactionsAdapter extends TypeAdapter<TransactionsModel> {
     writer.writeString(obj.tid);
     writer.writeString(obj.rid);
     writer.writeString(obj.pid);
-    writer.writeDecimal(obj.srAmount);
+    writer.writeDecimal(Utils.sanitizeFractalDecimal(obj.srAmount));
     writer.writeInt(obj.srId);
-    writer.writeDecimal(obj.rrAmount);
+    writer.writeDecimal(Utils.sanitizeFractalDecimal(obj.rrAmount));
     writer.writeInt(obj.rrId);
-    writer.writeDecimal(obj.balance);
+    writer.writeDecimal(Utils.sanitizeFractalDecimal(obj.balance));
     writer.writeInt(obj.status);
     writer.writeBool(obj.closable);
     writer.writeInt(obj.timestamp);

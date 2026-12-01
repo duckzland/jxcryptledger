@@ -2,6 +2,7 @@
 
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const widgetTestTimeout = Timeout(Duration(minutes: 1));
@@ -20,6 +21,31 @@ void reportMissingFakeMethod(String fakeName, Invocation invocation) {
     'positional=${invocation.positionalArguments} '
     'named=${invocation.namedArguments}',
   );
+}
+
+Finder uxTextField(WidgetTester tester, String label, {int index = 0}) {
+  final decorators = find.byWidgetPredicate(
+    (widget) =>
+        widget is InputDecorator && widget.decoration.labelText == label,
+  );
+  return find
+      .ancestor(of: decorators.at(index), matching: find.byType(TextField))
+      .first;
+}
+
+Future<void> selectUxCrypto(
+  WidgetTester tester,
+  String symbol,
+  int id, {
+  int index = 0,
+}) async {
+  final field = uxTextField(tester, 'Coin', index: index);
+  await tester.tap(field);
+  await tester.enterText(field, symbol);
+  await tester.pump(const Duration(milliseconds: 100));
+  await settleWidgets(tester);
+  await tester.tap(find.text('$symbol (#$id)').last);
+  await settleWidgets(tester);
 }
 
 Future<void> settleWidgets(WidgetTester tester) {

@@ -16,52 +16,8 @@ import 'package:jxledger/features/transactions/widgets/panel_item.dart';
 import 'package:jxledger/features/transactions/widgets/status_text.dart';
 import 'package:jxledger/system/settings/states.dart';
 
+import '../../faker/controllers.dart';
 import '../../units/transactions/support.dart';
-
-class _TestCryptosController extends ChangeNotifier
-    implements CryptosController {
-  @override
-  final bool hasCryptos;
-
-  _TestCryptosController({this.hasCryptos = true});
-
-  @override
-  bool isEmpty() => !hasCryptos;
-
-  @override
-  bool isNotEmpty() => hasCryptos;
-
-  @override
-  String? getSymbol(int id) => 'Coin $id';
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _TestRatesController extends ChangeNotifier implements RatesController {
-  @override
-  void updateNeedRates() {}
-
-  @override
-  void addQueue(int sourceId, int targetId, {bool force = true}) {}
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _TestStateController implements StateController {
-  final values = <String, dynamic>{};
-
-  @override
-  dynamic get(String key, {dynamic defaultValue}) =>
-      values[key] ?? defaultValue;
-
-  @override
-  void set(String key, dynamic value) => values[key] = value;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
 
 class _FlagsHarness with TransactionsMixinsFlags {}
 
@@ -74,9 +30,9 @@ void main() {
   setUp(() async {
     await locator.reset();
     tree = TransactionsTreeFixture.complex();
-    locator.registerSingleton<CryptosController>(_TestCryptosController());
-    locator.registerSingleton<RatesController>(_TestRatesController());
-    locator.registerSingleton<StateController>(_TestStateController());
+    locator.registerSingleton<CryptosController>(CryptosControllerFaker());
+    locator.registerSingleton<RatesController>(RatesControllerFaker());
+    locator.registerSingleton<StateController>(StateControllerFaker());
     context = await TransactionsTestContext.open(
       'transactions_feature_widgets_test',
     );
@@ -133,7 +89,7 @@ void main() {
   ) async {
     await locator.unregister<CryptosController>();
     locator.registerSingleton<CryptosController>(
-      _TestCryptosController(hasCryptos: false),
+      CryptosControllerFaker.empty(),
     );
 
     await tester.pumpWidget(
