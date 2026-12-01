@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jxledger/core/utils.dart';
 
 import '../../support/performance.dart';
+import '../../support/units.dart';
 
 void main() {
   group('Utils decimal formatting', () {
@@ -52,32 +53,25 @@ void main() {
       expect(converted.month, 12);
       expect(converted.day, 2);
     });
+  });
 
-    test('Performance Reports', () {
-      final date = DateTime(2026, 12, 2);
-      final timestamp = Utils.dateToTimestamp(date);
+  test('Performance Reports', () {
+    final date = DateTime(2026, 12, 2);
+    final timestamp = Utils.dateToTimestamp(date);
 
-      final reports = [
-        measure('formatSmartDecimal', () => Utils.formatSmartDecimal(d('65000')), warmups: 20, repetitions: 200),
-        measure('formatSmartDouble', () => Utils.formatSmartDouble(double.nan), warmups: 20, repetitions: 200),
-        measure('formatShortCurrency', () => Utils.formatShortCurrency(d('1250000000000')), warmups: 20, repetitions: 200),
-        measure('sanitizeNumber', () => Utils.sanitizeNumber(' BTC 1,234.50 USD '), warmups: 20, repetitions: 200),
-        measure('parseDecimal', () => Utils.parseDecimal('bad', fallback: d('7')), warmups: 20, repetitions: 200),
-        measure('parseDecimalFromObject', () => Utils.parseDecimalFromObject(d('1.25')), warmups: 20, repetitions: 200),
-        measure(
-          'sanitizeFractalDecimal',
-          () => Utils.sanitizeFractalDecimal(d('0.123456789012345678901234')),
-          warmups: 20,
-          repetitions: 200,
-        ),
-        measure('sanitizeTimestamp', () => Utils.sanitizeTimestamp(1700000000000000), warmups: 20, repetitions: 200),
-        measure('timestampToFormattedDate', () => Utils.timestampToFormattedDate(timestamp), warmups: 20, repetitions: 200),
-        measure('dateToTimeStamp', () => Utils.dateToTimestamp(date), warmups: 20, repetitions: 200),
-      ];
-      
-      reportPerformance('Core utils performance', reports);
-    });
+    final reports = [
+      measure('formatSmartDecimal', () => Utils.formatSmartDecimal(d('65000')), warmups: 20, repetitions: 200),
+      measure('formatSmartDouble', () => Utils.formatSmartDouble(double.nan), warmups: 20, repetitions: 200),
+      measure('formatShortCurrency', () => Utils.formatShortCurrency(d('1250000000000')), warmups: 20, repetitions: 200),
+      measure('sanitizeNumber', () => Utils.sanitizeNumber(' BTC 1,234.50 USD '), warmups: 20, repetitions: 200),
+      measure('parseDecimal', () => Utils.parseDecimal('bad', fallback: d('7')), warmups: 20, repetitions: 200),
+      measure('parseDecimalFromObject', () => Utils.parseDecimalFromObject(d('1.25')), warmups: 20, repetitions: 200),
+      measure('sanitizeFractalDecimal', () => Utils.sanitizeFractalDecimal(d('0.123456789012345678901234')), warmups: 20, repetitions: 200),
+      measure('sanitizeTimestamp', () => Utils.sanitizeTimestamp(1700000000000000), warmups: 20, repetitions: 200),
+      measure('timestampToFormattedDate', () => Utils.timestampToFormattedDate(timestamp), warmups: 20, repetitions: 200),
+      measure('dateToTimeStamp', () => Utils.dateToTimestamp(date), warmups: 20, repetitions: 200),
+    ];
+
+    reportPerformance('Core utils performance', reports);
   });
 }
-
-Decimal d(String value) => Decimal.parse(value);

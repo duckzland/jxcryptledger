@@ -19,10 +19,10 @@ import 'package:jxledger/features/rates/controller.dart';
 import 'package:jxledger/ipc/protocol/reader.dart';
 import 'package:jxledger/ipc/protocol/writer.dart';
 
-import '../../faker/runtime.dart';
-import '../../faker/controllers.dart';
-import '../../support/units.dart';
-import '../transactions/support.dart';
+import '../faker/runtime.dart';
+import '../faker/controllers.dart';
+import '../support/units.dart';
+import 'transactions/support.dart';
 
 PanelsModel panel({
   String tid = 'panel-1',
