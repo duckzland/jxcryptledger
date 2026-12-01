@@ -5,10 +5,7 @@ import 'package:jxledger/widgets/layouts/wrapped_two_columns.dart';
 import '../../support/ux.dart';
 
 void main() {
-  testWidgets('wrapped two-column delegate lays out named children', (
-    tester,
-  ) async {
-    int rows = 0;
+  testWidgets('wrapped two-column delegate lays out named children', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -16,10 +13,7 @@ void main() {
             width: 900,
             height: 300,
             child: CustomMultiChildLayout(
-              delegate: WidgetsLayoutsWrappedTwoColumns(
-                currentHeight: 100,
-                onWrapChanged: (totalRows, height) => rows = totalRows,
-              ),
+              delegate: WidgetsLayoutsWrappedTwoColumns(currentHeight: 100, onWrapChanged: (totalRows, height) => totalRows),
               children: [
                 LayoutId(id: 'left', child: const Text('Left')),
                 LayoutId(id: 'right', child: const Text('Right')),
