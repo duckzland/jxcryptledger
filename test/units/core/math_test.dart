@@ -6,10 +6,21 @@ import '../../support/performance.dart';
 import '../../support/units.dart';
 
 void main() {
+  final List<PerformanceResult> report = [];
+
+  tearDownAll(() {
+    if (report.isNotEmpty) {
+      reportPerformance('Core Math Test', report);
+    }
+  });
+
   group('SafeMath sanity checks', () {
     test('Addition exact', () {
       expect(Math.add(1.23456789, 0.00000011).toString(), '1.234568');
       expect(Math.add(d('1.23456789'), d('0.00000011')), d('1.234568'));
+
+      report.add(measure('add (double)', () => Math.add(1.23456789, 0.00000011)));
+      report.add(measure('add (Decimal)', () => Math.add(d('1.23456789'), d('0.00000011'))));
     });
 
     test('Subtraction simple & precise', () {
@@ -17,11 +28,17 @@ void main() {
       expect(Math.subtract(3.8, 1.88888888).toString(), '1.91111112');
       expect(Math.subtract(d('3.8'), d('1.8')), d('2'));
       expect(Math.subtract(d('3.8'), d('1.88888888')), d('1.91111112'));
+
+      report.add(measure('subtract (double)', () => Math.subtract(3.8, 1.88888888)));
+      report.add(measure('subtract (Decimal)', () => Math.subtract(d('3.8'), d('1.88888888'))));
     });
 
     test('Multiplication', () {
       expect(Math.multiply(0.00008, 1000000.0).toString(), '80.0');
       expect(Math.multiply(d('0.00008'), d('1000000')), d('80'));
+
+      report.add(measure('multiply (double)', () => Math.multiply(0.00008, 1000000.0)));
+      report.add(measure('multiply (Decimal)', () => Math.multiply(d('0.00008'), d('1000000'))));
     });
 
     test('Division & divide-by-zero', () {
@@ -33,6 +50,9 @@ void main() {
       expect(Math.divide(d('1.23456789'), d('0.1')), d('12.3456789'));
       expect(Math.divide(d('1'), d('3'), scale: 4), d('0.3333'));
       expect(Math.divide(d('10'), Decimal.zero), Decimal.zero);
+
+      report.add(measure('divide (double)', () => Math.divide(1.23456789, 0.1)));
+      report.add(measure('divide (Decimal)', () => Math.divide(d('1.23456789'), d('0.1'))));
     });
 
     test('Unsupported types', () {
@@ -117,29 +137,5 @@ void main() {
       // The result isnt 100% accurate as it will be rounded to 18 decimals
       expect(Math.divide(1.0, 7.0).toString(), "0.14285714285714285");
     });
-  });
-
-  test('Performance Reports', () async {
-    final d1 = Decimal.parse('1.0');
-    final dLarge = Decimal.parse('100000000.0');
-    final dTiny2 = Decimal.parse('0.000000000000000002');
-    final dTiny1 = Decimal.parse('0.000000000000000001');
-    final d7 = Decimal.parse('7.0');
-    final dSmall1 = Decimal.parse('0.00008');
-    final dSmall2 = Decimal.parse('0.00002');
-
-    reportPerformance('Core Math (double)', [
-      measure('multiply (double)', () => Math.multiply(1.0, 100000000.0), warmups: 20, repetitions: 200),
-      measure('subtract (double)', () => Math.subtract(0.000000000000000002, 0.000000000000000001), warmups: 20, repetitions: 200),
-      measure('divide (double)', () => Math.divide(1.0, 7.0), warmups: 20, repetitions: 200),
-      measure('add (double)', () => Math.add(8.0e-5, 2.0e-5), warmups: 20, repetitions: 200),
-    ]);
-
-    reportPerformance('Core Math (Decimal)', [
-      measure('multiply (Decimal)', () => Math.multiply(d1, dLarge), warmups: 20, repetitions: 200),
-      measure('subtract (Decimal)', () => Math.subtract(dTiny2, dTiny1), warmups: 20, repetitions: 200),
-      measure('divide (Decimal)', () => Math.divide(d1, d7), warmups: 20, repetitions: 200),
-      measure('add (Decimal)', () => Math.add(dSmall1, dSmall2), warmups: 20, repetitions: 200),
-    ]);
   });
 }

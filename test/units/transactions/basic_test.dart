@@ -13,6 +13,7 @@ import 'support.dart';
 
 void main() {
   final locator = GetIt.instance;
+  final List<PerformanceResult> report = [];
   late TransactionsTestContext context;
   late TransactionsRepository repository;
   late TransactionsTreeFixture tree;
@@ -29,6 +30,12 @@ void main() {
   tearDown(() async {
     await context.close();
     await locator.reset();
+  });
+
+  tearDownAll(() {
+    if (report.isNotEmpty) {
+      reportPerformance('Transaction Basic Test', report);
+    }
   });
 
   group('model creation', () {
@@ -54,20 +61,16 @@ void main() {
       balance: d(balance),
       status: status,
       closable: false,
-      timestamp:
-          timestamp ?? DateTime.now().toUtc().microsecondsSinceEpoch - 1000,
+      timestamp: timestamp ?? DateTime.now().toUtc().microsecondsSinceEpoch - 1000,
       meta: const {},
     );
 
     test('normalizes crypto amounts to 18 decimal places', () {
       final tx = model(
         tid: 'precision-limited',
-        srAmount:
-            '0.127266191291089153004429207673135602572699339075740039250169142912',
-        rrAmount:
-            '0.127266191291089153004429207673135602572699339075740039250169142912',
-        balance:
-            '0.000000000000000000004429207673135602572699339075740039250169142912',
+        srAmount: '0.127266191291089153004429207673135602572699339075740039250169142912',
+        rrAmount: '0.127266191291089153004429207673135602572699339075740039250169142912',
+        balance: '0.000000000000000000004429207673135602572699339075740039250169142912',
       );
 
       expect(tx.srAmount, d('0.127266191291089153'));
@@ -77,65 +80,24 @@ void main() {
 
     test('validates identifiers and root hierarchy on a new model', () {
       expect(model().tid, 'model-valid');
-      expect(
-        () => model(tid: ''),
-        throwsA(ruleError(AppErrorCode.txBasicInvalidTid)),
-      );
-      expect(
-        () => model(tid: '0'),
-        throwsA(ruleError(AppErrorCode.txBasicInvalidTid)),
-      );
-      expect(
-        () => model(rid: ''),
-        throwsA(ruleError(AppErrorCode.txBasicInvalidRid)),
-      );
-      expect(
-        () => model(pid: ''),
-        throwsA(ruleError(AppErrorCode.txBasicInvalidPid)),
-      );
-      expect(
-        () => model(rid: 'root'),
-        throwsA(ruleError(AppErrorCode.txBasicInvalidRootRelation)),
-      );
+      expect(() => model(tid: ''), throwsA(ruleError(AppErrorCode.txBasicInvalidTid)));
+      expect(() => model(tid: '0'), throwsA(ruleError(AppErrorCode.txBasicInvalidTid)));
+      expect(() => model(rid: ''), throwsA(ruleError(AppErrorCode.txBasicInvalidRid)));
+      expect(() => model(pid: ''), throwsA(ruleError(AppErrorCode.txBasicInvalidPid)));
+      expect(() => model(rid: 'root'), throwsA(ruleError(AppErrorCode.txBasicInvalidRootRelation)));
     });
 
     test('validates amounts, account IDs, status, and timestamp', () {
+      expect(() => model(srAmount: '0'), throwsA(ruleError(AppErrorCode.txBasicInvalidSrAmount)));
+      expect(() => model(rrAmount: '0'), throwsA(ruleError(AppErrorCode.txBasicInvalidRrAmount)));
+      expect(() => model(balance: '-1'), throwsA(ruleError(AppErrorCode.txBasicInvalidBalance)));
+      expect(() => model(srId: 0), throwsA(ruleError(AppErrorCode.txBasicInvalidSrId)));
+      expect(() => model(rrId: 0), throwsA(ruleError(AppErrorCode.txBasicInvalidRrId)));
+      expect(() => model(srId: 1, rrId: 1, rid: 'root', pid: 'parent'), throwsA(ruleError(AppErrorCode.txBasicSrIdEqualsRrId)));
+      expect(() => model(status: TransactionStatus.values.length), throwsA(ruleError(AppErrorCode.txBasicInvalidStatus)));
+      expect(() => model(timestamp: 0), throwsA(ruleError(AppErrorCode.txBasicInvalidTimestamp)));
       expect(
-        () => model(srAmount: '0'),
-        throwsA(ruleError(AppErrorCode.txBasicInvalidSrAmount)),
-      );
-      expect(
-        () => model(rrAmount: '0'),
-        throwsA(ruleError(AppErrorCode.txBasicInvalidRrAmount)),
-      );
-      expect(
-        () => model(balance: '-1'),
-        throwsA(ruleError(AppErrorCode.txBasicInvalidBalance)),
-      );
-      expect(
-        () => model(srId: 0),
-        throwsA(ruleError(AppErrorCode.txBasicInvalidSrId)),
-      );
-      expect(
-        () => model(rrId: 0),
-        throwsA(ruleError(AppErrorCode.txBasicInvalidRrId)),
-      );
-      expect(
-        () => model(srId: 1, rrId: 1, rid: 'root', pid: 'parent'),
-        throwsA(ruleError(AppErrorCode.txBasicSrIdEqualsRrId)),
-      );
-      expect(
-        () => model(status: TransactionStatus.values.length),
-        throwsA(ruleError(AppErrorCode.txBasicInvalidStatus)),
-      );
-      expect(
-        () => model(timestamp: 0),
-        throwsA(ruleError(AppErrorCode.txBasicInvalidTimestamp)),
-      );
-      expect(
-        () => model(
-          timestamp: DateTime.now().toUtc().microsecondsSinceEpoch + 100000,
-        ),
+        () => model(timestamp: DateTime.now().toUtc().microsecondsSinceEpoch + 100000),
         throwsA(ruleError(AppErrorCode.txBasicTimestampInFuture)),
       );
     });
@@ -143,27 +105,19 @@ void main() {
 
   group('create', () {
     test('requires an active root with its full result balance', () async {
-      final valid = tree.root.copyWith(
-        status: TransactionStatus.active.index,
-        balance: tree.root.rrAmount,
-      );
+      final valid = tree.root.copyWith(status: TransactionStatus.active.index, balance: tree.root.rrAmount);
 
       expect(repository.canAdd(valid), isTrue);
       expect(
-        () => repository.canAdd(
-          valid.copyWith(tid: 'mismatched-root', balance: d('90')),
-        ),
+        () => repository.canAdd(valid.copyWith(tid: 'mismatched-root', balance: d('90'))),
         throwsA(ruleError(AppErrorCode.txAddRootBalanceMismatch)),
       );
       expect(
-        () => repository.canAdd(
-          valid.copyWith(
-            tid: 'inactive-root',
-            status: TransactionStatus.inactive.index,
-          ),
-        ),
+        () => repository.canAdd(valid.copyWith(tid: 'inactive-root', status: TransactionStatus.inactive.index)),
         throwsA(ruleError(AppErrorCode.txAddStatusNotActive)),
       );
+
+      report.add(measure('canAdd', () => repository.canAdd(valid)));
     });
 
     test('checks child account flow and available parent balance', () async {
@@ -183,16 +137,12 @@ void main() {
       expect(repository.canAdd(validChild), isTrue);
 
       expect(
-        () => repository.canAdd(
-          validChild.copyWith(tid: 'wrong-account', srId: 4),
-        ),
+        () => repository.canAdd(validChild.copyWith(tid: 'wrong-account', srId: 4)),
         throwsA(ruleError(AppErrorCode.txAddLeafSrIdMismatch)),
       );
 
       expect(
-        () => repository.canAdd(
-          validChild.copyWith(tid: 'overdrawn-child', srAmount: d('642')),
-        ),
+        () => repository.canAdd(validChild.copyWith(tid: 'overdrawn-child', srAmount: d('642'))),
         throwsA(ruleError(AppErrorCode.txAddLeafAmountExceedsBalance)),
       );
     });
@@ -212,39 +162,29 @@ void main() {
         closable: false,
       );
       expect(repository.canAdd(child), isTrue);
-      expect(
-        () => repository.canAdd(child.copyWith(closable: true)),
-        throwsA(ruleError(AppErrorCode.txAddLeafClosableNoTarget)),
-      );
+      expect(() => repository.canAdd(child.copyWith(closable: true)), throwsA(ruleError(AppErrorCode.txAddLeafClosableNoTarget)));
     });
   });
 
   group('trade, close, and refund', () {
-    test(
-      'accepts eligible active leaves from the shared complex tree',
-      () async {
-        await context.seed(tree.transactions);
+    test('accepts eligible active leaves from the shared complex tree', () async {
+      await context.seed(tree.transactions);
 
-        expect(repository.canTrade(tree.leaf), isTrue);
-        expect(repository.canClose(tree.leaf), isTrue);
-        expect(repository.canRefund(tree.leaf), isTrue);
+      expect(repository.canTrade(tree.leaf), isTrue);
+      expect(repository.canClose(tree.leaf), isTrue);
+      expect(repository.canRefund(tree.leaf), isTrue);
 
-        expect(
-          () => repository.canClose(
-            tree.tx3.copyWith(status: TransactionStatus.active.index),
-          ),
-          throwsA(ruleError(AppErrorCode.txCloseNoTarget)),
-        );
-        expect(
-          () => repository.canTrade(tree.tx1),
-          throwsA(ruleError(AppErrorCode.txTradeInvalidState)),
-        );
-        expect(
-          () => repository.canRefund(tree.tx1),
-          throwsA(ruleError(AppErrorCode.txRefundInactive)),
-        );
-      },
-    );
+      expect(
+        () => repository.canClose(tree.tx3.copyWith(status: TransactionStatus.active.index)),
+        throwsA(ruleError(AppErrorCode.txCloseNoTarget)),
+      );
+      expect(() => repository.canTrade(tree.tx1), throwsA(ruleError(AppErrorCode.txTradeInvalidState)));
+      expect(() => repository.canRefund(tree.tx1), throwsA(ruleError(AppErrorCode.txRefundInactive)));
+
+      report.add(measure('canTrade', () => repository.canTrade(tree.leaf)));
+      report.add(measure('canClose', () => repository.canClose(tree.leaf)));
+      report.add(measure('canRefund', () => repository.canRefund(tree.leaf)));
+    });
 
     test('requires a stored trade target with a positive balance', () async {
       final empty = tree.leaf.copyWith(balance: d('0'));
@@ -253,270 +193,160 @@ void main() {
           if (tx.tid == tree.leaf.tid) empty else tx,
       ]);
 
-      expect(
-        () => repository.canTrade(empty.copyWith(tid: 'missing')),
-        throwsA(ruleError(AppErrorCode.txTradeNotFound)),
-      );
-      expect(
-        () => repository.canTrade(empty),
-        throwsA(ruleError(AppErrorCode.txTradeInvalidBalance)),
-      );
+      expect(() => repository.canTrade(empty.copyWith(tid: 'missing')), throwsA(ruleError(AppErrorCode.txTradeNotFound)));
+      expect(() => repository.canTrade(empty), throwsA(ruleError(AppErrorCode.txTradeInvalidBalance)));
     });
   });
 
   group('update, finalize, and delete', () {
-    test(
-      'protects transactions with descendants and rejects live finalization',
-      () async {
-        await context.seed(tree.transactions);
+    test('protects transactions with descendants and rejects live finalization', () async {
+      await context.seed(tree.transactions);
 
-        expect(
-          () => repository.canUpdate(tree.tx3.copyWith(rrAmount: d('131'))),
-          throwsA(ruleError(AppErrorCode.txUpdateCannotChangeSrRr)),
-        );
-        expect(
-          () => repository.canUpdate(
-            tree.leaf.copyWith(
-              status: TransactionStatus.inactive.index,
-              balance: d('0'),
-            ),
-          ),
-          throwsA(ruleError(AppErrorCode.txUpdateInactiveRequiresChildren)),
-        );
-        expect(repository.canFinalize(tree.leaf), isTrue);
-        expect(
-          () => repository.canFinalize(tree.root),
-          throwsA(
-            ruleError(AppErrorCode.txUpdateFinalizableRequiresInactiveLeaves),
-          ),
-        );
-        expect(
-          () => repository.canDelete(tree.root),
-          throwsA(ruleError(AppErrorCode.txDeleteActiveChildren)),
-        );
-      },
-    );
-
-    test(
-      'allows finalizing and deleting only after descendant states resolve',
-      () async {
-        final resolved = [
-          for (final tx in tree.transactions)
-            if (tx.isRoot)
-              tx
-            else
-              tx.copyWith(
-                balance: d('0'),
-                status: tx.tid == tree.leaf.tid
-                    ? TransactionStatus.closed.index
-                    : TransactionStatus.inactive.index,
-              ),
-        ];
-        await context.seed(resolved);
-
-        expect(repository.canFinalize(tree.root), isTrue);
-        expect(repository.canDelete(tree.root), isTrue);
-      },
-    );
-  });
-
-  test(
-    'creating and editing a child preserves precise parent balances',
-    () async {
-      final child = transaction(
-        tid: 'basic-child',
-        pid: tree.leaf.tid,
-        rid: tree.root.tid,
-        srAmount: '1.000000000000000001',
-        srId: tree.leaf.rrId,
-        rrAmount: '1.000000000000000001',
-        rrId: 3,
-        closable: false,
-      );
-
-      await context.repository.add(child);
-
-      final storedChild = context.hiveBox.get(child.tid)!;
-      expect(storedChild.srAmount, d('1.000000000000000001'));
+      expect(() => repository.canUpdate(tree.tx3.copyWith(rrAmount: d('131'))), throwsA(ruleError(AppErrorCode.txUpdateCannotChangeSrRr)));
       expect(
-        context.hiveBox.get(tree.leaf.tid)!.balance,
-        d('640.069799999999999999'),
+        () => repository.canUpdate(tree.leaf.copyWith(status: TransactionStatus.inactive.index, balance: d('0'))),
+        throwsA(ruleError(AppErrorCode.txUpdateInactiveRequiresChildren)),
       );
+      expect(repository.canFinalize(tree.leaf), isTrue);
+      expect(() => repository.canFinalize(tree.root), throwsA(ruleError(AppErrorCode.txUpdateFinalizableRequiresInactiveLeaves)));
+      expect(() => repository.canDelete(tree.root), throwsA(ruleError(AppErrorCode.txDeleteActiveChildren)));
 
-      await context.repository.update(
-        storedChild.copyWith(
-          srAmount: d('0.000000000000000001'),
-          rrAmount: d('0.000000000000000001'),
-          balance: d('0.000000000000000001'),
-        ),
-      );
+      report.add(measure('canTrade', () => repository.canUpdate(tree.leaf)));
+    });
 
-      expect(
-        context.hiveBox.get(tree.leaf.tid)!.balance,
-        d('641.069799999999999999'),
-      );
-      expect(
-        context.hiveBox.get(child.tid)!.srAmount,
-        d('0.000000000000000001'),
-      );
-    },
-  );
-
-  test(
-    'addAll skips a child that exceeds the updated parent balance',
-    () async {
-      TransactionsModel child(String id, String amount) => transaction(
-        tid: id,
-        pid: tree.leaf.tid,
-        rid: tree.root.tid,
-        srAmount: amount,
-        srId: tree.leaf.rrId,
-        rrAmount: amount,
-        rrId: 3,
-        closable: false,
-      );
-
-      final accepted = child('batch-accepted', '100');
-      final overdrawn = child('batch-overdrawn', '600');
-
-      expect(await context.repository.addAll([accepted, overdrawn]), [
-        accepted.tid,
-      ]);
-      expect(context.hiveBox.get(overdrawn.tid), isNull);
-      expect(context.hiveBox.get(tree.leaf.tid)!.balance, d('541.0698'));
-    },
-  );
-
-  test(
-    'batch allocations consume exact normalized thirds without dust',
-    () async {
-      final parent = tree.leaf.copyWith(
-        srAmount: d('1'),
-        rrAmount: d('1'),
-        balance: d('1'),
-        status: TransactionStatus.active.index,
-      );
-      await context.seed([
+    test('allows finalizing and deleting only after descendant states resolve', () async {
+      final resolved = [
         for (final tx in tree.transactions)
-          if (tx.tid == tree.leaf.tid) parent else tx,
-      ]);
-
-      final allocations = const TransactionCalculation().spreadAmount(d('1'), [
-        parent,
-        parent.copyWith(tid: 'batch-third-row-2'),
-        parent.copyWith(tid: 'batch-third-row-3'),
-      ]);
-
-      expect(
-        allocations.values.fold<Decimal>(
-          Decimal.zero,
-          (sum, amount) => sum + amount,
-        ),
-        d('1'),
-      );
-
-      final sourceAmounts = [
-        d('0.333333333333333333'),
-        d('0.333333333333333333'),
-        d('0.333333333333333334'),
+          if (tx.isRoot)
+            tx
+          else
+            tx.copyWith(
+              balance: d('0'),
+              status: tx.tid == tree.leaf.tid ? TransactionStatus.closed.index : TransactionStatus.inactive.index,
+            ),
       ];
+      await context.seed(resolved);
 
-      final ops = TransactionsBatchOps();
-      for (var i = 0; i < sourceAmounts.length; i++) {
-        ops.add(
-          transaction(
-            tid: 'batch-third-child-$i',
-            pid: parent.tid,
-            rid: tree.root.tid,
-            srAmount: sourceAmounts[i].toString(),
-            srId: parent.rrId,
-            rrAmount: sourceAmounts[i].toString(),
-            rrId: 3,
-            balance: sourceAmounts[i].toString(),
-            closable: false,
-          ),
-          tag: parent,
-        );
-      }
+      expect(repository.canFinalize(tree.root), isTrue);
+      expect(repository.canDelete(tree.root), isTrue);
 
-      await context.controller.batchOperation(ops);
-
-      expect(ops.isAllSuccess, isTrue, reason: ops.failedMessages.join('\n'));
-      expect(context.hiveBox.get(parent.tid)!.balance, d('0'));
-      expect(
-        [
-          for (var i = 0; i < sourceAmounts.length; i++)
-            context.hiveBox.get('batch-third-child-$i')!.srAmount,
-        ].fold<Decimal>(Decimal.zero, (sum, amount) => sum + amount),
-        d('1'),
-      );
-    },
-  );
-
-  test(
-    'closing the canonical leaf returns its balance to the close target',
-    () async {
-      await context.repository.close(tree.leaf);
-
-      expect(
-        context.hiveBox.get(tree.leaf.tid)!.statusEnum,
-        TransactionStatus.closed,
-      );
-      expect(context.hiveBox.get(tree.leaf.tid)!.balance, d('0'));
-      expect(context.hiveBox.get(tree.root.tid)!.balance, d('8641.0698'));
-    },
-  );
-
-  test(
-    'refunding the canonical leaf restores its parent and removes the leaf',
-    () async {
-      await context.repository.refund(tree.leaf);
-
-      expect(context.hiveBox.get(tree.leaf.tid), isNull);
-      expect(context.hiveBox.get(tree.tx7.tid)!.balance, d('472.5953'));
-    },
-  );
-
-  test('finalizing an eligible canonical leaf preserves its balance', () async {
-    await context.repository.finalize(tree.leaf);
-
-    final finalized = context.hiveBox.get(tree.leaf.tid)!;
-    expect(finalized.statusEnum, TransactionStatus.finalized);
-    expect(finalized.balance, d('641.0698'));
+      report.add(measure('canFinalize', () => repository.canFinalize(tree.root)));
+      report.add(measure('canDelete', () => repository.canDelete(tree.root)));
+    });
   });
 
-  test('profiles create-rule validation against the canonical tree', () async {
-    await context.seed(tree.transactions);
-    final candidate = transaction(
-      tid: 'validation-measure-child',
+  test('creating and editing a child preserves precise parent balances', () async {
+    final child = transaction(
+      tid: 'basic-child',
       pid: tree.leaf.tid,
       rid: tree.root.tid,
-      srAmount: '10',
+      srAmount: '1.000000000000000001',
       srId: tree.leaf.rrId,
-      rrAmount: '12',
+      rrAmount: '1.000000000000000001',
       rrId: 3,
       closable: false,
     );
-    final result = measure(
-      'canAdd',
-      () => repository.canAdd(candidate),
-      warmups: 20,
-      repetitions: 200,
+
+    await context.repository.add(child);
+
+    final storedChild = context.hiveBox.get(child.tid)!;
+    expect(storedChild.srAmount, d('1.000000000000000001'));
+    expect(context.hiveBox.get(tree.leaf.tid)!.balance, d('640.069799999999999999'));
+
+    await context.repository.update(
+      storedChild.copyWith(srAmount: d('0.000000000000000001'), rrAmount: d('0.000000000000000001'), balance: d('0.000000000000000001')),
     );
 
-    expect(repository.canAdd(candidate), isTrue);
-    reportPerformance('Transaction validation', [result]);
+    expect(context.hiveBox.get(tree.leaf.tid)!.balance, d('641.069799999999999999'));
+    expect(context.hiveBox.get(child.tid)!.srAmount, d('0.000000000000000001'));
   });
 
-  test('profiles the canonical leaf trade validation', () {
-    final result = measure(
-      'canTrade',
-      () => context.repository.canTrade(tree.leaf),
-      warmups: 20,
-      repetitions: 200,
+  test('addAll skips a child that exceeds the updated parent balance', () async {
+    TransactionsModel child(String id, String amount) => transaction(
+      tid: id,
+      pid: tree.leaf.tid,
+      rid: tree.root.tid,
+      srAmount: amount,
+      srId: tree.leaf.rrId,
+      rrAmount: amount,
+      rrId: 3,
+      closable: false,
     );
 
-    expect(context.repository.canTrade(tree.leaf), isTrue);
-    reportPerformance('Transaction validation', [result]);
+    final accepted = child('batch-accepted', '100');
+    final overdrawn = child('batch-overdrawn', '600');
+
+    expect(await context.repository.addAll([accepted, overdrawn]), [accepted.tid]);
+    expect(context.hiveBox.get(overdrawn.tid), isNull);
+    expect(context.hiveBox.get(tree.leaf.tid)!.balance, d('541.0698'));
+
+    report.add(measure('addAll', () async => await context.repository.addAll([accepted, overdrawn])));
+  });
+
+  test('batch allocations consume exact normalized thirds without dust', () async {
+    final parent = tree.leaf.copyWith(srAmount: d('1'), rrAmount: d('1'), balance: d('1'), status: TransactionStatus.active.index);
+    await context.seed([
+      for (final tx in tree.transactions)
+        if (tx.tid == tree.leaf.tid) parent else tx,
+    ]);
+
+    final allocations = const TransactionCalculation().spreadAmount(d('1'), [
+      parent,
+      parent.copyWith(tid: 'batch-third-row-2'),
+      parent.copyWith(tid: 'batch-third-row-3'),
+    ]);
+
+    expect(allocations.values.fold<Decimal>(Decimal.zero, (sum, amount) => sum + amount), d('1'));
+
+    final sourceAmounts = [d('0.333333333333333333'), d('0.333333333333333333'), d('0.333333333333333334')];
+
+    final ops = TransactionsBatchOps();
+    for (var i = 0; i < sourceAmounts.length; i++) {
+      ops.add(
+        transaction(
+          tid: 'batch-third-child-$i',
+          pid: parent.tid,
+          rid: tree.root.tid,
+          srAmount: sourceAmounts[i].toString(),
+          srId: parent.rrId,
+          rrAmount: sourceAmounts[i].toString(),
+          rrId: 3,
+          balance: sourceAmounts[i].toString(),
+          closable: false,
+        ),
+        tag: parent,
+      );
+    }
+
+    await context.controller.batchOperation(ops);
+
+    expect(ops.isAllSuccess, isTrue, reason: ops.failedMessages.join('\n'));
+    expect(context.hiveBox.get(parent.tid)!.balance, d('0'));
+    expect(
+      [
+        for (var i = 0; i < sourceAmounts.length; i++) context.hiveBox.get('batch-third-child-$i')!.srAmount,
+      ].fold<Decimal>(Decimal.zero, (sum, amount) => sum + amount),
+      d('1'),
+    );
+  });
+
+  test('closing the canonical leaf returns its balance to the close target', () async {
+    await context.repository.close(tree.leaf);
+    expect(context.hiveBox.get(tree.leaf.tid)!.statusEnum, TransactionStatus.closed);
+    expect(context.hiveBox.get(tree.leaf.tid)!.balance, d('0'));
+    expect(context.hiveBox.get(tree.root.tid)!.balance, d('8641.0698'));
+  });
+
+  test('refunding the canonical leaf restores its parent and removes the leaf', () async {
+    await context.repository.refund(tree.leaf);
+    expect(context.hiveBox.get(tree.leaf.tid), isNull);
+    expect(context.hiveBox.get(tree.tx7.tid)!.balance, d('472.5953'));
+  });
+
+  test('finalizing an eligible canonical leaf preserves its balance', () async {
+    await context.repository.finalize(tree.leaf);
+    final finalized = context.hiveBox.get(tree.leaf.tid)!;
+    expect(finalized.statusEnum, TransactionStatus.finalized);
+    expect(finalized.balance, d('641.0698'));
   });
 }

@@ -17,6 +17,7 @@ import '../../faker/ipc/client.dart';
 import 'support.dart';
 
 void main() {
+  final List<PerformanceResult> report = [];
   final locator = GetIt.instance;
   late TransactionsTestContext context;
   late TransactionsTreeFixture tree;
@@ -35,6 +36,12 @@ void main() {
   tearDown(() async {
     await context.close();
     await locator.reset();
+  });
+
+  tearDownAll(() {
+    if (report.isNotEmpty) {
+      reportPerformance('Transaction Feature Test', report);
+    }
   });
 
   group('TransactionsModel', () {
@@ -61,6 +68,9 @@ void main() {
       expect(restored.srAmount, d('2107.101839214921620106'));
       expect(restored.rrAmount, d('0.127266191291089153'));
       expect(restored.balance, d('0.127266191291089153'));
+
+      report.add(measure('toJson', () => tree.maxRoot.toJson()));
+      report.add(measure('fromJson', () => TransactionsModel.fromJson(json)));
     });
   });
 
@@ -93,6 +103,9 @@ void main() {
 
       expect(controller.isEqualToItems(tree.transactions), isTrue);
       expect(controller.isBothEqual(tree.leaf, tree.leaf.copyWith(meta: {'group_notes': 'different'})), isFalse);
+
+      report.add(measure('isEqualToItems', () => controller.isEqualToItems(tree.transactions)));
+      report.add(measure('isBothEqual', () => controller.isBothEqual(tree.leaf, tree.leaf.copyWith(meta: {'group_notes': 'different'}))));
     });
   });
 
@@ -106,11 +119,11 @@ void main() {
       final service = TransactionsService(context.repository);
       await service.init();
 
-      final result = measure('getAllRateID', service.getAllRateID, warmups: 100, repetitions: 1000);
+      report.add(measure('getAllRateID', service.getAllRateID));
       final rateIds = service.getAllRateID();
 
       expect(rateIds, containsAll(['2-1', '1-2']));
-      reportPerformance('Transaction service', [result]);
+
       await service.dispose();
       await ratesService.dispose();
     });

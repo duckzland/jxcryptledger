@@ -19,7 +19,7 @@ String _clampColumn(String value, int width) {
   return value.length <= width ? value : '${value.substring(0, width - 3)}...';
 }
 
-PerformanceResult measure(String name, Object? Function() operation, {required int warmups, required int repetitions}) {
+PerformanceResult measure(String name, Object? Function() operation, {int warmups = 200, int repetitions = 1000}) {
   for (var i = 0; i < warmups; i++) {
     operation();
   }

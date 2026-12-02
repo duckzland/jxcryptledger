@@ -6,12 +6,22 @@ import '../../support/performance.dart';
 import '../../support/units.dart';
 
 void main() {
+  final List<PerformanceResult> report = [];
+
+  tearDownAll(() {
+    if (report.isNotEmpty) {
+      reportPerformance('Core Utils Test', report);
+    }
+  });
+
   group('Utils decimal formatting', () {
     test('formats smart decimals', () {
       expect(Utils.formatSmartDecimal(Decimal.zero), '0');
       expect(Utils.formatSmartDecimal(d('65000')), '65,000');
       expect(Utils.formatSmartDecimal(d('0.0012345'), maxDecimals: 6), '0.0012345');
       expect(Utils.formatSmartDouble(double.nan), 'NaN');
+
+      report.add(measure('formatSmartDecimal', () => Utils.formatSmartDecimal(d('65000'))));
     });
 
     test('formats short currency across tiers and boundaries', () {
@@ -26,6 +36,8 @@ void main() {
       expect(Utils.formatShortCurrency(d('125.456')), '125.46');
       expect(Utils.formatShortCurrency(d('-1250000')), '-1.25M');
       expect(Utils.formatShortCurrency(d('0')), '0');
+
+      report.add(measure('formatShortCurrency', () => Utils.formatShortCurrency(d('1250000000000'))));
     });
 
     test('sanitizes numbers and parses decimal objects', () {
@@ -36,6 +48,8 @@ void main() {
       expect(Utils.parseDecimalFromObject('1.25'), d('1.25'));
       expect(Utils.parseDecimalFromObject(1.25), d('1.25'));
       expect(Utils.parseDecimalFromObject(null, fallback: d('9')), d('9'));
+
+      report.add(measure('sanitizeNumber', () => Utils.sanitizeNumber(' BTC 1,234.50 USD ')));
     });
 
     test('sanitizeFractalDecimal handles precision, bounds, and signs', () {
@@ -45,6 +59,8 @@ void main() {
       expect(Utils.sanitizeFractalDecimal(d('1234.123456789'), maxDecimals: 6), d('1234.123457'));
       expect(Utils.sanitizeFractalDecimal(d('-0.123456789'), maxDecimals: 4), d('-0.1235'));
       expect(Utils.sanitizeFractalDecimal(d('0')), d('0'));
+
+      report.add(measure('sanitizeFractalDecimal', () => Utils.sanitizeFractalDecimal(d('0.123456789012345678901234'))));
     });
   });
 
@@ -53,11 +69,15 @@ void main() {
       expect(Utils.sanitizeTimestamp(1700000000), 1700000000000000);
       expect(Utils.sanitizeTimestamp(1700000000000), 1700000000000000);
       expect(Utils.sanitizeTimestamp(1700000000000000), 1700000000000000);
+
+      report.add(measure('sanitizeTimestamp', () => Utils.sanitizeTimestamp(1700000000)));
     });
 
     test('converts timestamps to formatted dates', () {
       final timestamp = DateTime(2026, 12, 2).toUtc().microsecondsSinceEpoch;
       expect(Utils.timestampToFormattedDate(timestamp), '02/12/2026');
+
+      report.add(measure('timestampToFormattedDate', () => Utils.timestampToFormattedDate(timestamp)));
     });
 
     test('dateToTimestamp merges local calendar fields with time', () {
@@ -67,26 +87,8 @@ void main() {
       expect(converted.year, 2026);
       expect(converted.month, 12);
       expect(converted.day, 2);
+
+      report.add(measure('dateToTimestamp', () => Utils.dateToTimestamp(date)));
     });
-  });
-
-  test('Performance Reports', () {
-    final date = DateTime(2026, 12, 2);
-    final timestamp = Utils.dateToTimestamp(date);
-
-    final reports = [
-      measure('formatSmartDecimal', () => Utils.formatSmartDecimal(d('65000')), warmups: 20, repetitions: 200),
-      measure('formatSmartDouble', () => Utils.formatSmartDouble(double.nan), warmups: 20, repetitions: 200),
-      measure('formatShortCurrency', () => Utils.formatShortCurrency(d('1250000000000')), warmups: 20, repetitions: 200),
-      measure('sanitizeNumber', () => Utils.sanitizeNumber(' BTC 1,234.50 USD '), warmups: 20, repetitions: 200),
-      measure('parseDecimal', () => Utils.parseDecimal('bad', fallback: d('7')), warmups: 20, repetitions: 200),
-      measure('parseDecimalFromObject', () => Utils.parseDecimalFromObject(d('1.25')), warmups: 20, repetitions: 200),
-      measure('sanitizeFractalDecimal', () => Utils.sanitizeFractalDecimal(d('0.123456789012345678901234')), warmups: 20, repetitions: 200),
-      measure('sanitizeTimestamp', () => Utils.sanitizeTimestamp(1700000000000000), warmups: 20, repetitions: 200),
-      measure('timestampToFormattedDate', () => Utils.timestampToFormattedDate(timestamp), warmups: 20, repetitions: 200),
-      measure('dateToTimeStamp', () => Utils.dateToTimestamp(date), warmups: 20, repetitions: 200),
-    ];
-
-    reportPerformance('Core utils performance', reports);
   });
 }
