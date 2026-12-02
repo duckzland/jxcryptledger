@@ -298,4 +298,62 @@ class TransactionCalculation {
 
     return Decimal.zero;
   }
+
+  Map<String, Decimal> totalReturnedBalances(
+    List<TransactionsModel> txs, {
+    Map<String, TransactionsModel>? txsMap,
+    Map<String, List<TransactionsModel>>? childrenMap,
+  }) {
+    txsMap ??= {for (final tx in txs) tx.tid: tx};
+
+    if (childrenMap == null) {
+      childrenMap = <String, List<TransactionsModel>>{};
+      for (final tx in txs) {
+        if (tx.pid.isNotEmpty && tx.pid != '0') {
+          (childrenMap[tx.pid] ??= <TransactionsModel>[]).add(tx);
+        }
+      }
+    }
+
+    int depthOf(TransactionsModel tx) {
+      final root = txsMap![tx.rid];
+      if (root == null || tx.isRoot) return 0;
+      return TransactionsHelper.collectInBetweenLeaves(tx, root, txsMap: txsMap).length;
+    }
+
+    final ordered = [...txs]..sort((a, b) => depthOf(b).compareTo(depthOf(a)));
+    final returnedBalances = <String, Decimal>{};
+
+    for (final tx in ordered) {
+      if (!tx.isClosed) continue;
+
+      final spent = totalSourceBalance(TransactionsHelper.getLeaf(tx, childrenMap: childrenMap));
+      final available = Math.add(tx.rrAmount, returnedBalances[tx.tid] ?? Decimal.zero);
+      final returned = Math.subtract(available, spent);
+
+      if (returned > Decimal.zero) {
+        final root = txsMap[tx.rid];
+        final ascendants = root != null ? TransactionsHelper.collectInBetweenLeaves(tx, root, txsMap: txsMap) : const <TransactionsModel>[];
+
+        final candidates = ascendants.where((p) => p.rrId == tx.rrId).toList();
+        if (candidates.isNotEmpty) {
+          TransactionsModel target = candidates.last;
+          for (final candidate in candidates) {
+            final candidateSpent = totalSourceBalance(TransactionsHelper.getLeaf(candidate, childrenMap: childrenMap));
+            final candidateTotalOut = Math.add(candidateSpent, candidate.balance);
+            final candidateCurrentIn = Math.add(candidate.rrAmount, returnedBalances[candidate.tid] ?? Decimal.zero);
+
+            if (candidateTotalOut > candidateCurrentIn) {
+              target = candidate;
+              break;
+            }
+          }
+
+          returnedBalances[target.tid] = Math.add(returnedBalances[target.tid] ?? Decimal.zero, returned);
+        }
+      }
+    }
+
+    return returnedBalances;
+  }
 }

@@ -223,4 +223,42 @@ class TransactionsHelper {
 
     return ptx;
   }
+
+  static void debugPrintTree(
+    TransactionsModel failingTx,
+    Map<String, TransactionsModel> map,
+    Map<String, List<TransactionsModel>> children,
+    Map<String, Decimal> returnedBalances,
+  ) {
+    final rootId = failingTx.isRoot ? failingTx.tid : failingTx.rid;
+    final root = map[rootId] ?? failingTx;
+
+    final buf = StringBuffer()..writeln('=== FAILING TREE DEBUG (failing tid: ${failingTx.tid}, root: ${root.tid}) ===');
+
+    void walk(TransactionsModel node, String prefix, bool isLast) {
+      final connector = node.isRoot ? '' : (isLast ? '└── ' : '├── ');
+      final marker = node.tid == failingTx.tid ? '  <-- FAILING PARENT' : '';
+      final ret = returnedBalances[node.tid] ?? Decimal.zero;
+
+      buf.writeln(
+        '$prefix$connector${node.tid} '
+        '[${node.srId} -> ${node.rrId}] '
+        'sr:${node.srAmount} -> rr:${node.rrAmount} | '
+        'bal:${node.balance} | ret:$ret | '
+        'status:${node.status} | closable:${node.closable}$marker',
+      );
+
+      final kids = children[node.tid] ?? const <TransactionsModel>[];
+      final nextPrefix = node.isRoot ? '' : '$prefix${isLast ? '    ' : '│   '}';
+      for (var i = 0; i < kids.length; i++) {
+        walk(kids[i], nextPrefix, i == kids.length - 1);
+      }
+    }
+
+    walk(root, '', true);
+    buf.writeln('=== END FAILING TREE DEBUG ===');
+
+    // ignore: avoid_print
+    print(buf.toString());
+  }
 }

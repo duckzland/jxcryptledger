@@ -4,10 +4,15 @@ import 'package:decimal/decimal.dart';
 
 import '../../../app/exceptions.dart';
 import '../../../core/math.dart';
+
+import '../calculations.dart';
+import '../helper.dart';
 import '../model.dart';
 
 class TransactionsRulesImport {
   TransactionsRulesImport();
+
+  final _calc = TransactionCalculation();
 
   List<TransactionsModel> validateJson(String rawJson) {
     final decoded = jsonDecode(rawJson);
@@ -43,16 +48,31 @@ class TransactionsRulesImport {
       if (!tx.isRoot && !tx.isLeaf) {
         throw ValidationException(AppErrorCode.txImportInvalidRootStructure, "Invalid root structure for ${tx.tid}", "Import failed");
       }
+
+      final visited = <String>{tx.tid};
+      var curr = tx;
+      while (curr.pid.isNotEmpty && curr.pid != '0') {
+        if (!visited.add(curr.pid)) {
+          throw ValidationException(
+            AppErrorCode.txImportInvalidParent,
+            "Circular parent reference detected for ${tx.tid}",
+            "Import failed",
+          );
+        }
+        final parent = map[curr.pid];
+        if (parent == null) break;
+        curr = parent;
+      }
     }
 
     final children = <String, List<TransactionsModel>>{};
     for (final tx in txs) {
-      if (tx.pid.isNotEmpty) {
+      if (tx.pid.isNotEmpty && tx.pid != '0') {
         children.putIfAbsent(tx.pid, () => []).add(tx);
       }
     }
 
-    final returnedBalances = _calculateReturnedBalances(txs, children, map);
+    final returnedBalances = _calc.totalReturnedBalances(txs, txsMap: map, childrenMap: children);
 
     for (final tx in txs) {
       if (!tx.isLeaf) continue;
@@ -64,6 +84,7 @@ class TransactionsRulesImport {
 
       final available = Math.add(parent.rrAmount, returnedBalances[parent.tid] ?? Decimal.zero);
       if (tx.srAmount > available) {
+        // TransactionsHelper.debugPrintTree(tx, map, children, returnedBalances);
         throw ValidationException(
           AppErrorCode.txImportSrAmountExceedsParent,
           "srAmount exceeds parent available amount for ${tx.tid}",
@@ -73,14 +94,15 @@ class TransactionsRulesImport {
     }
 
     for (final tx in txs) {
-      final list = children[tx.tid] ?? [];
+      final list = TransactionsHelper.getLeaf(tx, childrenMap: children);
       if (list.isNotEmpty) {
         final sum = list.fold<Decimal>(Decimal.zero, (a, b) => Math.add(a, b.srAmount));
         final available = Math.add(tx.rrAmount, returnedBalances[tx.tid] ?? Decimal.zero);
         if (sum > available) {
+          // TransactionsHelper.debugPrintTree(tx, map, children, returnedBalances);
           throw ValidationException(
             AppErrorCode.txImportChildAmountSumExceeded,
-            "Child srAmount sum exceeds parent rrAmount for ${tx.tid}",
+            "Child srAmount sum exceeds parent rrAmount for ${tx.tid} total: $sum available: $available",
             "Import failed",
           );
         }
@@ -88,7 +110,7 @@ class TransactionsRulesImport {
     }
 
     for (final tx in txs) {
-      final list = children[tx.tid] ?? [];
+      final list = TransactionsHelper.getLeaf(tx, childrenMap: children);
 
       if (tx.balance == Decimal.zero) {
         if (tx.status != TransactionStatus.inactive.index && tx.status != TransactionStatus.closed.index) {
@@ -128,20 +150,11 @@ class TransactionsRulesImport {
 
     for (final tx in txs) {
       if (tx.isRoot) continue;
-      TransactionsModel? ancestor = tx;
-      bool closable = false;
 
-      while (ancestor != null && ancestor.pid != '0') {
-        final p = map[ancestor.pid];
-        if (p == null) break;
+      final root = map[tx.rid];
+      final ascendants = root != null ? TransactionsHelper.collectInBetweenLeaves(tx, root, txsMap: map) : const <TransactionsModel>[];
 
-        if (p.rrId == tx.rrId) {
-          closable = true;
-          break;
-        }
-
-        ancestor = p;
-      }
+      final closable = ascendants.any((p) => p.rrId == tx.rrId);
 
       if (tx.closable != closable) {
         throw ValidationException(AppErrorCode.txImportInvalidClosableState, "Invalid closable state for ${tx.tid}", "Import failed");
@@ -149,54 +162,5 @@ class TransactionsRulesImport {
     }
 
     return txs;
-  }
-
-  Map<String, Decimal> _calculateReturnedBalances(
-    List<TransactionsModel> txs,
-    Map<String, List<TransactionsModel>> children,
-    Map<String, TransactionsModel> map,
-  ) {
-    int depthOf(TransactionsModel tx) {
-      var depth = 0;
-      var parent = map[tx.pid];
-      final visited = <String>{tx.tid};
-
-      while (parent != null && visited.add(parent.tid)) {
-        depth++;
-        if (parent.pid == '0') break;
-        parent = map[parent.pid];
-      }
-
-      return depth;
-    }
-
-    TransactionsModel? closeTarget(TransactionsModel tx) {
-      var parent = map[tx.pid];
-      while (parent != null) {
-        if (parent.rrId == tx.rrId) return parent;
-        if (parent.pid == '0') break;
-        parent = map[parent.pid];
-      }
-      return null;
-    }
-
-    final ordered = [...txs]..sort((a, b) => depthOf(b).compareTo(depthOf(a)));
-    final returnedBalances = <String, Decimal>{};
-
-    for (final tx in ordered) {
-      if (!tx.isClosed || (children[tx.tid]?.isNotEmpty ?? false)) continue;
-
-      final target = closeTarget(tx);
-      if (target == null) continue;
-
-      final spent = (children[tx.tid] ?? []).fold<Decimal>(Decimal.zero, (sum, child) => Math.add(sum, child.srAmount));
-      final available = Math.add(tx.rrAmount, returnedBalances[tx.tid] ?? Decimal.zero);
-      final returned = Math.subtract(available, spent);
-      if (returned > Decimal.zero) {
-        returnedBalances[target.tid] = Math.add(returnedBalances[target.tid] ?? Decimal.zero, returned);
-      }
-    }
-
-    return returnedBalances;
   }
 }
