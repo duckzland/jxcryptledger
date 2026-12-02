@@ -17,8 +17,8 @@ void main() {
             child: WidgetsVirtualizedList(
               controller: controller,
               itemCount: 20,
-              itemHeightBuilder: (_, __) => 50,
-              itemBuilder: (_, index, __, ___) => Text('Item $index'),
+              itemHeightBuilder: (_, _) => 50,
+              itemBuilder: (_, index, _, _) => Text('Item $index'),
             ),
           ),
         ),
@@ -47,8 +47,8 @@ void main() {
             child: WidgetsVirtualizedList(
               controller: controller,
               itemCount: 20,
-              itemHeightBuilder: (_, __) => 50,
-              itemBuilder: (_, index, __, ___) => Text('Item $index'),
+              itemHeightBuilder: (_, _) => 50,
+              itemBuilder: (_, index, _, _) => Text('Item $index'),
             ),
           ),
         ),

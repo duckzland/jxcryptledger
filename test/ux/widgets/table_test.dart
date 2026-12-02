@@ -25,7 +25,7 @@ void main() {
 
     expect(find.text('Table child'), findsOneWidget);
     expect(
-      WidgetsTableColumn(label: const Text('Name'), onSort: (_, __) {}),
+      WidgetsTableColumn(label: const Text('Name'), onSort: (_, _) {}),
       isA<WidgetsTableColumn>(),
     );
   });
