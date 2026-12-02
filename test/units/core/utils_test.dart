@@ -7,15 +7,25 @@ import '../../support/units.dart';
 
 void main() {
   group('Utils decimal formatting', () {
-    test('formats smart decimals and short currencies', () {
+    test('formats smart decimals', () {
       expect(Utils.formatSmartDecimal(Decimal.zero), '0');
       expect(Utils.formatSmartDecimal(d('65000')), '65,000');
       expect(Utils.formatSmartDecimal(d('0.0012345'), maxDecimals: 6), '0.0012345');
       expect(Utils.formatSmartDouble(double.nan), 'NaN');
+    });
+
+    test('formats short currency across tiers and boundaries', () {
       expect(Utils.formatShortCurrency(d('1250000000000')), '1.25T');
+      expect(Utils.formatShortCurrency(d('1250000000')), '1.25B');
       expect(Utils.formatShortCurrency(d('1250000')), '1.25M');
       expect(Utils.formatShortCurrency(d('125000')), '125K');
       expect(Utils.formatShortCurrency(d('125')), '125');
+      expect(Utils.formatShortCurrency(d('1000')), '1K');
+      expect(Utils.formatShortCurrency(d('999.999')), '1000');
+      expect(Utils.formatShortCurrency(d('1255000')), '1.26M');
+      expect(Utils.formatShortCurrency(d('125.456')), '125.46');
+      expect(Utils.formatShortCurrency(d('-1250000')), '-1.25M');
+      expect(Utils.formatShortCurrency(d('0')), '0');
     });
 
     test('sanitizes numbers and parses decimal objects', () {
@@ -28,8 +38,13 @@ void main() {
       expect(Utils.parseDecimalFromObject(null, fallback: d('9')), d('9'));
     });
 
-    test('normalizes fractal decimals to 18 places', () {
+    test('sanitizeFractalDecimal handles precision, bounds, and signs', () {
       expect(Utils.sanitizeFractalDecimal(d('0.123456789012345678901234')), d('0.123456789012345679'));
+      expect(Utils.sanitizeFractalDecimal(d('0.000123456789'), maxDecimals: 6), d('0.000123457'));
+      expect(Utils.sanitizeFractalDecimal(d('0.00000000000000123456'), maxDecimals: 6), d('0.000000000000001235'));
+      expect(Utils.sanitizeFractalDecimal(d('1234.123456789'), maxDecimals: 6), d('1234.123457'));
+      expect(Utils.sanitizeFractalDecimal(d('-0.123456789'), maxDecimals: 4), d('-0.1235'));
+      expect(Utils.sanitizeFractalDecimal(d('0')), d('0'));
     });
   });
 

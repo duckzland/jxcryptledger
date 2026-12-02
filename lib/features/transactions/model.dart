@@ -310,11 +310,12 @@ class TransactionsModel implements CoreModelWithId, CoreModelExportable, CoreMod
   late final String rateText = Utils.formatSmartDecimal(rate);
   late final String rateReversedText = Utils.formatSmartDecimal(reverseRate);
 
-  late final String srAmountTextRaw = Utils.formatSmartDecimal(srAmount, smartDecimal: false, maxDecimals: 18);
-  late final String rrAmountTextRaw = Utils.formatSmartDecimal(rrAmount, smartDecimal: false, maxDecimals: 18);
-  late final String balanceTextRaw = Utils.formatSmartDecimal(balance, smartDecimal: false, maxDecimals: 18);
-  late final String rateTextRaw = Utils.formatSmartDecimal(rate, smartDecimal: false, maxDecimals: 18);
-  late final String rateReversedTextRaw = Utils.formatSmartDecimal(reverseRate, smartDecimal: false, maxDecimals: 18);
+  late final String srAmountTextRaw = srAmount.toString();
+  late final String rrAmountTextRaw = rrAmount.toString();
+  late final String balanceTextRaw = balance.toString();
+  late final String rateTextRaw = rate.toString();
+  late final String rateReversedTextRaw = reverseRate.toString();
+
   late final String timestampAsFormattedDate = Utils.timestampToFormattedDate(timestamp);
 
   late final Decimal rate = (srAmount <= Decimal.zero || rrAmount <= Decimal.zero) ? Decimal.zero : Math.divide(rrAmount, srAmount);

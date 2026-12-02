@@ -1,3 +1,4 @@
+import 'package:decimal/decimal.dart';
 import 'package:jxledger/core/math.dart';
 import 'package:test/test.dart';
 
@@ -7,25 +8,35 @@ import '../../support/units.dart';
 void main() {
   group('SafeMath sanity checks', () {
     test('Addition exact', () {
-      expect(Math.add(1.23456789, 0.00000011).toString(), "1.234568");
+      expect(Math.add(1.23456789, 0.00000011).toString(), '1.234568');
+      expect(Math.add(d('1.23456789'), d('0.00000011')), d('1.234568'));
     });
 
-    test('Subtraction simple', () {
-      expect(Math.subtract(3.8, 1.8).toString(), "2.0");
-    });
-
-    test('Subtraction precise', () {
-      expect(Math.subtract(3.8, 1.88888888).toString(), "1.91111112");
+    test('Subtraction simple & precise', () {
+      expect(Math.subtract(3.8, 1.8).toString(), '2.0');
+      expect(Math.subtract(3.8, 1.88888888).toString(), '1.91111112');
+      expect(Math.subtract(d('3.8'), d('1.8')), d('2'));
+      expect(Math.subtract(d('3.8'), d('1.88888888')), d('1.91111112'));
     });
 
     test('Multiplication', () {
-      expect(Math.multiply(0.00008, 1000000.0).toString(), "80.0");
+      expect(Math.multiply(0.00008, 1000000.0).toString(), '80.0');
+      expect(Math.multiply(d('0.00008'), d('1000000')), d('80'));
     });
 
-    test('Division', () {
-      // Division can produce repeating decimals, so match prefix
-      expect(Math.divide(3.8, 1.8).toString().startsWith("2.111111"), isTrue);
-      expect(Math.divide(1.23456789, 0.1).toString(), "12.3456789");
+    test('Division & divide-by-zero', () {
+      expect(Math.divide(3.8, 1.8).toString().startsWith('2.111111'), isTrue);
+      expect(Math.divide(1.23456789, 0.1).toString(), '12.3456789');
+      expect(Math.divide(10.0, 0.0), 0.0);
+
+      expect(Math.divide(d('3.8'), d('1.8')).toString().startsWith('2.111111'), isTrue);
+      expect(Math.divide(d('1.23456789'), d('0.1')), d('12.3456789'));
+      expect(Math.divide(d('1'), d('3'), scale: 4), d('0.3333'));
+      expect(Math.divide(d('10'), Decimal.zero), Decimal.zero);
+    });
+
+    test('Unsupported types', () {
+      expect(() => Math.add(1, 2), throwsArgumentError);
     });
   });
 
@@ -109,11 +120,26 @@ void main() {
   });
 
   test('Performance Reports', () async {
-    reportPerformance('Core Math', [
-      measure('multiply', () => Math.multiply(1.0, 100000000.0), warmups: 20, repetitions: 200),
-      measure('subtract', () => Math.subtract(0.000000000000000002, 0.000000000000000001), warmups: 20, repetitions: 200),
-      measure('divide', () => Math.divide(1.0, 7.0), warmups: 20, repetitions: 200),
-      measure('add', () => Math.add(8.0e-5, 2.0e-5), warmups: 20, repetitions: 200),
+    final d1 = Decimal.parse('1.0');
+    final dLarge = Decimal.parse('100000000.0');
+    final dTiny2 = Decimal.parse('0.000000000000000002');
+    final dTiny1 = Decimal.parse('0.000000000000000001');
+    final d7 = Decimal.parse('7.0');
+    final dSmall1 = Decimal.parse('0.00008');
+    final dSmall2 = Decimal.parse('0.00002');
+
+    reportPerformance('Core Math (double)', [
+      measure('multiply (double)', () => Math.multiply(1.0, 100000000.0), warmups: 20, repetitions: 200),
+      measure('subtract (double)', () => Math.subtract(0.000000000000000002, 0.000000000000000001), warmups: 20, repetitions: 200),
+      measure('divide (double)', () => Math.divide(1.0, 7.0), warmups: 20, repetitions: 200),
+      measure('add (double)', () => Math.add(8.0e-5, 2.0e-5), warmups: 20, repetitions: 200),
+    ]);
+
+    reportPerformance('Core Math (Decimal)', [
+      measure('multiply (Decimal)', () => Math.multiply(d1, dLarge), warmups: 20, repetitions: 200),
+      measure('subtract (Decimal)', () => Math.subtract(dTiny2, dTiny1), warmups: 20, repetitions: 200),
+      measure('divide (Decimal)', () => Math.divide(d1, d7), warmups: 20, repetitions: 200),
+      measure('add (Decimal)', () => Math.add(dSmall1, dSmall2), warmups: 20, repetitions: 200),
     ]);
   });
 }

@@ -139,15 +139,42 @@ class Utils {
   }
 
   static Decimal sanitizeFractalDecimal(Decimal value, {int maxDecimals = 18}) {
-    return parseDecimal(formatSmartDecimal(value, smartDecimal: false, maxDecimals: maxDecimals));
+    if (value == Decimal.zero) return Decimal.zero;
+
+    final abs = value.abs();
+    var effectivePrecision = maxDecimals;
+
+    if (abs < Decimal.one) {
+      final s = value.round(scale: 18).toString();
+      final dotIndex = s.indexOf('.');
+      if (dotIndex != -1) {
+        final firstSignificant = s.indexOf(RegExp(r'[1-9]'), dotIndex + 1);
+        if (firstSignificant != -1) {
+          effectivePrecision = (firstSignificant - dotIndex - 1) + maxDecimals;
+        }
+      }
+    }
+
+    if (effectivePrecision > 18) {
+      effectivePrecision = 18;
+    }
+
+    return value.round(scale: effectivePrecision);
   }
 
   static int dateToTimestamp(DateTime? date) {
     final now = DateTime.now();
     final base = date ?? now;
-    final mergedLocal = DateTime(base.year, base.month, base.day, now.hour, now.minute, now.second, now.millisecond, now.microsecond);
-
-    return mergedLocal.toUtc().microsecondsSinceEpoch;
+    return DateTime(
+      base.year,
+      base.month,
+      base.day,
+      now.hour,
+      now.minute,
+      now.second,
+      now.millisecond,
+      now.microsecond,
+    ).microsecondsSinceEpoch;
   }
 
   static String timestampToFormattedDate(int timestamp) {
@@ -171,25 +198,19 @@ class Utils {
   }
 
   static String formatShortCurrency(Decimal val) {
-    final thousand = Decimal.fromInt(1000);
-    final million = Decimal.fromInt(1000000);
-    final billion = Decimal.fromInt(1000000000);
-    final trillion = Decimal.fromInt(1000000000000);
+    final abs = val.abs();
 
-    if (val >= trillion) {
-      return "${(val / trillion).toDecimal().round(scale: 2)}T";
+    if (abs >= Decimal.fromInt(1000000000000)) {
+      return '${val.shift(-12).round(scale: 2)}T';
     }
-
-    if (val >= billion) {
-      return "${(val / billion).toDecimal().round(scale: 2)}B";
+    if (abs >= Decimal.fromInt(1000000000)) {
+      return '${val.shift(-9).round(scale: 2)}B';
     }
-
-    if (val >= million) {
-      return "${(val / million).toDecimal().round(scale: 2)}M";
+    if (abs >= Decimal.fromInt(1000000)) {
+      return '${val.shift(-6).round(scale: 2)}M';
     }
-
-    if (val >= thousand) {
-      return "${(val / thousand).toDecimal().round(scale: 2)}K";
+    if (abs >= Decimal.fromInt(1000)) {
+      return '${val.shift(-3).round(scale: 2)}K';
     }
 
     return val.round(scale: 2).toString();
