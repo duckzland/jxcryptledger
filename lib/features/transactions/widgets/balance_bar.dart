@@ -13,30 +13,57 @@ import '../calculations.dart';
 import '../controller.dart';
 import '../model.dart';
 
+enum TransactionsWidgetsBalanceBarDisplayType { balance, capital, profit }
+
 class TransactionsWidgetsBalanceBar extends StatefulWidget {
   final ValueNotifier<List<String>> data;
-  final bool initialShowAmountUsed;
-  final ValueChanged<bool>? onToggle;
+  final TransactionsWidgetsBalanceBarDisplayType displayMode;
+  final ValueChanged<TransactionsWidgetsBalanceBarDisplayType>? onToggle;
 
-  const TransactionsWidgetsBalanceBar({super.key, required this.data, this.initialShowAmountUsed = false, this.onToggle});
+  const TransactionsWidgetsBalanceBar({
+    super.key,
+    required this.data,
+    this.displayMode = TransactionsWidgetsBalanceBarDisplayType.balance,
+    this.onToggle,
+  });
 
   @override
   State<TransactionsWidgetsBalanceBar> createState() => _TransactionsWidgetsBalanceBarState();
 }
 
 class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalanceBar> {
-  late bool _showAmountUsed = widget.initialShowAmountUsed;
+  late TransactionsWidgetsBalanceBarDisplayType _displayMode = widget.displayMode;
+
+  final _calc = TransactionCalculation();
   final Map<String, Decimal> _lastKnownRates = {};
+  final Map<String, Decimal> _compoundCache = {};
 
   TransactionsController get txController => CoreLocator.getit<TransactionsController>();
   RatesController get rateController => CoreLocator.getit<RatesController>();
   CryptosController get cryptosController => CoreLocator.getit<CryptosController>();
 
   @override
+  void initState() {
+    super.initState();
+    widget.data.addListener(_populateProfit);
+
+    _populateProfit();
+    if (_displayMode == TransactionsWidgetsBalanceBarDisplayType.profit && _compoundCache.isEmpty) {
+      _displayMode = TransactionsWidgetsBalanceBarDisplayType.balance;
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.data.removeListener(_populateProfit);
+    super.dispose();
+  }
+
+  @override
   void didUpdateWidget(covariant TransactionsWidgetsBalanceBar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.initialShowAmountUsed != widget.initialShowAmountUsed) {
-      _showAmountUsed = widget.initialShowAmountUsed;
+    if (oldWidget.displayMode != widget.displayMode) {
+      _displayMode = widget.displayMode;
     }
   }
 
@@ -51,11 +78,35 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
         final screenWidth = MediaQuery.sizeOf(context).width;
         final txIds = widget.data.value;
 
+        List<String> used;
+        String tooltipText;
+        IconData iconUsed;
+
         if (txIds.isEmpty) {
           return const SizedBox.shrink();
         }
 
-        final used = _showAmountUsed ? _populateAmount(txIds) : _populateCapital(txIds);
+        if (_displayMode == TransactionsWidgetsBalanceBarDisplayType.profit && _compoundCache.isEmpty) {
+          _displayMode = TransactionsWidgetsBalanceBarDisplayType.balance;
+        }
+
+        switch (_displayMode) {
+          case TransactionsWidgetsBalanceBarDisplayType.capital:
+            used = _populateCapital(txIds);
+            tooltipText = "Show capital used";
+            iconUsed = Icons.payments;
+            break;
+          case TransactionsWidgetsBalanceBarDisplayType.balance:
+            used = _populateAmount(txIds);
+            tooltipText = "Show balance used";
+            iconUsed = Icons.account_balance_wallet;
+            break;
+          case TransactionsWidgetsBalanceBarDisplayType.profit:
+            used = _populateAmount(txIds);
+            tooltipText = "Show profit used";
+            iconUsed = Icons.account_box;
+            break;
+        }
 
         return Positioned(
           left: 3,
@@ -76,12 +127,8 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
                     IconButton(
                       constraints: const BoxConstraints(),
                       padding: EdgeInsets.zero,
-                      tooltip: _showAmountUsed ? "Show capital used" : "Show amount used",
-                      icon: Icon(
-                        _showAmountUsed ? Icons.account_balance_wallet : Icons.payments,
-                        color: snackTheme.contentTextStyle?.color,
-                        size: AppTheme.notifyFontSize,
-                      ),
+                      tooltip: tooltipText,
+                      icon: Icon(iconUsed, color: snackTheme.contentTextStyle?.color, size: AppTheme.notifyFontSize),
                       onPressed: _toggleInfoDisplay,
                     ),
                   if (screenWidth > 800)
@@ -120,9 +167,38 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
   }
 
   void _toggleInfoDisplay() {
-    final showAmountUsed = !_showAmountUsed;
-    setState(() => _showAmountUsed = showAmountUsed);
-    widget.onToggle?.call(showAmountUsed);
+    _populateProfit();
+    setState(() {
+      switch (_displayMode) {
+        case TransactionsWidgetsBalanceBarDisplayType.capital:
+          _displayMode = TransactionsWidgetsBalanceBarDisplayType.balance;
+          break;
+        case TransactionsWidgetsBalanceBarDisplayType.balance:
+          _displayMode = _compoundCache.isNotEmpty
+              ? TransactionsWidgetsBalanceBarDisplayType.profit
+              : TransactionsWidgetsBalanceBarDisplayType.capital;
+          break;
+        case TransactionsWidgetsBalanceBarDisplayType.profit:
+          _displayMode = TransactionsWidgetsBalanceBarDisplayType.capital;
+          break;
+      }
+    });
+
+    widget.onToggle?.call(_displayMode);
+  }
+
+  void _populateProfit() {
+    _compoundCache.clear();
+    final txsMap = txController.getIndexedMap();
+    for (final uuid in widget.data.value) {
+      final tx = txsMap[uuid] ?? txController.get(uuid);
+      if (tx != null) {
+        final comp = _calc.totalCompoundedProfitLoss(tx, txsMap: txsMap);
+        if (comp != Decimal.zero) {
+          _compoundCache[uuid] = comp;
+        }
+      }
+    }
   }
 
   List<String> _populateCapital(List<String> txsIds) {
@@ -162,18 +238,37 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
 
   List<String> _populateAmount(List<String> txsIds) {
     final ids = txsIds.toSet().toList();
+    final txsMap = txController.getIndexedMap();
     final amountUsed = {};
     final List<TransactionsModel> txs = [];
 
     for (final uuid in ids) {
-      final tx = txController.get(uuid);
+      final tx = txsMap[uuid] ?? txController.get(uuid);
       if (tx != null) {
         txs.add(tx);
       }
     }
 
     for (final tx in txs) {
-      amountUsed[tx.rrId] = Math.add(amountUsed[tx.rrId] ?? Decimal.zero, tx.balance);
+      final Decimal v;
+      if (_displayMode == TransactionsWidgetsBalanceBarDisplayType.profit) {
+        var cached = _compoundCache[tx.tid];
+        if (cached == null) {
+          final res = _calc.totalCompoundedProfitLoss(tx, txsMap: txsMap);
+          if (res != Decimal.zero) {
+            cached = _compoundCache[tx.tid] = res;
+          }
+        }
+        v = cached ?? Decimal.zero;
+      } else {
+        v = tx.balance;
+      }
+
+      if (v == Decimal.zero) {
+        continue;
+      }
+
+      amountUsed[tx.rrId] = Math.add(amountUsed[tx.rrId] ?? Decimal.zero, v);
     }
 
     final List<String> result = [];
@@ -187,10 +282,11 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
 
   String _calculateAmount(List<String> txsIds) {
     final ids = txsIds = txsIds.toSet().toList();
+    final txsMap = txController.getIndexedMap();
     final List<TransactionsModel> txs = [];
 
     for (final uuid in ids) {
-      final tx = txController.get(uuid);
+      final tx = txsMap[uuid] ?? txController.get(uuid);
       if (tx != null) {
         txs.add(tx);
       }
@@ -210,7 +306,25 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
       final rate = storedRate > Decimal.zero ? storedRate : _lastKnownRates[pair];
       if (rate == null) continue;
 
-      balance = Math.add(balance, Math.multiply(tx.balance, rate));
+      final Decimal v;
+      if (_displayMode == TransactionsWidgetsBalanceBarDisplayType.profit) {
+        var cached = _compoundCache[tx.tid];
+        if (cached == null) {
+          final res = _calc.totalCompoundedProfitLoss(tx, txsMap: txsMap);
+          if (res != Decimal.zero) {
+            cached = _compoundCache[tx.tid] = res;
+          }
+        }
+        v = cached ?? Decimal.zero;
+      } else {
+        v = tx.balance;
+      }
+
+      if (v == Decimal.zero) {
+        continue;
+      }
+
+      balance = Math.add(balance, Math.multiply(v, rate));
     }
 
     return (balance > Decimal.zero) ? Utils.formatSmartDecimal(balance) : "";

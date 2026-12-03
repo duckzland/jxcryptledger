@@ -218,8 +218,8 @@ class _TransactionsActiveViewState extends State<TransactionsActiveView>
         TransactionsWidgetsBalanceBar(
           key: const ValueKey("tx-active-balance-bar"),
           data: selectableGroup,
-          initialShowAmountUsed: states.get("tx-group-active-balancebar", defaultValue: true),
-          onToggle: (showAmountUsed) => states.set("tx-group-active-balancebar", showAmountUsed),
+          displayMode: states.get("tx-group-active-balancebar", defaultValue: TransactionsWidgetsBalanceBarDisplayType.balance),
+          onToggle: (displayMode) => states.set("tx-group-active-balancebar", displayMode),
         ),
       ],
     );

@@ -200,8 +200,8 @@ class _TransactionsFinalizedViewState extends State<TransactionsFinalizedView>
         TransactionsWidgetsBalanceBar(
           key: const ValueKey("tx-finalized-balance-bar"),
           data: selectableGroup,
-          initialShowAmountUsed: states.get("tx-group-finalized-balancebar", defaultValue: true),
-          onToggle: (showAmountUsed) => states.set("tx-group-finalized-balancebar", showAmountUsed),
+          displayMode: states.get("tx-group-finalized-balancebar", defaultValue: TransactionsWidgetsBalanceBarDisplayType.balance),
+          onToggle: (displayMode) => states.set("tx-group-active-balancebar", displayMode),
         ),
       ],
     );
