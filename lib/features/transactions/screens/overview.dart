@@ -212,8 +212,8 @@ class _TransactionsOverviewViewState extends State<TransactionsOverviewView>
         TransactionsWidgetsBalanceBar(
           key: const ValueKey("tx-overview-balance-bar"),
           data: selectableGroup,
-          displayMode: states.get("tx-group-overview-balancebar", defaultValue: TransactionsWidgetsBalanceBarDisplayType.balance),
-          onToggle: (displayMode) => states.set("tx-group-active-balancebar", displayMode),
+          displayMode: states.get("tx-group-overview-balancebar-mode", defaultValue: TransactionsWidgetsBalanceBarDisplayType.balance),
+          onToggle: (displayMode) => states.set("tx-group-active-balancebar-mode", displayMode),
         ),
       ],
     );
