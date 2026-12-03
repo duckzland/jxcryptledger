@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../app/constants.dart';
 import '../../app/theme.dart';
 import '../../core/locator.dart';
+import '../../widgets/backgrounds/gridorbs.dart';
+import '../../widgets/panel.dart';
 import 'controller.dart';
 
 class SystemErrorPage extends StatefulWidget {
@@ -25,17 +27,19 @@ class _SystemErrorPageState extends State<SystemErrorPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      body: Stack(
-        children: [
-          Center(child: SizedBox(width: 320, child: _buildErrorUI())),
-          Align(
-            alignment: Alignment.bottomRight,
-            child: Padding(
-              padding: EdgeInsets.all(8.0),
-              child: Text('v$appVersion', style: TextStyle(fontSize: 12, color: AppTheme.textInactive)),
+      body: WidgetsBackgroundsGridOrbs(
+        child: Stack(
+          children: [
+            Center(child: WidgetsPanel(child: SizedBox(width: 320, child: _buildErrorUI()))),
+            Align(
+              alignment: Alignment.bottomRight,
+              child: Padding(
+                padding: EdgeInsets.all(8.0),
+                child: Text('v$appVersion', style: TextStyle(fontSize: 12, color: AppTheme.textInactive)),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

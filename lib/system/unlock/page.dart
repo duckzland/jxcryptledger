@@ -9,9 +9,11 @@ import '../../core/locator.dart';
 import '../../ipc/client.dart';
 import '../../ipc/mixins/broadcaster.dart';
 import '../../ipc/server.dart';
+import '../../widgets/backgrounds/gridorbs.dart';
 import '../../widgets/buttons/action.dart';
 import '../../widgets/context_menu.dart';
 import '../../widgets/header.dart';
+import '../../widgets/panel.dart';
 import 'controller.dart';
 
 class SystemUnlockPage extends StatefulWidget {
@@ -74,17 +76,21 @@ class _SystemUnlockPageState extends State<SystemUnlockPage> with IpcMixinsBroad
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Stack(
-        children: [
-          Center(child: SizedBox(width: 300, child: isFirstRun ? _buildFirstRunUI() : _buildUnlockUI())),
-          Align(
-            alignment: Alignment.bottomRight,
-            child: Padding(
-              padding: EdgeInsets.all(8.0),
-              child: Text('v$appVersion', style: TextStyle(fontSize: 12, color: AppTheme.textInactive)),
+      body: WidgetsBackgroundsGridOrbs(
+        child: Stack(
+          children: [
+            Center(
+              child: WidgetsPanel(child: SizedBox(width: 300, child: isFirstRun ? _buildFirstRunUI() : _buildUnlockUI())),
             ),
-          ),
-        ],
+            Align(
+              alignment: Alignment.bottomRight,
+              child: Padding(
+                padding: EdgeInsets.all(8.0),
+                child: Text('v$appVersion', style: TextStyle(fontSize: 12, color: AppTheme.textInactive)),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
