@@ -45,8 +45,12 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
   @override
   void initState() {
     super.initState();
-    widget.data.addListener(_populateProfit);
+    widget.data.addListener(_onDataChange);
+    _onDataChange();
+  }
 
+  void _onDataChange() {
+    _compoundCache.clear();
     _populateProfit();
     if (_displayMode == TransactionsWidgetsBalanceBarDisplayType.profit && _compoundCache.isEmpty) {
       _displayMode = TransactionsWidgetsBalanceBarDisplayType.balance;
@@ -55,7 +59,7 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
 
   @override
   void dispose() {
-    widget.data.removeListener(_populateProfit);
+    widget.data.removeListener(_onDataChange);
     super.dispose();
   }
 
@@ -86,28 +90,6 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
           return const SizedBox.shrink();
         }
 
-        if (_displayMode == TransactionsWidgetsBalanceBarDisplayType.profit && _compoundCache.isEmpty) {
-          _displayMode = TransactionsWidgetsBalanceBarDisplayType.balance;
-        }
-
-        switch (_displayMode) {
-          case TransactionsWidgetsBalanceBarDisplayType.capital:
-            used = _populateCapital(txIds);
-            tooltipText = "Show capital used";
-            iconUsed = Icons.payments;
-            break;
-          case TransactionsWidgetsBalanceBarDisplayType.balance:
-            used = _populateAmount(txIds);
-            tooltipText = "Show balance used";
-            iconUsed = Icons.account_balance_wallet;
-            break;
-          case TransactionsWidgetsBalanceBarDisplayType.profit:
-            used = _populateAmount(txIds);
-            tooltipText = "Show profit used";
-            iconUsed = Icons.account_box;
-            break;
-        }
-
         return Positioned(
           left: 3,
           right: 3,
@@ -122,24 +104,54 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
                 spacing: 12,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  if (screenWidth > 800) Text("${txIds.length} transactions selected", style: textStyle),
-                  if (screenWidth > 800)
-                    IconButton(
-                      constraints: const BoxConstraints(),
-                      padding: EdgeInsets.zero,
-                      tooltip: tooltipText,
-                      icon: Icon(iconUsed, color: snackTheme.contentTextStyle?.color, size: AppTheme.notifyFontSize),
-                      onPressed: _toggleInfoDisplay,
+                  Expanded(
+                    child: ListenableBuilder(
+                      listenable: widget.data,
+                      builder: (context, _) {
+                        switch (_displayMode) {
+                          case TransactionsWidgetsBalanceBarDisplayType.capital:
+                            used = _populateCapital(txIds);
+                            tooltipText = "Show capital used";
+                            iconUsed = Icons.payments;
+                            break;
+                          case TransactionsWidgetsBalanceBarDisplayType.balance:
+                            used = _populateAmount(txIds);
+                            tooltipText = "Show balance used";
+                            iconUsed = Icons.account_balance_wallet;
+                            break;
+                          case TransactionsWidgetsBalanceBarDisplayType.profit:
+                            used = _populateAmount(txIds);
+                            tooltipText = "Show profit used";
+                            iconUsed = Icons.account_box;
+                            break;
+                        }
+
+                        return Row(
+                          spacing: 8,
+                          children: [
+                            if (screenWidth > 800) Text("${txIds.length} transactions selected", style: textStyle),
+                            if (screenWidth > 800)
+                              IconButton(
+                                constraints: const BoxConstraints(),
+                                padding: EdgeInsets.zero,
+                                tooltip: tooltipText,
+                                icon: Icon(iconUsed, color: snackTheme.contentTextStyle?.color, size: AppTheme.notifyFontSize),
+                                onPressed: _toggleInfoDisplay,
+                              ),
+                            if (screenWidth > 800)
+                              Expanded(
+                                child: (used.isNotEmpty)
+                                    ? SingleChildScrollView(
+                                        scrollDirection: Axis.horizontal,
+                                        child: WidgetsTextSelectable(used.join("   "), textAlign: TextAlign.center),
+                                      )
+                                    : const SizedBox.shrink(),
+                              ),
+                          ],
+                        );
+                      },
                     ),
-                  if (screenWidth > 800)
-                    Expanded(
-                      child: (used.isNotEmpty)
-                          ? SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: WidgetsTextSelectable(used.join("   "), textAlign: TextAlign.center),
-                            )
-                          : const SizedBox.shrink(),
-                    ),
+                  ),
                   ListenableBuilder(
                     listenable: rateController,
                     builder: (context, _) {
@@ -167,7 +179,6 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
   }
 
   void _toggleInfoDisplay() {
-    _populateProfit();
     setState(() {
       switch (_displayMode) {
         case TransactionsWidgetsBalanceBarDisplayType.capital:
@@ -188,12 +199,11 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
   }
 
   void _populateProfit() {
-    _compoundCache.clear();
     final txsMap = txController.getIndexedMap();
     for (final uuid in widget.data.value) {
       final tx = txsMap[uuid] ?? txController.get(uuid);
       if (tx != null) {
-        final comp = _calc.totalCompoundedProfitLoss(tx, txsMap: txsMap);
+        final comp = _getCompoundProfit(tx, txsMap);
         if (comp != Decimal.zero) {
           _compoundCache[uuid] = comp;
         }
@@ -250,20 +260,7 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
     }
 
     for (final tx in txs) {
-      final Decimal v;
-      if (_displayMode == TransactionsWidgetsBalanceBarDisplayType.profit) {
-        var cached = _compoundCache[tx.tid];
-        if (cached == null) {
-          final res = _calc.totalCompoundedProfitLoss(tx, txsMap: txsMap);
-          if (res != Decimal.zero) {
-            cached = _compoundCache[tx.tid] = res;
-          }
-        }
-        v = cached ?? Decimal.zero;
-      } else {
-        v = tx.balance;
-      }
-
+      final v = (_displayMode == TransactionsWidgetsBalanceBarDisplayType.profit) ? _getCompoundProfit(tx, txsMap) : tx.balance;
       if (v == Decimal.zero) {
         continue;
       }
@@ -306,20 +303,7 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
       final rate = storedRate > Decimal.zero ? storedRate : _lastKnownRates[pair];
       if (rate == null) continue;
 
-      final Decimal v;
-      if (_displayMode == TransactionsWidgetsBalanceBarDisplayType.profit) {
-        var cached = _compoundCache[tx.tid];
-        if (cached == null) {
-          final res = _calc.totalCompoundedProfitLoss(tx, txsMap: txsMap);
-          if (res != Decimal.zero) {
-            cached = _compoundCache[tx.tid] = res;
-          }
-        }
-        v = cached ?? Decimal.zero;
-      } else {
-        v = tx.balance;
-      }
-
+      final v = (_displayMode == TransactionsWidgetsBalanceBarDisplayType.profit) ? _getCompoundProfit(tx, txsMap) : tx.balance;
       if (v == Decimal.zero) {
         continue;
       }
@@ -328,5 +312,17 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
     }
 
     return (balance > Decimal.zero) ? Utils.formatSmartDecimal(balance) : "";
+  }
+
+  Decimal _getCompoundProfit(TransactionsModel tx, Map<String, TransactionsModel> txsMap) {
+    var cached = _compoundCache[tx.tid];
+    if (cached == null) {
+      final res = _calc.totalCompoundedProfitLoss(tx, txsMap: txsMap);
+      if (res != Decimal.zero) {
+        cached = _compoundCache[tx.tid] = res;
+      }
+    }
+
+    return cached ?? Decimal.zero;
   }
 }
