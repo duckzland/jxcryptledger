@@ -265,22 +265,24 @@ class _SystemUnlockPageState extends State<SystemUnlockPage> with IpcMixinsBroad
       error = null;
     });
 
-    final ok = await controller.unlock(_password.text);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final ok = await controller.unlock(_password.text);
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    if (ok) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        Router.neglect(context, () {
-          context.go("/transactions");
+      if (ok) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          Router.neglect(context, () {
+            context.go("/transactions");
+          });
         });
-      });
-    } else {
-      setState(() {
-        _isProcessing = false;
-        error = "Failed to create vault";
-      });
-    }
+      } else {
+        setState(() {
+          _isProcessing = false;
+          error = "Failed to create vault";
+        });
+      }
+    });
   }
 
   void _unlocking(dynamic s) async {
@@ -289,22 +291,24 @@ class _SystemUnlockPageState extends State<SystemUnlockPage> with IpcMixinsBroad
       error = null;
     });
 
-    final ok = await controller.unlock(_password.text);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final ok = await controller.unlock(_password.text);
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    if (ok) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        Router.neglect(context, () {
-          context.go("/transactions");
+      if (ok) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          Router.neglect(context, () {
+            context.go("/transactions");
+          });
         });
-      });
-    } else {
-      setState(() {
-        _isProcessing = false;
-        error = "Invalid password";
-      });
-    }
+      } else {
+        setState(() {
+          _isProcessing = false;
+          error = "Invalid password";
+        });
+      }
+    });
   }
 
   void _updateState() {
