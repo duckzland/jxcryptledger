@@ -49,14 +49,6 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
     _onDataChange();
   }
 
-  void _onDataChange() {
-    _compoundCache.clear();
-    _populateProfit();
-    if (_displayMode == TransactionsWidgetsBalanceBarDisplayType.profit && _compoundCache.isEmpty) {
-      _displayMode = TransactionsWidgetsBalanceBarDisplayType.balance;
-    }
-  }
-
   @override
   void dispose() {
     widget.data.removeListener(_onDataChange);
@@ -176,6 +168,14 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
         );
       },
     );
+  }
+
+  void _onDataChange() {
+    _compoundCache.clear();
+    _populateProfit();
+    if (_displayMode == TransactionsWidgetsBalanceBarDisplayType.profit && _compoundCache.isEmpty) {
+      _displayMode = TransactionsWidgetsBalanceBarDisplayType.balance;
+    }
   }
 
   void _toggleInfoDisplay() {
