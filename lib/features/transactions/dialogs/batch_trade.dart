@@ -885,7 +885,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
           ? TransactionsHelper.getCloseTargetParent(tx, txsMap: _txController.getIndexedRootMap()[tx.rid] ?? _txController.getIndexedMap())
           : tx;
 
-      if (parent == null && isTakeProfit && tx.profitAmount != Decimal.zero && tx.profitAmount >= sourceAmount) {
+      if (isTakeProfit && tx.profitAmount != Decimal.zero && tx.profitAmount >= sourceAmount) {
         cp = false;
         parent = tx;
       }

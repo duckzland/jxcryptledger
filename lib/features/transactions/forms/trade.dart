@@ -317,9 +317,17 @@ class _TransactionFormTradeState extends State<TransactionFormTrade> {
     if (!_formKey.currentState!.validate() || widget.initialData == null) return;
 
     final otx = widget.initialData!;
-    final parent = _isTakeProfit
+    final sa = _srAmount == null ? Decimal.zero : Utils.parseDecimal(_srAmount);
+
+    bool cp = _isTakeProfit;
+    TransactionsModel? parent = _isTakeProfit
         ? TransactionsHelper.getCloseTargetParent(otx, txsMap: _txController.getIndexedRootMap()[otx.rid] ?? _txController.getIndexedMap())
         : otx;
+
+    if (_isTakeProfit && otx.profitAmount != Decimal.zero && otx.profitAmount >= sa) {
+      cp = false;
+      parent = otx;
+    }
 
     if (parent == null) {
       return;
@@ -341,7 +349,7 @@ class _TransactionFormTradeState extends State<TransactionFormTrade> {
         meta: _saveMetaField(),
       );
 
-      if (_isTakeProfit) {
+      if (cp) {
         await _txController.close(otx);
       }
 
