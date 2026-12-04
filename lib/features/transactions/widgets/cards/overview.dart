@@ -95,14 +95,11 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
   late String _resultSymbol;
 
   Decimal _totalGain = Decimal.zero;
-  Decimal _totalCapital = Decimal.zero;
   Decimal _currentHolding = Decimal.zero;
   Decimal _currentUsd = Decimal.zero;
   Decimal _finalizedBalance = Decimal.zero;
-  Decimal _profitLoss = Decimal.zero;
-  Decimal _profitLossPercentage = Decimal.zero;
 
-  Map<int, Decimal> _capitalUsed = {};
+  // Map<int, Decimal> _capitalUsed = {};
 
   bool _isOpen = true;
 
@@ -470,22 +467,34 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
   }
 
   Widget _buildPanels() {
-    List<String> cptUsed = [];
+    List<TransactionsWidgetsPanelItem> panels = [];
 
-    if (_capitalUsed.isNotEmpty) {
-      for (final entry in _capitalUsed.entries) {
-        final symbol = _cryptosController.getSymbol(entry.key) ?? 'Unknown Coin';
-        cptUsed.add("${Utils.formatSmartDecimal(entry.value)} $symbol");
-      }
-    }
-
-    List<String> totalBalance = [];
     if (_currentHolding > Decimal.zero) {
-      totalBalance.add("${Utils.formatSmartDecimal(_currentHolding)} $_resultSymbol");
+      panels.add(
+        TransactionsWidgetsPanelItem(title: "Total Balance", subtitle: "${Utils.formatSmartDecimal(_currentHolding)} $_resultSymbol"),
+      );
     }
 
     if (_currentUsd > Decimal.zero && _resultSymbol != "USDT") {
-      totalBalance.add("${Utils.formatSmartDecimal(_currentUsd, limitDecimals: 2)} USDT");
+      panels.add(
+        TransactionsWidgetsPanelItem(title: "Current Value", subtitle: "${Utils.formatSmartDecimal(_currentUsd, limitDecimals: 2)} USDT"),
+      );
+    }
+
+    if (_finalizedBalance > Decimal.zero) {
+      panels.add(
+        TransactionsWidgetsPanelItem(title: "Total Finalized", subtitle: "${Utils.formatSmartDecimal(_finalizedBalance)} $_resultSymbol"),
+      );
+    }
+
+    if (_totalGain != Decimal.zero) {
+      panels.add(
+        TransactionsWidgetsPanelItem(
+          title: 'Total Gain',
+          subtitle: "${Utils.formatSmartDecimal(_totalGain)} $_resultSymbol",
+          value: _totalGain.toDouble(),
+        ),
+      );
     }
 
     return SizedBox(
@@ -495,35 +504,7 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
         slivers: [
           SliverFillRemaining(
             hasScrollBody: false,
-            child: Row(
-              key: Key("panels-${widget.id}"),
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              spacing: 16,
-              children: [
-                if (_totalCapital > Decimal.zero)
-                  TransactionsWidgetsPanelItem(title: "Capital", subtitle: "${Utils.formatSmartDecimal(_totalCapital)} $_resultSymbol"),
-                if (cptUsed.isNotEmpty) TransactionsWidgetsPanelItem(title: "Source", subtitle: cptUsed.join(" • ")),
-                if (totalBalance.isNotEmpty) TransactionsWidgetsPanelItem(title: "Balance", subtitle: totalBalance.join(" • ")),
-                if (_finalizedBalance > Decimal.zero)
-                  TransactionsWidgetsPanelItem(
-                    title: "Finalized",
-                    subtitle: "${Utils.formatSmartDecimal(_finalizedBalance)} $_resultSymbol",
-                  ),
-                if (_totalCapital > Decimal.zero && _profitLossPercentage != Decimal.zero)
-                  TransactionsWidgetsPanelItem(
-                    title: "Profit/Loss",
-                    subtitle:
-                        "${Utils.formatSmartDecimal(_profitLoss)} $_resultSymbol • ${Utils.formatSmartDecimal(_profitLossPercentage, maxDecimals: 2)}%",
-                    value: _profitLossPercentage.toDouble(),
-                  ),
-                if (_totalGain != Decimal.zero)
-                  TransactionsWidgetsPanelItem(
-                    title: 'Comp. Gain',
-                    subtitle: "${Utils.formatSmartDecimal(_totalGain)} $_resultSymbol",
-                    value: _totalGain.toDouble(),
-                  ),
-              ],
-            ),
+            child: Row(key: Key("panels-${widget.id}"), mainAxisAlignment: MainAxisAlignment.spaceEvenly, spacing: 16, children: panels),
           ),
         ],
       ),
@@ -542,52 +523,14 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
       stxs.retainWhere((tx) => selectedTxIds.contains(tx.uuid));
     }
 
-    // Extract all roots for the same srId as this group!
-    Decimal capital = Decimal.zero;
-    final roots = txController.collectAllRoots();
-    for (final rtx in roots) {
-      if (rtx.srId == widget.id) {
-        capital = Math.add(capital, rtx.srAmount);
-      }
-    }
+    _currentHolding = _calc.totalActiveBalance(stxs);
+    _finalizedBalance = _calc.totalFinalizedBalance(stxs);
+    _currentUsd = Math.multiply(_currentHolding, rateableValue ?? Decimal.zero);
+    _totalGain = Decimal.zero;
 
     final txsMap = txController.getIndexedMap();
-    final txsByParent = txController.getIndexedParentMap();
-    final finalizedBalance = _calc.totalFinalizedBalance(stxs);
-    final balance = _calc.totalActiveBalance(stxs);
-    final totalBalance = Math.add(balance, finalizedBalance);
-    final profitPercentage = (capital == Decimal.zero)
-        ? Decimal.zero
-        : (Math.divide(Math.subtract(totalBalance, capital), capital) * Decimal.fromInt(100));
-
-    _totalGain = Decimal.zero;
     for (final tx in stxs) {
       _totalGain = Math.add(_totalGain, _compoundCache[tx.tid] ??= _calc.totalCompoundedProfitLoss(tx, txsMap: txsMap));
-    }
-
-    _totalCapital = capital;
-    _currentHolding = balance;
-    _finalizedBalance = finalizedBalance;
-    _profitLoss = Math.subtract(totalBalance, capital);
-    _profitLossPercentage = profitPercentage;
-    _currentUsd = Decimal.zero;
-    _capitalUsed = {};
-
-    if (rateableValue != null) {
-      for (final tx in stxs) {
-        final txUsd = Math.multiply(tx.balance, rateableValue ?? Decimal.zero);
-        _currentUsd = Math.add(_currentUsd, txUsd);
-
-        final ctx = tx.isRoot ? tx : txsMap[tx.rid];
-        if (ctx != null) {
-          _capitalUsed[ctx.srId] = Math.add(
-            _capitalUsed[ctx.srId] ?? Decimal.zero,
-            tx.isRoot
-                ? (Math.multiply(tx.srAmount, (tx.balance >= tx.rrAmount) ? Decimal.one : Math.divide(tx.balance, tx.rrAmount)))
-                : _calc.totalCapitalUsed(tx, txsMap: txsMap, txsByParent: txsByParent),
-          );
-        }
-      }
     }
   }
 

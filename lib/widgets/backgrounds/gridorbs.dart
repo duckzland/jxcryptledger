@@ -7,6 +7,7 @@ class WidgetsBackgroundsGridOrbs extends StatelessWidget {
   final Color backgroundColor;
   final Color primaryGlowColor;
   final Color secondaryGlowColor;
+  final Color gridColor;
   final bool showGrid;
   final double gridSpacing;
 
@@ -16,6 +17,7 @@ class WidgetsBackgroundsGridOrbs extends StatelessWidget {
     this.backgroundColor = AppTheme.background,
     this.primaryGlowColor = AppTheme.primary,
     this.secondaryGlowColor = AppTheme.primary,
+    this.gridColor = AppTheme.separator,
     this.showGrid = true,
     this.gridSpacing = 36.0,
   });
@@ -34,7 +36,9 @@ class WidgetsBackgroundsGridOrbs extends StatelessWidget {
           if (showGrid)
             Positioned.fill(
               child: RepaintBoundary(
-                child: CustomPaint(painter: _SubtleGridPainter(spacing: gridSpacing)),
+                child: CustomPaint(
+                  painter: _SubtleGridPainter(spacing: gridSpacing, color: gridColor.withAlpha(65)),
+                ),
               ),
             ),
 
@@ -68,13 +72,14 @@ class _GlowOrb extends StatelessWidget {
 
 class _SubtleGridPainter extends CustomPainter {
   final double spacing;
+  final Color color;
 
-  const _SubtleGridPainter({required this.spacing});
+  const _SubtleGridPainter({required this.spacing, required this.color});
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.03)
+      ..color = color
       ..strokeWidth = 1;
 
     for (double x = 0; x < size.width; x += spacing) {

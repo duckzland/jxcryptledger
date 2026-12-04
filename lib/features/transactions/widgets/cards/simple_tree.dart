@@ -10,6 +10,7 @@ import '../../../../widgets/with_tooltip.dart';
 import '../../../cryptos/controller.dart';
 import '../../model.dart';
 import '../../controller.dart';
+import '../status_text.dart';
 
 class TransactionsWidgetsCardsSimpleTree extends StatefulWidget {
   final TransactionsModel tx;
@@ -105,8 +106,7 @@ class _TransactionsWidgetsCardsSimpleTreeState extends State<TransactionsWidgets
   }
 
   Widget _buildCard() {
-    bool showAvailable = _tx.balance > Decimal.zero;
-
+ 
     final srSymbol = _cryptosController.getSymbol(_tx.srId) ?? '';
     final rrSymbol = _cryptosController.getSymbol(_tx.rrId) ?? '';
 
@@ -114,13 +114,6 @@ class _TransactionsWidgetsCardsSimpleTreeState extends State<TransactionsWidgets
     double dragStartX = 0.0;
     double scrollStartX = 0.0;
 
-    final header = WidgetsHeader(
-      titleColor: _fgColor,
-      title: _tx.isCapital ? "${_tx.srAmountText} $srSymbol" : "${_tx.srAmountText} → ${_tx.rrAmountText}",
-      subtitle: _tx.isCapital ? "${_tx.timestampAsFormattedDate} | Capital" : "${_tx.timestampAsFormattedDate} | $srSymbol - $rrSymbol",
-      reversed: true,
-      selectable: true,
-    );
 
     return Listener(
       onPointerDown: (event) {
@@ -140,12 +133,24 @@ class _TransactionsWidgetsCardsSimpleTreeState extends State<TransactionsWidgets
           spacing: 20,
           mainAxisSize: MainAxisSize.max,
           children: [
-            WidgetsWithTooltip(header, _tx.noteText, _tx.meta['accent_color']),
+            WidgetsWithTooltip(TransactionsWidgetsStatusText(_tx.statusEnum, iconMode: true), _tx.noteText, _tx.meta['accent_color']),
 
-            WidgetsHeader(titleColor: _fgColor, title: _tx.statusText, subtitle: "Status", reversed: true),
+            WidgetsHeader(
+              titleColor: _fgColor,
+              title: _tx.isCapital ? "${_tx.srAmountText} $srSymbol" : "${_tx.srAmountText} $srSymbol → ${_tx.rrAmountText} $rrSymbol",
+              subtitle: _tx.isCapital ? "${_tx.timestampAsFormattedDate} | Capital" : _tx.timestampAsFormattedDate,
+              reversed: true,
+              selectable: true,
+            ),
 
-            if (showAvailable)
-              WidgetsHeader(titleColor: _fgColor, title: _tx.balanceText, subtitle: "Avail. $rrSymbol", reversed: true, selectable: true),
+            if (_tx.balance > Decimal.zero)
+              WidgetsHeader(
+                titleColor: _fgColor,
+                title: "${_tx.balanceText} $rrSymbol",
+                subtitle: _tx.isFinalized ? "Finalized" : "Balance",
+                reversed: true,
+                selectable: true,
+              ),
           ],
         ),
       ),
