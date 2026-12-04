@@ -815,7 +815,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     for (final tx in txs) {
       final profit = _calc.totalCompoundedProfitLoss(tx, txsMap: allTxsMap);
       if (profit > Decimal.zero) {
-        _compoundedProfits[tx.uuid] = profit;
+        _compoundedProfits[tx.uuid] = Utils.sanitizeFractalDecimal(profit);
       }
     }
   }
@@ -880,9 +880,15 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
       final amount = Utils.sanitizeFractalDecimal(allocations.to[tx.uuid] ?? Decimal.zero);
       if (sourceAmount <= Decimal.zero || amount <= Decimal.zero) continue;
 
-      final parent = isTakeProfit
+      bool cp = isTakeProfit;
+      TransactionsModel? parent = isTakeProfit
           ? TransactionsHelper.getCloseTargetParent(tx, txsMap: _txController.getIndexedRootMap()[tx.rid] ?? _txController.getIndexedMap())
           : tx;
+
+      if (parent == null && isTakeProfit && tx.profitAmount != Decimal.zero && tx.profitAmount >= sourceAmount) {
+        cp = false;
+        parent = tx;
+      }
 
       if (parent == null) {
         continue;
@@ -922,12 +928,10 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
         return;
       }
 
-      if (isTakeProfit) {
+      if (cp) {
         ops.close(tx, tag: tx);
-        ops.add(child, tag: tx);
-      } else {
-        ops.add(child, tag: tx);
       }
+      ops.add(child, tag: tx);
     }
 
     await _txController.batchOperation(ops);
@@ -937,7 +941,11 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     }
 
     if (ops.isAllSuccess) {
-      if (txs.isNotEmpty) widgetsNotifySuccess("Trade completed successfully.");
+      if (ops.isEmpty) {
+        widgetsNotifyError("Failed to process transactions.");
+      } else if (txs.isNotEmpty) {
+        widgetsNotifySuccess("Trade completed successfully.");
+      }
     } else {
       logln(ops.failedMessages.join('\n'));
       widget.onSave?.call(ops.toException(AppErrorCode.batchOpsFailed, "Failed to trade some of the transactions."));

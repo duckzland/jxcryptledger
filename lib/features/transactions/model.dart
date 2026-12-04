@@ -318,9 +318,15 @@ class TransactionsModel implements CoreModelWithId, CoreModelExportable, CoreMod
 
   late final String timestampAsFormattedDate = Utils.timestampToFormattedDate(timestamp);
 
-  late final Decimal rate = (srAmount <= Decimal.zero || rrAmount <= Decimal.zero) ? Decimal.zero : Math.divide(rrAmount, srAmount);
-  late final Decimal reverseRate = (srAmount <= Decimal.zero || rrAmount <= Decimal.zero) ? Decimal.zero : Math.divide(srAmount, rrAmount);
-  late final Decimal profitAmount = balance > rrAmount ? Math.subtract(balance, rrAmount) : Decimal.zero;
+  late final Decimal rate = (srAmount <= Decimal.zero || rrAmount <= Decimal.zero)
+      ? Decimal.zero
+      : Utils.sanitizeFractalDecimal(Math.divide(rrAmount, srAmount));
+
+  late final Decimal reverseRate = (srAmount <= Decimal.zero || rrAmount <= Decimal.zero)
+      ? Decimal.zero
+      : Utils.sanitizeFractalDecimal(Math.divide(srAmount, rrAmount));
+
+  late final Decimal profitAmount = balance > rrAmount ? Utils.sanitizeFractalDecimal(Math.subtract(balance, rrAmount)) : Decimal.zero;
 
   TransactionStatus get statusEnum {
     switch (status) {
