@@ -91,7 +91,7 @@ class _TransactionHistoryState extends State<TransactionHistory>
 
   @override
   double scrollToGroupGetGroupHeight(String id, List<TransactionsModel> atxs, double currentWidth) {
-    double baseHeight = 71.0;
+    double baseHeight = 59.0;
     final depth = _cacheDepth[id] ?? 0;
     final innerWidth = currentWidth - 20.0 - (depth * 24.0);
 
@@ -110,7 +110,7 @@ class _TransactionHistoryState extends State<TransactionHistory>
 
   @override
   double scrollToGroupGetSeparatorHeight() {
-    return 20;
+    return 16;
   }
 
   @override

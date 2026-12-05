@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme.dart';
 import '../../../../core/locator.dart';
+import '../../../../widgets/buttons/action.dart';
 import '../../../../widgets/header.dart';
 import '../../../../widgets/with_tooltip.dart';
 import '../../../cryptos/controller.dart';
@@ -131,7 +132,7 @@ class _TransactionsWidgetsCardsTreeState extends State<TransactionsWidgetsCardsT
     }
   }
 
-  void _handleToggleChevron() {
+  void _handleToggleChevron(WidgetsButtonsActionState s) {
     setState(() => _expanded = !_expanded);
     widget.onToggleExpand?.call();
   }
@@ -140,6 +141,9 @@ class _TransactionsWidgetsCardsTreeState extends State<TransactionsWidgetsCardsT
   Widget build(BuildContext context) {
     final srSymbol = _cryptosController.getSymbol(_tx.srId) ?? '';
     final rrSymbol = _cryptosController.getSymbol(_tx.rrId) ?? '';
+    final btnSize = const Size(34, 34);
+    final btnPadding = EdgeInsets.only(left: 4, right: 4, top: 4, bottom: 4);
+    final iconSize = 16.0;
 
     final statusWidget = WidgetsWithTooltip(
       TransactionsWidgetsStatusText(_tx.statusEnum, iconMode: true),
@@ -168,6 +172,7 @@ class _TransactionsWidgetsCardsTreeState extends State<TransactionsWidgetsCardsT
     final trailing = (!widget.simpleMode || widget.hasLeaf)
         ? Row(
             mainAxisSize: MainAxisSize.min,
+            spacing: 8,
             children: [
               if (!widget.simpleMode)
                 TransactionsWidgetsButtonsAction(
@@ -188,16 +193,14 @@ class _TransactionsWidgetsCardsTreeState extends State<TransactionsWidgetsCardsT
                   allowBalanceSnapshot: true,
                 ),
               if (widget.hasLeaf)
-                SizedBox(
-                  width: 30,
-                  height: 30,
-                  child: IconButton(
-                    padding: EdgeInsets.zero,
-                    iconSize: 20,
-                    color: _fgColor,
-                    onPressed: _handleToggleChevron,
-                    icon: Icon(_expanded ? Icons.expand_less : Icons.expand_more),
-                  ),
+                WidgetsButtonsAction(
+                  key: const Key("toggle-show-button"),
+                  icon: _expanded ? Icons.expand_less : Icons.expand_more,
+                  padding: btnPadding,
+                  iconSize: iconSize,
+                  minimumSize: btnSize,
+                  tooltip: _expanded ? "Hide table" : "Show table",
+                  onPressed: _handleToggleChevron,
                 ),
             ],
           )
@@ -208,7 +211,7 @@ class _TransactionsWidgetsCardsTreeState extends State<TransactionsWidgetsCardsT
       elevation: 0,
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.only(top: 12, bottom: 12, left: 12, right: 4),
+        padding: const EdgeInsets.only(top: 6, bottom: 6, left: 12, right: 12),
         child: LayoutBuilder(
           builder: (context, constraints) {
             final isNarrow = constraints.maxWidth < 260;

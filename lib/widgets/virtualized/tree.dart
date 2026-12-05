@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../app/theme.dart';
 import 'list.dart';
 
 class WidgetsVirtualizedTree extends WidgetsVirtualizedList {
@@ -90,7 +91,7 @@ class _WidgetsVirtualizedTreeState extends State<WidgetsVirtualizedList> {
 
   @override
   Widget build(BuildContext context) {
-    final color = widget.lineColor ?? Theme.of(context).dividerColor;
+    final color = widget.lineColor ?? AppTheme.treeConnector;
 
     return WidgetsVirtualizedList(
       controller: widget.controller,

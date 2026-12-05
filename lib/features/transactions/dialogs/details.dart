@@ -171,10 +171,21 @@ class TransactionsDialogsDetails extends StatelessWidget with MixinsState {
       parentIdBuilder: (idx) => txs[idx].isRoot ? null : txs[idx].pid,
       pager: txs.length > 30,
       itemHeightBuilder: (index, crossAxisExtent) {
-        const double baseHeight = 71.0;
-        final depth = depthMap[txs[index].tid] ?? 0;
+        final tx = txs[index];
+        double baseHeight = 59.0;
+        final depth = depthMap[tx.tid] ?? 0;
         final innerWidth = crossAxisExtent - 20.0 - (depth * 24.0);
-        return (innerWidth < 260) ? baseHeight + 94.0 : baseHeight;
+
+        if (innerWidth < 260) {
+          baseHeight += 32;
+
+          final hasBalance = tx.balance > Decimal.zero;
+          if (hasBalance) {
+            baseHeight += 46;
+          }
+        }
+
+        return baseHeight;
       },
       itemBuilder: (context, idx, cardTop, _) {
         final stx = txs[idx];
