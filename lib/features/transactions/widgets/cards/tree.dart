@@ -1,12 +1,9 @@
-import 'package:animated_tree_view/animated_tree_view.dart';
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 
 import '../../../../app/theme.dart';
 import '../../../../core/locator.dart';
 import '../../../../widgets/header.dart';
-import '../../../../widgets/layouts/wrapped_two_columns.dart';
 import '../../../../widgets/with_tooltip.dart';
 import '../../../cryptos/controller.dart';
 import '../../model.dart';
@@ -16,9 +13,11 @@ import '../status_text.dart';
 
 class TransactionsWidgetsCardsTree extends StatefulWidget {
   final TransactionsModel tx;
-  final IndexedTreeNode<TransactionsModel> node;
-  final VoidCallback onAction;
-  final VoidCallback? onExit;
+  final VoidCallback? onAction;
+  final VoidCallback? onToggleExpand;
+  final bool isExpanded;
+  final bool isActive;
+  final bool simpleMode;
 
   final bool isTradable;
   final bool isClosable;
@@ -33,17 +32,19 @@ class TransactionsWidgetsCardsTree extends StatefulWidget {
   const TransactionsWidgetsCardsTree({
     super.key,
     required this.tx,
-    required this.node,
-    required this.isTradable,
-    required this.isClosable,
-    required this.isDeletable,
-    required this.isUpdatable,
-    required this.isRefundable,
-    required this.isFinalizable,
-    required this.hasLeaf,
-    required this.hasTradeableLeaf,
-    required this.onAction,
-    this.onExit,
+    this.isTradable = false,
+    this.isClosable = false,
+    this.isDeletable = false,
+    this.isUpdatable = false,
+    this.isRefundable = false,
+    this.isFinalizable = false,
+    this.hasLeaf = false,
+    this.hasTradeableLeaf = false,
+    this.onAction,
+    this.onToggleExpand,
+    this.isExpanded = true,
+    this.isActive = false,
+    this.simpleMode = false,
   });
 
   @override
@@ -54,20 +55,20 @@ class _TransactionsWidgetsCardsTreeState extends State<TransactionsWidgetsCardsT
   CryptosController get _cryptosController => CoreLocator.getit<CryptosController>();
   TransactionsController get _txController => CoreLocator.getit<TransactionsController>();
 
+  final ScrollController _leftScrollController = ScrollController();
+
   late TransactionsModel _tx;
+  late bool _expanded;
 
   Color _bgColor = AppTheme.tableRowBg;
   Color _fgColor = AppTheme.text;
-
-  double _panelHeight = 37;
-
-  bool get isCapital => (widget.tx.isCapital);
 
   @override
   void initState() {
     super.initState();
 
     _tx = widget.tx;
+    _expanded = widget.isExpanded;
     _calculateColor();
   }
 
@@ -75,18 +76,31 @@ class _TransactionsWidgetsCardsTreeState extends State<TransactionsWidgetsCardsT
   void didUpdateWidget(covariant TransactionsWidgetsCardsTree oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    if (!mounted) {
-      return;
-    }
+    if (!mounted) return;
 
-    if (_txController.isBothEqual(oldWidget.tx, widget.tx)) {
-      return;
-    }
+    final txChanged = !_txController.isBothEqual(oldWidget.tx, widget.tx);
+    final expandChanged = oldWidget.isExpanded != widget.isExpanded;
+    final activeChanged = oldWidget.isActive != widget.isActive;
+
+    if (!txChanged && !expandChanged && !activeChanged) return;
 
     setState(() {
-      _tx = widget.tx;
-      _calculateColor();
+      if (txChanged) {
+        _tx = widget.tx;
+      }
+      if (txChanged || activeChanged) {
+        _calculateColor();
+      }
+      if (expandChanged) {
+        _expanded = widget.isExpanded;
+      }
     });
+  }
+
+  @override
+  void dispose() {
+    _leftScrollController.dispose();
+    super.dispose();
   }
 
   void _calculateColor() {
@@ -110,44 +124,53 @@ class _TransactionsWidgetsCardsTreeState extends State<TransactionsWidgetsCardsT
         _bgColor = AppTheme.treeBgNormal;
         _fgColor = AppTheme.treeFgNormal;
     }
+
+    if (widget.isActive) {
+      _bgColor = AppTheme.treeBgCurrent;
+      _fgColor = AppTheme.treeFgCurrent;
+    }
   }
 
-  void _onAction() {
-    widget.onAction();
-  }
-
-  void _onExit() async {
-    widget.onExit?.call();
+  void _handleToggleChevron() {
+    setState(() => _expanded = !_expanded);
+    widget.onToggleExpand?.call();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: EdgeInsets.only(top: _tx.isRoot ? 30 : 18, bottom: 2, left: 0, right: 0),
-      color: _bgColor,
-      child: Padding(
-        padding: EdgeInsets.only(top: 12, bottom: 12, left: 12, right: 4),
-        child: CustomMultiChildLayout(
-          key: ValueKey(_tx.statusEnum),
-          delegate: WidgetsLayoutsWrappedTwoColumns(
-            onWrapChanged: (int totalRows, double currentHeight) {
-              if (_panelHeight == currentHeight) return;
+    final srSymbol = _cryptosController.getSymbol(_tx.srId) ?? '';
+    final rrSymbol = _cryptosController.getSymbol(_tx.rrId) ?? '';
 
-              SchedulerBinding.instance.addPostFrameCallback((_) {
-                if (!mounted) return;
-                setState(() => _panelHeight = currentHeight);
-              });
-            },
+    final statusWidget = WidgetsWithTooltip(
+      TransactionsWidgetsStatusText(_tx.statusEnum, iconMode: true),
+      _tx.noteText,
+      _tx.meta['accent_color'],
+    );
 
-            currentHeight: _panelHeight,
-          ),
-          children: [
-            LayoutId(id: 'left', child: _buildLeftGroup()),
-            LayoutId(
-              id: 'trailing',
-              child: Padding(
-                padding: EdgeInsets.only(right: widget.hasLeaf ? 30 : 0, top: 6, left: 8),
-                child: TransactionsWidgetsButtonsAction(
+    final titleWidget = WidgetsHeader(
+      titleColor: _fgColor,
+      title: _tx.isCapital ? "${_tx.srAmountText} $srSymbol" : "${_tx.srAmountText} $srSymbol → ${_tx.rrAmountText} $rrSymbol",
+      subtitle: _tx.isCapital ? "${_tx.timestampAsFormattedDate} | Capital" : _tx.timestampAsFormattedDate,
+      reversed: true,
+      selectable: true,
+    );
+
+    final balanceWidget = (_tx.balance > Decimal.zero)
+        ? WidgetsHeader(
+            titleColor: _fgColor,
+            title: "${_tx.balanceText} $rrSymbol",
+            subtitle: _tx.isFinalized ? "Finalized" : "Balance",
+            reversed: true,
+            selectable: true,
+          )
+        : null;
+
+    final trailing = (!widget.simpleMode || widget.hasLeaf)
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!widget.simpleMode)
+                TransactionsWidgetsButtonsAction(
                   parentContext: context,
                   key: Key("action-${_tx.uuid}"),
                   tx: _tx,
@@ -161,64 +184,91 @@ class _TransactionsWidgetsCardsTreeState extends State<TransactionsWidgetsCardsT
                   isFinalizable: widget.isFinalizable,
                   hasLeaf: widget.hasLeaf,
                   hasTradeableLeaf: widget.hasTradeableLeaf,
-                  onAction: _onAction,
-                  onExit: _onExit,
+                  onAction: widget.onAction ?? () {},
                   allowBalanceSnapshot: true,
                 ),
-              ),
-            ),
-          ],
+              if (widget.hasLeaf)
+                SizedBox(
+                  width: 30,
+                  height: 30,
+                  child: IconButton(
+                    padding: EdgeInsets.zero,
+                    iconSize: 20,
+                    color: _fgColor,
+                    onPressed: _handleToggleChevron,
+                    icon: Icon(_expanded ? Icons.expand_less : Icons.expand_more),
+                  ),
+                ),
+            ],
+          )
+        : null;
+
+    return Card(
+      color: _bgColor,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 12, bottom: 12, left: 12, right: 4),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isNarrow = constraints.maxWidth < 260;
+
+            if (isNarrow) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 8,
+                children: [
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [statusWidget, ?trailing]),
+                  _wrapHorizScroll(
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 8,
+                      children: [titleWidget, ?balanceWidget],
+                    ),
+                  ),
+                ],
+              );
+            }
+
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: _wrapHorizScroll(
+                    Row(spacing: 20, mainAxisSize: MainAxisSize.min, children: [statusWidget, titleWidget, ?balanceWidget]),
+                  ),
+                ),
+                if (trailing != null) ...[const SizedBox(width: 8), trailing],
+              ],
+            );
+          },
         ),
       ),
     );
   }
 
-  Widget _buildLeftGroup() {
-    final srSymbol = _cryptosController.getSymbol(_tx.srId) ?? '';
-    final rrSymbol = _cryptosController.getSymbol(_tx.rrId) ?? '';
-
-    final controller = ScrollController();
+  Widget _wrapHorizScroll(Widget child) {
     double dragStartX = 0.0;
     double scrollStartX = 0.0;
 
     return Listener(
       onPointerDown: (event) {
         dragStartX = event.position.dx;
-        scrollStartX = controller.offset;
+        scrollStartX = _leftScrollController.offset;
       },
       onPointerMove: (event) {
+        if (!_leftScrollController.hasClients) return;
         final delta = dragStartX - event.position.dx;
-        final newOffset = (scrollStartX + delta).clamp(0.0, controller.position.maxScrollExtent);
-        controller.jumpTo(newOffset);
+        final newOffset = (scrollStartX + delta).clamp(0.0, _leftScrollController.position.maxScrollExtent);
+        _leftScrollController.jumpTo(newOffset);
       },
       child: SingleChildScrollView(
-        controller: controller,
+        controller: _leftScrollController,
         scrollDirection: Axis.horizontal,
-        physics: NeverScrollableScrollPhysics(),
-        child: Row(
-          spacing: 20,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            WidgetsWithTooltip(TransactionsWidgetsStatusText(_tx.statusEnum, iconMode: true), _tx.noteText, _tx.meta['accent_color']),
-
-            WidgetsHeader(
-              titleColor: _fgColor,
-              title: _tx.isCapital ? "${_tx.srAmountText} $srSymbol" : "${_tx.srAmountText} $srSymbol → ${_tx.rrAmountText} $rrSymbol",
-              subtitle: _tx.isCapital ? "${_tx.timestampAsFormattedDate} | Capital" : _tx.timestampAsFormattedDate,
-              reversed: true,
-              selectable: true,
-            ),
-
-            if (_tx.balance > Decimal.zero)
-              WidgetsHeader(
-                titleColor: _fgColor,
-                title: "${_tx.balanceText} $rrSymbol",
-                subtitle: _tx.isFinalized ? "Finalized" : "Balance",
-                reversed: true,
-                selectable: true,
-              ),
-          ],
-        ),
+        physics: const NeverScrollableScrollPhysics(),
+        child: child,
       ),
     );
   }

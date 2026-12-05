@@ -7,6 +7,7 @@ class WidgetsVirtualizedList extends StatefulWidget {
   final double separatorHeight;
   final double Function(int index, double crossAxisExtent) itemHeightBuilder;
   final Widget Function(BuildContext context, int index, double itemTop, double itemHeight) itemBuilder;
+  final bool pager;
 
   const WidgetsVirtualizedList({
     super.key,
@@ -15,6 +16,7 @@ class WidgetsVirtualizedList extends StatefulWidget {
     required this.itemHeightBuilder,
     required this.itemBuilder,
     this.separatorHeight = 0.0,
+    this.pager = true,
   });
 
   @override
@@ -149,7 +151,7 @@ class _WidgetsVirtualizedListState extends State<WidgetsVirtualizedList> {
                     child: Stack(children: children),
                   ),
                 ),
-                if (_width > 1000)
+                if (_width > 1000 && widget.pager)
                   Positioned(
                     left: -10,
                     bottom: 60,

@@ -1,11 +1,15 @@
-import 'package:animated_tree_view/animated_tree_view.dart';
+import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/locator.dart';
+import '../../../core/scrollto.dart';
+import '../../../mixins/scrollto_group.dart';
 import '../../../mixins/state.dart';
 import '../../../widgets/panel.dart';
+import '../../../widgets/virtualized/tree.dart';
 import '../../cryptos/controller.dart';
+import '../helper.dart';
 import '../mixins/flags.dart';
 import '../widgets/cards/tree.dart';
 import '../controller.dart';
@@ -31,14 +35,17 @@ class TransactionHistory extends StatefulWidget {
   State<TransactionHistory> createState() => _TransactionHistoryState();
 }
 
-class _TransactionHistoryState extends State<TransactionHistory> with MixinsState, TransactionsMixinsFlags {
+class _TransactionHistoryState extends State<TransactionHistory>
+    with MixinsState, MixinsScrollToGroup<TransactionHistory, TransactionsModel>, TransactionsMixinsFlags {
   CryptosController get _cryptosController => CoreLocator.getit<CryptosController>();
 
-  late IndexedTreeNode<TransactionsModel> _root;
-  late Map<String, IndexedTreeNode<TransactionsModel>> _nodes;
+  Map<String, int> _cacheDepth = const {};
+  final Set<String> _collapsedIds = <String>{};
+
   late int _sortMode;
-  TreeViewController<TransactionsModel, IndexedTreeNode<TransactionsModel>>? scrollController;
-  late AutoScrollController _autoScrollController;
+
+  @override
+  final scrollToUtil = ScrollTo('tx-group-offset-history');
 
   @override
   void initState() {
@@ -50,15 +57,10 @@ class _TransactionHistoryState extends State<TransactionHistory> with MixinsStat
     txs = widget.transactions;
     fxs = widget.txsFlags;
     txs = _processTx();
-
-    _root = _treeBuildNodes(txs);
-    _autoScrollController = AutoScrollController(axis: Axis.vertical);
   }
 
   @override
   void dispose() {
-    _autoScrollController.removeListener(_saveOffset);
-    _autoScrollController.dispose();
     super.dispose();
   }
 
@@ -72,99 +74,76 @@ class _TransactionHistoryState extends State<TransactionHistory> with MixinsStat
 
     if (widget.panelsAction.isNotEmpty && oldWidget.panelsAction != widget.panelsAction) {
       if (widget.panelsAction == "show") {
-        for (final child in _root.childrenAsList) {
-          scrollController?.expandAllChildren(child as IndexedTreeNode<TransactionsModel>, recursive: true);
-        }
+        _collapsedIds.clear();
+      } else if (widget.panelsAction == "close") {
+        _collapsedIds
+          ..clear()
+          ..addAll(widget.transactions.where((tx) => fxsHasLeaf(tx)).map((tx) => tx.tid));
       }
-      if (widget.panelsAction == "close") {
-        for (final child in _root.childrenAsList) {
-          scrollController?.collapseNode(child as IndexedTreeNode<TransactionsModel>);
-        }
-      }
-      return;
     }
 
     _sortMode = widget.sortMode;
 
     txs = widget.transactions;
-    fxs = widget.txsFlags;
     txs = _processTx();
+    fxs = widget.txsFlags;
+  }
 
-    if (oldWidget.sortMode != widget.sortMode) {
-      _root = _treeBuildNodes(txs);
-      setState(() {});
-      return;
+  @override
+  double scrollToGroupGetGroupHeight(String id, List<TransactionsModel> atxs, double currentWidth) {
+    double baseHeight = 71.0;
+    final depth = _cacheDepth[id] ?? 0;
+    final innerWidth = currentWidth - 20.0 - (depth * 24.0);
+
+    if (innerWidth < 260) {
+      baseHeight += 32;
+
+      final tx = txController.getIndexedMap()[id];
+      final hasBalance = tx != null && tx.balance > Decimal.zero;
+      if (hasBalance) {
+        baseHeight += 46;
+      }
     }
 
-    if (txController.isBothEqualGroup(oldWidget.transactions, widget.transactions)) {
-      return;
-    }
+    return baseHeight;
+  }
 
-    if (oldWidget.transactions.isEmpty && widget.transactions.isNotEmpty) {
-      _root = _treeBuildNodes(txs);
-      setState(() {});
-      return;
-    }
-
-    if (oldWidget.transactions.isNotEmpty && widget.transactions.isEmpty) {
-      _root.clear();
-      _nodes = {};
-      setState(() {});
-      return;
-    }
-
-    setState(() {});
-
-    _treeRemoveTxs(oldWidget.transactions, widget.transactions);
-    _treeAddTxs(oldWidget.transactions, widget.transactions);
-    _treeUpdateTxs(oldWidget.transactions, widget.transactions);
+  @override
+  double scrollToGroupGetSeparatorHeight() {
+    return 20;
   }
 
   @override
   Widget build(BuildContext context) {
+    if (txs.isEmpty) {
+      return const Center(
+        child: Text("No transactions available", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+      );
+    }
+
+    final separatorHeight = scrollToGroupGetSeparatorHeight();
+
     return WidgetsPanel(
-      child: TreeView.indexed(
-        key: PageStorageKey('tree-history-$_sortMode'),
-        tree: _root,
-        showRootNode: false,
-        indentation: Indentation(style: IndentStyle.roundJoint, color: AppTheme.treeConnector),
-        expansionBehavior: ExpansionBehavior.scrollToLastChild,
-        animation: kAlwaysCompleteAnimation,
-        scrollController: _autoScrollController,
-        expansionIndicatorBuilder: (context, node) => ChevronIndicator.upDown(
-          tree: node,
-          color: AppTheme.text,
-          padding: EdgeInsets.symmetric(horizontal: 6, vertical: node.data.isRoot ? 50 : 38),
-          alignment: Alignment.topRight,
-        ),
-        onTreeReady: (controller) {
-          scrollController = controller;
-          Future.delayed(Duration(milliseconds: 100), () {
-            if (!mounted) return;
-
-            for (final child in _root.childrenAsList) {
-              controller.expandAllChildren(child as IndexedTreeNode<TransactionsModel>, recursive: true);
-            }
-
-            // Must be done this way, impossible to use initialOffset.
-            final initalOffset = states.get('tx-group-offset-history', defaultValue: 0.0);
-            if (initalOffset != 0.0) {
-              _autoScrollController.jumpTo(initalOffset);
-            }
-
-            // AddListener late to prevent corrupting stored data.
-            _autoScrollController.addListener(_saveOffset);
-          });
+      child: WidgetsVirtualizedTree(
+        controller: scrollToUtil.controller,
+        itemCount: txs.length,
+        separatorHeight: separatorHeight,
+        lineColor: AppTheme.treeConnector,
+        depthBuilder: (idx) => _cacheDepth[txs[idx].tid] ?? 0,
+        idBuilder: (idx) => txs[idx].tid,
+        parentIdBuilder: (idx) => txs[idx].isRoot ? null : txs[idx].pid,
+        itemHeightBuilder: (index, crossAxisExtent) {
+          return scrollToGroupGetGroupHeight(txs[index].tid, [], crossAxisExtent);
         },
-        builder: (context, node) {
-          final tx = node.data;
-          if (tx == null) return const SizedBox.shrink();
-          return MouseRegion(
-            cursor: node.childrenAsList.isNotEmpty ? SystemMouseCursors.click : SystemMouseCursors.basic,
+        itemBuilder: (context, idx, cardTop, _) {
+          final tx = txs[idx];
+
+          return Padding(
+            key: ValueKey(tx.uuid),
+            padding: EdgeInsets.only(bottom: separatorHeight),
             child: TransactionsWidgetsCardsTree(
               key: ValueKey(tx.tid),
               tx: tx,
-              node: node,
               isTradable: fxsIsTradable(tx),
               isClosable: fxsIsClosable(tx),
               isDeletable: fxsIsDeletable(tx),
@@ -174,6 +153,7 @@ class _TransactionHistoryState extends State<TransactionHistory> with MixinsStat
               hasLeaf: fxsHasLeaf(tx),
               hasTradeableLeaf: fxsHasTradeableLeaf(tx),
               onAction: widget.onStatusChanged,
+              onToggleExpand: fxsHasLeaf(tx) ? () => _toggleNode(tx.tid) : null,
             ),
           );
         },
@@ -181,195 +161,51 @@ class _TransactionHistoryState extends State<TransactionHistory> with MixinsStat
     );
   }
 
-  void _saveOffset() {
-    states.set('tx-group-offset-history', _autoScrollController.offset);
-  }
-
-  void _treeRemoveTxs(List<TransactionsModel> oldTxs, List<TransactionsModel> newTxs) {
-    final oldIds = oldTxs.map((t) => t.tid).toSet();
-    final newIds = newTxs.map((t) => t.tid).toSet();
-    final removed = oldIds.difference(newIds);
-
-    for (final tid in removed) {
-      final node = _nodes[tid];
-      final tx = node?.data;
-      if (tx != null) {
-        if (tx.isRoot) {
-          _root.remove(node!);
-        } else {
-          final px = _nodes[tx.pid];
-          if (px != null) {
-            px.remove(node!);
-          }
-        }
-
-        _nodes.remove(tid);
+  void _toggleNode(String tid) {
+    setState(() {
+      if (!_collapsedIds.remove(tid)) {
+        _collapsedIds.add(tid);
       }
-    }
-  }
-
-  void _treeAddTxs(List<TransactionsModel> oldTxs, List<TransactionsModel> newTxs) {
-    final oldIds = oldTxs.map((t) => t.tid).toSet();
-    final newIds = newTxs.map((t) => t.tid).toSet();
-    final added = newIds.difference(oldIds);
-
-    for (final tid in added) {
-      final tx = newTxs.firstWhere((t) => t.tid == tid);
-      final node = IndexedTreeNode<TransactionsModel>(key: tx.tid, data: tx);
-      final parent = tx.isRoot ? _root : _nodes[tx.pid];
-
-      if (parent == null) {
-        continue;
-      }
-
-      _nodes[tx.tid] = node;
-
-      final children = parent.childrenAsList.cast<IndexedTreeNode<TransactionsModel>>();
-      if (children.isEmpty) {
-        parent.add(node);
-        continue;
-      }
-
-      switch (_sortMode) {
-        case 0:
-          final siblings = newTxs.where((c) => c.pid == tx.pid).toList();
-          siblings.sort((a, b) {
-            final aF = (_cryptosController.getSymbol(a.srId) ?? a.srId.toString()).trim().toLowerCase().characters.first;
-            final bF = (_cryptosController.getSymbol(b.srId) ?? b.srId.toString()).trim().toLowerCase().characters.first;
-
-            return aF.compareTo(bF);
-          });
-
-          final index = siblings.indexWhere((c) => c.tid == tx.tid);
-
-          if (index == 0 || index == children.length) {
-            parent.insert(index, node);
-          } else {
-            final tindex = index - 1;
-            if (children.length > tindex) {
-              final tdx = children[tindex];
-              // Insert before is actually insert at and move the tdx down!
-              parent.insertBefore(tdx, node);
-            }
-          }
-          break;
-
-        case 1:
-          parent.add(node);
-          break;
-
-        case 2:
-          parent.insert(0, node);
-          break;
-      }
-
-      // This tree package is buggy, "Root" wont got scrolled when added while "leaves" does.
-      if (tx.isRoot) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          scrollController?.scrollToItem(node);
-        });
-      }
-    }
-  }
-
-  void _treeUpdateTxs(List<TransactionsModel> oldTxs, List<TransactionsModel> newTxs) {
-    final oldIds = oldTxs.map((t) => t.tid).toSet();
-    final newIds = newTxs.map((t) => t.tid).toSet();
-    final updated = newIds.intersection(oldIds);
-
-    for (final tid in updated) {
-      final tx = newTxs.firstWhere((t) => t.tid == tid);
-      final node = _nodes[tid];
-      final parent = tx.isRoot ? _root : _nodes[tx.pid];
-
-      if (node == null || parent == null || txController.isBothEqual(tx, node.data!)) {
-        continue;
-      }
-
-      final oldTx = node.data!;
-
-      // Refreshing data
-      node.data = tx;
-      _nodes[tid] = node;
-
-      // Attempting to reorder if possible
-      final siblings = parent.childrenAsList.cast<IndexedTreeNode<TransactionsModel>>();
-      final oldIndex = siblings.indexWhere((node) => node.data!.tid == tx.tid);
-
-      if ((siblings.length == 1 && parent.indexWhere((c) => c == node) == 0) ||
-          (oldTx.srId == tx.srId && _sortMode == 0) ||
-          (oldTx.timestamp == tx.timestamp && (_sortMode == 1 || _sortMode == 2))) {
-        continue;
-      }
-
-      switch (_sortMode) {
-        case 0:
-          siblings.sort((a, b) {
-            final aF = (_cryptosController.getSymbol(a.data!.srId) ?? a.data!.srId.toString()).trim().toLowerCase().characters.first;
-            final bF = (_cryptosController.getSymbol(b.data!.srId) ?? b.data!.srId.toString()).trim().toLowerCase().characters.first;
-
-            return aF.compareTo(bF);
-          });
-          break;
-
-        case 1:
-          siblings.sort((a, b) => a.data!.sanitizedTimestamp.compareTo(b.data!.sanitizedTimestamp));
-          break;
-        case 2:
-          siblings.sort((a, b) => b.data!.sanitizedTimestamp.compareTo(a.data!.sanitizedTimestamp));
-          break;
-      }
-
-      final newIndex = siblings.indexWhere((node) => node.data!.tid == tx.tid);
-
-      if (oldIndex != newIndex) {
-        parent.remove(node);
-        parent.insert(newIndex, node);
-
-        if (oldTx.isRoot) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            scrollController?.scrollToItem(node);
-          });
-        }
-      }
-    }
-  }
-
-  IndexedTreeNode<TransactionsModel> _treeBuildNodes(List<TransactionsModel> txs) {
-    final root = IndexedTreeNode<TransactionsModel>.root();
-    _nodes = <String, IndexedTreeNode<TransactionsModel>>{};
-
-    for (final tx in txs) {
-      _nodes[tx.tid] = IndexedTreeNode<TransactionsModel>(key: tx.tid, data: tx);
-    }
-
-    for (final tx in txs) {
-      final currentNode = _nodes[tx.tid.toString()]!;
-      if (tx.isRoot) {
-        root.add(currentNode);
-      } else {
-        final parentNode = _nodes[tx.pid];
-        parentNode?.add(currentNode);
-      }
-    }
-
-    return root;
+      txs = widget.transactions;
+      txs = _processTx();
+    });
   }
 
   List<TransactionsModel> _processTx() {
-    switch (_sortMode) {
-      case 0:
-        return List<TransactionsModel>.from(txs)..sort((a, b) {
+    int compareTx(TransactionsModel a, TransactionsModel b) {
+      switch (_sortMode) {
+        case 0:
           final aSr = _cryptosController.getSymbol(a.srId) ?? a.srId.toString();
           final bSr = _cryptosController.getSymbol(b.srId) ?? b.srId.toString();
           return aSr.compareTo(bSr);
-        });
-
-      case 1:
-        return List<TransactionsModel>.from(txs)..sort((a, b) => a.sanitizedTimestamp.compareTo(b.sanitizedTimestamp));
-
-      default:
-        return List<TransactionsModel>.from(txs)..sort((a, b) => b.sanitizedTimestamp.compareTo(a.sanitizedTimestamp));
+        case 1:
+          return a.sanitizedTimestamp.compareTo(b.sanitizedTimestamp);
+        default:
+          return b.sanitizedTimestamp.compareTo(a.sanitizedTimestamp);
+      }
     }
+
+    final txsMap = txController.getIndexedMap();
+    final txsByParent = txController.getIndexedParentMap();
+
+    final roots = TransactionsHelper.collectAllRoots(txs: widget.transactions)..sort(compareTx);
+
+    final ordered = <TransactionsModel>[
+      for (final root in roots) ...[
+        root,
+        if (!_collapsedIds.contains(root.tid))
+          ...TransactionsHelper.collectAllLeaves(root, childrenMap: txsByParent).where((leaf) {
+            final ancestors = TransactionsHelper.collectInBetweenLeaves(leaf, root, txsMap: txsMap);
+            return !ancestors.any((a) => _collapsedIds.contains(a.tid));
+          }),
+      ],
+    ];
+
+    _cacheDepth = {
+      for (final tx in ordered)
+        tx.tid: tx.isRoot ? 0 : TransactionsHelper.collectInBetweenLeaves(tx, txsMap[tx.rid] ?? tx, txsMap: txsMap).length,
+    };
+
+    return ordered;
   }
 }
