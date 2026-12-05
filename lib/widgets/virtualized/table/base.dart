@@ -32,7 +32,7 @@ abstract class WidgetsVirtualizedTableBase<T> extends StatefulWidget {
     this.minHeight = 126.0,
     this.background = AppTheme.panelBg,
     this.loaderBuilder,
-    this.viewportMultiplier = 2.5,
+    this.viewportMultiplier = 1.4,
   });
 }
 
