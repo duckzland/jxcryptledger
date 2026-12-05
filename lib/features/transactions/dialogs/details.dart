@@ -6,6 +6,7 @@ import '../../../core/utils.dart';
 import '../../../mixins/state.dart';
 import '../../../widgets/buttons/action.dart';
 import '../../../widgets/header.dart';
+import '../../../widgets/scrollable.dart';
 import '../../../widgets/virtualized/tree.dart';
 import '../../cryptos/controller.dart';
 import '../widgets/cards/tree.dart';
@@ -161,39 +162,43 @@ class TransactionsDialogsDetails extends StatelessWidget with MixinsState {
 
     const double separatorHeight = 16.0;
 
-    return WidgetsVirtualizedTree(
-      key: PageStorageKey('detail-tree-history-${tx.uuid}'),
-      controller: PrimaryScrollController.of(context),
-      itemCount: txs.length,
-      separatorHeight: separatorHeight,
-      depthBuilder: (idx) => depthMap[txs[idx].tid] ?? 0,
-      idBuilder: (idx) => txs[idx].tid,
-      parentIdBuilder: (idx) => txs[idx].isRoot ? null : txs[idx].pid,
-      pager: txs.length > 30,
-      itemHeightBuilder: (index, crossAxisExtent) {
-        final tx = txs[index];
-        double baseHeight = 59.0;
-        final depth = depthMap[tx.tid] ?? 0;
-        final innerWidth = crossAxisExtent - 20.0 - (depth * 24.0);
+    return WidgetsScrollable(
+      builder: (context, controller) {
+        return WidgetsVirtualizedTree(
+          key: PageStorageKey('detail-tree-history-${tx.uuid}'),
+          controller: controller,
+          itemCount: txs.length,
+          separatorHeight: separatorHeight,
+          depthBuilder: (idx) => depthMap[txs[idx].tid] ?? 0,
+          idBuilder: (idx) => txs[idx].tid,
+          parentIdBuilder: (idx) => txs[idx].isRoot ? null : txs[idx].pid,
+          pager: txs.length > 30,
+          itemHeightBuilder: (index, crossAxisExtent) {
+            final tx = txs[index];
+            double baseHeight = 59.0;
+            final depth = depthMap[tx.tid] ?? 0;
+            final innerWidth = crossAxisExtent - 20.0 - (depth * 24.0);
 
-        if (innerWidth < 260) {
-          baseHeight += 32;
+            if (innerWidth < 260) {
+              baseHeight += 32;
 
-          final hasBalance = tx.balance > Decimal.zero;
-          if (hasBalance) {
-            baseHeight += 46;
-          }
-        }
+              final hasBalance = tx.balance > Decimal.zero;
+              if (hasBalance) {
+                baseHeight += 46;
+              }
+            }
 
-        return baseHeight;
-      },
-      itemBuilder: (context, idx, cardTop, _) {
-        final stx = txs[idx];
+            return baseHeight;
+          },
+          itemBuilder: (context, idx, cardTop, _) {
+            final stx = txs[idx];
 
-        return Padding(
-          key: ValueKey(stx.uuid),
-          padding: const EdgeInsets.only(bottom: separatorHeight),
-          child: TransactionsWidgetsCardsTree(key: ValueKey(stx.tid), tx: stx, simpleMode: true, isActive: stx.uuid == tx.uuid),
+            return Padding(
+              key: ValueKey(stx.uuid),
+              padding: const EdgeInsets.only(bottom: separatorHeight),
+              child: TransactionsWidgetsCardsTree(key: ValueKey(stx.tid), tx: stx, simpleMode: true, isActive: stx.uuid == tx.uuid),
+            );
+          },
         );
       },
     );
