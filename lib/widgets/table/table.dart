@@ -21,13 +21,10 @@ class WidgetsTable extends StatelessWidget {
     this.showFooter = true,
     this.headingRowHeight = AppTheme.tableHeadingRowHeight,
     this.rowHeight = AppTheme.tableDataRowMinHeight,
-    this.minWidth,
-    this.scrollController,
-    this.horizontalScrollController,
-    this.isVerticalScrollBarVisible,
-    this.isHorizontalScrollBarVisible,
+    this.minWidth = 1200,
+    this.vController,
+    this.hController,
     this.empty,
-    this.border,
   });
 
   final List<DataColumn> columns;
@@ -43,16 +40,20 @@ class WidgetsTable extends StatelessWidget {
   final double headingRowHeight;
   final double rowHeight;
   final double? minWidth;
-  final ScrollController? scrollController;
-  final ScrollController? horizontalScrollController;
-  final bool? isVerticalScrollBarVisible;
-  final bool? isHorizontalScrollBarVisible;
+  final ScrollController? vController;
+  final ScrollController? hController;
   final Widget? empty;
-  final TableBorder? border;
 
   static const _headingRowKey = ValueKey('heading_row');
+  static const _footerRowKey = ValueKey('footer_row');
   static const _rowBorder = Border(
-    top: BorderSide(color: AppTheme.divider, width: AppTheme.tableDividerThickness),
+    bottom: BorderSide(color: AppTheme.divider, width: AppTheme.tableDividerThickness),
+  );
+  static const _cellPadding = EdgeInsetsDirectional.only(
+    start: AppTheme.tableHorizontalMargin / 2.0,
+    end: AppTheme.tableHorizontalMargin / 2.0,
+    top: AppTheme.tableColumnSpacing / 2.0,
+    bottom: AppTheme.tableColumnSpacing / 2.0,
   );
 
   bool? get _headingChecked {
@@ -70,81 +71,74 @@ class WidgetsTable extends StatelessWidget {
     return Container(
       alignment: Alignment.center,
       constraints: BoxConstraints(minHeight: height, maxHeight: height),
-      padding: EdgeInsetsDirectional.only(start: AppTheme.tableHorizontalMargin, end: AppTheme.tableHorizontalMargin / 2.0),
+      padding: const EdgeInsetsDirectional.only(start: AppTheme.tableHorizontalMargin, end: AppTheme.tableHorizontalMargin / 2.0),
       child: Checkbox(value: checked, onChanged: onTap, tristate: tristate),
     );
   }
 
-  Widget _buildHeadingCell({
-    required EdgeInsetsGeometry padding,
-    required Widget label,
-    required VoidCallback? onSort,
-    required bool sorted,
-    required bool ascending,
-  }) {
-    return InkWell(
-      onTap: onSort,
-      child: Container(
-        padding: padding,
-        height: headingRowHeight,
-        alignment: AlignmentDirectional.centerStart,
-        child: DefaultTextStyle(
-          style: AppTheme.tableHeadingTextStyle,
-          softWrap: false,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.start,
-            spacing: 2,
-            children: [
-              Flexible(child: label),
-              if (onSort != null && sorted) ...[Icon(ascending ? Icons.arrow_upward : Icons.arrow_downward, size: 16.0)],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFooterCell({required EdgeInsetsGeometry padding, required Widget label}) {
-    return Container(
-      padding: padding,
+  Widget _buildHeadingCell({required Widget label, required VoidCallback? onSort, required bool sorted, required bool ascending}) {
+    Widget cell = Container(
+      padding: _cellPadding,
       height: headingRowHeight,
       alignment: AlignmentDirectional.centerStart,
-      child: DefaultTextStyle(style: AppTheme.tableHeadingTextStyle, softWrap: false, child: label),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        mainAxisAlignment: MainAxisAlignment.start,
+        spacing: 2,
+        children: [
+          DefaultTextStyle(style: AppTheme.tableHeadingTextStyle, child: label),
+          if (onSort != null && sorted) Icon(ascending ? Icons.arrow_upward : Icons.arrow_downward, size: 16.0),
+        ],
+      ),
+    );
+
+    if (onSort != null) {
+      cell = MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(onTap: onSort, behavior: HitTestBehavior.translucent, child: cell),
+      );
+    }
+
+    return cell;
+  }
+
+  Widget _buildFooterCell({required Widget label}) {
+    return Container(
+      padding: _cellPadding,
+      height: headingRowHeight,
+      alignment: AlignmentDirectional.centerStart,
+      child: DefaultTextStyle(style: AppTheme.tableFooterTextStyle, child: label),
     );
   }
 
   Widget _buildDataCell({
-    required EdgeInsetsGeometry padding,
     required double? height,
     required Widget label,
     required GestureTapCallback? onTap,
     required VoidCallback? onSelect,
-    required WidgetStateProperty<Color?>? color,
   }) {
     final h = height ?? rowHeight;
     Widget c = Container(
-      padding: padding,
+      padding: _cellPadding,
       constraints: BoxConstraints(minHeight: h, maxHeight: h),
       alignment: AlignmentDirectional.centerStart,
       child: DefaultTextStyle(style: AppTheme.tableDataTextStyle, child: label),
     );
 
     if (onSelect != null || onTap != null) {
-      c = TableRowInkWell(onTap: onTap ?? onSelect, overlayColor: color, child: c);
+      c = MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(onTap: onTap ?? onSelect, behavior: HitTestBehavior.translucent, child: c),
+      );
     }
 
     return c;
   }
 
-  TableRow _buildHeaderRow(List<EdgeInsetsDirectional> padding) {
+  TableRow _buildHeaderRow() {
     return TableRow(
       key: _headingRowKey,
-      decoration: BoxDecoration(
-        border: const Border(
-          bottom: BorderSide(color: AppTheme.divider, width: AppTheme.tableDividerThickness),
-        ),
-        color: AppTheme.tableHeaderBg,
-      ),
+      decoration: BoxDecoration(border: _rowBorder, color: AppTheme.tableHeaderBg),
       children: [
         if (showCheckbox)
           _buildCheckbox(
@@ -155,7 +149,6 @@ class WidgetsTable extends StatelessWidget {
           ),
         for (int i = 0; i < columns.length; i++)
           _buildHeadingCell(
-            padding: padding[i],
             label: columns[i].label,
             onSort: () => columns[i].onSort?.call(i, sortColumnIndex != i || !sortAscending),
             sorted: i == sortColumnIndex,
@@ -165,40 +158,42 @@ class WidgetsTable extends StatelessWidget {
     );
   }
 
-  List<TableRow> _buildContentRow(List<EdgeInsetsDirectional> padding) {
+  List<TableRow> _buildContentRow() {
     return List<TableRow>.generate(rows.length, (n) {
       final row = rows[n] as WidgetsTableRow;
 
       return TableRow(
         key: row.key,
-        decoration: BoxDecoration(border: _rowBorder, color: row.selected ? AppTheme.primary.withValues(alpha: 0.08) : AppTheme.tableRowBg),
+        decoration: BoxDecoration(
+          border: (n < rows.length && footers.isEmpty) ? _rowBorder : null,
+          color: row.selected ? AppTheme.tableSelectedBg : AppTheme.tableRowBg,
+        ),
         children: [
           if (showCheckbox)
             _buildCheckbox(checked: row.selected, onTap: row.onSelectChanged, tristate: false, height: row.specificRowHeight ?? rowHeight),
 
           for (int i = 0; i < columns.length; i++)
             _buildDataCell(
-              padding: padding[i],
               height: row.specificRowHeight,
               label: row.cells[i].child,
               onTap: row.onTap,
               onSelect: () => row.onSelectChanged?.call(!row.selected),
-              color: row.color,
             ),
         ],
       );
     });
   }
 
-  List<TableRow> _buildFooterRow(List<EdgeInsetsDirectional> padding) {
+  List<TableRow> _buildFooterRow() {
     return List<TableRow>.generate(footers.length, (n) {
       final footer = footers[n];
 
       return TableRow(
-        decoration: const BoxDecoration(border: _rowBorder, color: AppTheme.tableHeaderBg),
+        key: _footerRowKey,
+        decoration: const BoxDecoration(color: AppTheme.tableHeaderBg),
         children: [
           if (showCheckbox) SizedBox(height: headingRowHeight),
-          for (int i = 0; i < columns.length; i++) _buildFooterCell(padding: padding[i], label: footer.cells[i].child),
+          for (int i = 0; i < columns.length; i++) _buildFooterCell(label: footer.cells[i].child),
         ],
       );
     });
@@ -241,69 +236,41 @@ class WidgetsTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final checkBoxWidth = showCheckbox ? AppTheme.tableHorizontalMargin + Checkbox.width + AppTheme.tableHorizontalMargin / 2.0 : 0.0;
-    final padding = List<EdgeInsetsDirectional>.generate(columns.length, (i) {
-      return EdgeInsetsDirectional.only(
-        start: i == 0
-            ? (showCheckbox ? AppTheme.tableHorizontalMargin / 2.0 : AppTheme.tableHorizontalMargin)
-            : AppTheme.tableColumnSpacing / 2.0,
-        end: i == columns.length - 1 ? AppTheme.tableHorizontalMargin : AppTheme.tableColumnSpacing / 2.0,
-      );
-    });
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final widths = _calculateDataColumnSizes(constraints, checkBoxWidth);
-
         final widthsAsMap = <int, TableColumnWidth>{
           if (showCheckbox) 0: FixedColumnWidth(checkBoxWidth),
           for (int i = 0; i < widths.length; i++) i + (showCheckbox ? 1 : 0): FixedColumnWidth(widths[i]),
         };
 
-        final totalWidth = checkBoxWidth + widths.fold<double>(0.0, (sum, w) => sum + w);
-
-        final header = showHeader
-            ? Table(columnWidths: widthsAsMap, border: border, children: [_buildHeaderRow(padding)])
-            : const SizedBox.shrink();
-
-        final content = (rows.isEmpty)
-            ? Flexible(fit: FlexFit.tight, child: empty ?? const SizedBox())
-            : Flexible(
-                fit: FlexFit.tight,
-                child: SingleChildScrollView(
-                  controller: scrollController,
-                  scrollDirection: Axis.vertical,
-                  child: Table(
-                    columnWidths: widthsAsMap,
-                    children: _buildContentRow(padding),
-                    border: border != null
-                        ? TableBorder(
-                            left: border!.left,
-                            right: border!.right,
-                            bottom: border!.bottom,
-                            verticalInside: border!.verticalInside,
-                            horizontalInside: border!.horizontalInside,
-                            borderRadius: border!.borderRadius,
-                          )
-                        : null,
-                  ),
-                ),
-              );
-
-        final footer = (showFooter && footers.isNotEmpty)
-            ? Table(columnWidths: widthsAsMap, border: border, children: _buildFooterRow(padding))
-            : const SizedBox.shrink();
-
         return Material(
           type: MaterialType.transparency,
-          borderRadius: border?.borderRadius,
           child: ScrollConfiguration(
             behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
             child: SingleChildScrollView(
-              controller: horizontalScrollController,
+              controller: hController,
               scrollDirection: Axis.horizontal,
               child: SizedBox(
-                width: totalWidth,
-                child: Column(mainAxisSize: MainAxisSize.min, children: [header, content, footer]),
+                width: checkBoxWidth + widths.fold<double>(0.0, (sum, w) => sum + w),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (showHeader) Table(columnWidths: widthsAsMap, children: [_buildHeaderRow()]),
+                    Flexible(
+                      fit: FlexFit.tight,
+                      child: (rows.isEmpty)
+                          ? empty ?? const SizedBox()
+                          : SingleChildScrollView(
+                              controller: vController,
+                              scrollDirection: Axis.vertical,
+                              child: Table(columnWidths: widthsAsMap, children: _buildContentRow()),
+                            ),
+                    ),
+                    if (showFooter && footers.isNotEmpty) Table(columnWidths: widthsAsMap, children: _buildFooterRow()),
+                  ],
+                ),
               ),
             ),
           ),

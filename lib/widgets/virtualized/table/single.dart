@@ -4,7 +4,7 @@ import 'base.dart';
 class WidgetsVirtualizedTableSingle<T> extends WidgetsVirtualizedTableBase<T> {
   const WidgetsVirtualizedTableSingle({
     super.key,
-    required super.controller,
+    required super.vController,
     required super.data,
     required super.rowBuilder,
     required super.columnCount,

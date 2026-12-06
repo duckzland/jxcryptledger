@@ -228,19 +228,17 @@ class _WatchersPageState extends State<WatchersPage>
   Widget tableBuild() {
     return WidgetsPanel(
       child: WidgetsVirtualizedTableSingle<Map<String, dynamic>>(
-        controller: scrollToUtil.controller,
+        vController: scrollToUtil.controller,
         data: tableData,
         rowBuilder: tableBuildRow,
         columnCount: tableColumns.length,
         childBuilder: (rows, hController) => WidgetsTable(
-          scrollController: scrollToUtil.controller,
-          horizontalScrollController: hController,
+          vController: scrollToUtil.controller,
+          hController: hController,
           minWidth: 1200,
-
           showCheckbox: false,
           sortColumnIndex: sortableColumnIndex,
           sortAscending: sortableAscending,
-          isHorizontalScrollBarVisible: false,
           columns: tableColumns,
           rows: rows,
         ),

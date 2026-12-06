@@ -190,17 +190,15 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
       width: double.infinity,
       height: tableCalculateAdjustedMaxHeight(),
       child: WidgetsVirtualizedTableSingle<Map<String, dynamic>>(
-        controller: tableScrollController,
+        vController: tableScrollController,
         data: tableData,
         rowBuilder: tableBuildRow,
         columnCount: tableColumns.length,
         childBuilder: (rows, hController) => WidgetsTable(
-          scrollController: tableScrollController,
-          horizontalScrollController: hController,
+          vController: tableScrollController,
+          hController: hController,
           showCheckbox: true,
           minWidth: 800,
-
-          isHorizontalScrollBarVisible: false,
           empty: Center(
             child: Text("No transactions available", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
           ),

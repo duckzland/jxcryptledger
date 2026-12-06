@@ -355,7 +355,7 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
       width: double.infinity,
       height: tableCalculateHeight(),
       child: WidgetsVirtualizedTableMultiple<Map<String, dynamic>>(
-        controller: widget.scrollController,
+        vController: widget.scrollController,
         positionTop: widget.positionTop,
         data: tableData,
         rowBuilder: tableBuildRow,
@@ -371,13 +371,10 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
               });
             },
           ),
-
           showCheckbox: true,
-          minWidth: 1200,
-          horizontalScrollController: hController,
+          hController: hController,
           sortColumnIndex: sortableColumnIndex,
           sortAscending: sortableAscending,
-          isHorizontalScrollBarVisible: false,
           columns: tableColumns,
           rows: rows,
         ),

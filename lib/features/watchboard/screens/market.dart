@@ -155,22 +155,20 @@ class _WatchboardScreensMarketState extends State<WatchboardScreensMarket>
 
   Widget tableBuild() {
     return WidgetsVirtualizedTableSingle<Map<String, dynamic>>(
-      controller: scrollToUtil.controller,
+      vController: scrollToUtil.controller,
       headerHeight: tableHeadingHeight,
       rowHeight: tableRowHeight,
       data: tableData,
       rowBuilder: tableBuildRow,
       columnCount: tableColumns.length,
       childBuilder: (rows, hController) => WidgetsTable(
-        scrollController: scrollToUtil.controller,
-        horizontalScrollController: hController,
-        minWidth: 1200,
+        vController: scrollToUtil.controller,
+        hController: hController,
         headingRowHeight: tableHeadingHeight,
         rowHeight: tableRowHeight,
         showCheckbox: false,
         sortColumnIndex: sortableColumnIndex,
         sortAscending: sortableAscending,
-        isHorizontalScrollBarVisible: false,
         empty: Center(
           child: Text("No market data available", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
         ),

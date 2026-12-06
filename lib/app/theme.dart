@@ -148,6 +148,9 @@ class AppTheme {
 
   static final tableHeadingTextStyle = text500.copyWith(fontSize: 14);
   static final tableDataTextStyle = text400.copyWith(fontSize: 13);
+  static final tableFooterTextStyle = text500.copyWith(fontSize: 13);
+
+  static const tableSelectedBg = Color(0xFF161D30);
 
   static const EdgeInsets menuPadding = EdgeInsets.symmetric(vertical: 4);
   static const EdgeInsets inputPadding = EdgeInsets.symmetric(vertical: 12, horizontal: 12);

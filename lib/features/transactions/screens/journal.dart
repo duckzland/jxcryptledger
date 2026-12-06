@@ -212,19 +212,16 @@ class _TransactionsJournalViewState extends State<TransactionsJournalView>
 
   Widget tableBuild() {
     return WidgetsVirtualizedTableSingle<Map<String, dynamic>>(
-      controller: scrollToUtil.controller,
+      vController: scrollToUtil.controller,
       data: tableData,
       rowBuilder: tableBuildRow,
       columnCount: tableColumns.length,
       childBuilder: (rows, hController) => WidgetsTable(
-        scrollController: scrollToUtil.controller,
-        horizontalScrollController: hController,
+        vController: scrollToUtil.controller,
+        hController: hController,
         showCheckbox: false,
-        minWidth: 1200,
-
         sortColumnIndex: sortableColumnIndex,
         sortAscending: sortableAscending,
-        isHorizontalScrollBarVisible: false,
         empty: Center(
           child: Text("No transactions available", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
         ),

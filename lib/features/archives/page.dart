@@ -200,18 +200,17 @@ class _ArchivesPageState extends State<ArchivesPage>
   Widget tableBuild() {
     return WidgetsPanel(
       child: WidgetsVirtualizedTableSingle<Map<String, dynamic>>(
-        controller: tableScrollController,
+        vController: tableScrollController,
         data: tableData,
         rowBuilder: tableBuildRow,
         columnCount: tableColumns.length,
         childBuilder: (rows, hController) => WidgetsTable(
-          scrollController: scrollToUtil.controller,
-          horizontalScrollController: hController,
+          vController: scrollToUtil.controller,
+          hController: hController,
           minWidth: 460,
           showCheckbox: false,
           sortColumnIndex: sortableColumnIndex,
           sortAscending: sortableAscending,
-          isHorizontalScrollBarVisible: false,
           columns: tableColumns,
           rows: rows,
         ),

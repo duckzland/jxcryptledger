@@ -5,7 +5,8 @@ import '../../table/proxy.dart';
 import '../../table/row.dart';
 
 abstract class WidgetsVirtualizedTableBase<T> extends StatefulWidget {
-  final ScrollController controller;
+  final ScrollController? vController;
+  final ScrollController? hController;
   final List<T> data;
   final DataRow Function(T row) rowBuilder;
   final int columnCount;
@@ -21,14 +22,15 @@ abstract class WidgetsVirtualizedTableBase<T> extends StatefulWidget {
 
   const WidgetsVirtualizedTableBase({
     super.key,
-    required this.controller,
     required this.data,
     required this.rowBuilder,
     required this.columnCount,
     required this.childBuilder,
+    this.vController,
+    this.hController,
     this.headerHeight = AppTheme.tableHeadingRowHeight,
     this.rowHeight = AppTheme.tableDataRowMinHeight,
-    this.topOffset = 80,
+    this.topOffset = 78,
     this.minHeight = 126.0,
     this.background = AppTheme.panelBg,
     this.loaderBuilder,
@@ -43,7 +45,7 @@ abstract class WidgetsVirtualizedTableBaseState<T, W extends WidgetsVirtualizedT
   double _scrollPosition = 0.0;
 
   int get _viewportRows {
-    final pos = widget.controller.hasClients ? widget.controller.position : null;
+    final pos = vController.hasClients ? vController.position : null;
     final height = (pos != null && pos.hasViewportDimension) ? pos.viewportDimension : widget.rowHeight * widget.data.length.clamp(1, 40);
     return (height / widget.rowHeight).ceil().clamp(1, 200);
   }
@@ -56,12 +58,16 @@ abstract class WidgetsVirtualizedTableBaseState<T, W extends WidgetsVirtualizedT
 
   (int rawStart, int rawEnd) computeRawRange(ScrollPosition pos);
 
-  final ScrollController hController = ScrollController();
+  late ScrollController vController;
+  late ScrollController hController;
 
   @override
   void initState() {
     super.initState();
-    widget.controller.addListener(_refreshState);
+
+    vController = widget.vController ?? ScrollController();
+    hController = widget.hController ?? ScrollController();
+    vController.addListener(_refreshState);
     _updateVisibleRows();
 
     if (shouldLateRefresh) {
@@ -72,10 +78,22 @@ abstract class WidgetsVirtualizedTableBaseState<T, W extends WidgetsVirtualizedT
   @override
   void didUpdateWidget(covariant W oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.controller != widget.controller) {
-      oldWidget.controller.removeListener(_refreshState);
-      widget.controller.addListener(_refreshState);
+    if (oldWidget.vController != widget.vController) {
+      vController.removeListener(_refreshState);
+      if (oldWidget.vController == null) {
+        vController.dispose();
+      }
+      vController = widget.vController ?? ScrollController();
+      vController.addListener(_refreshState);
     }
+
+    if (oldWidget.hController != widget.hController) {
+      if (oldWidget.hController == null) {
+        hController.dispose();
+      }
+      hController = widget.hController ?? ScrollController();
+    }
+
     _updateVisibleRows();
 
     if (shouldLateRefresh) {
@@ -85,8 +103,16 @@ abstract class WidgetsVirtualizedTableBaseState<T, W extends WidgetsVirtualizedT
 
   @override
   void dispose() {
-    widget.controller.removeListener(_refreshState);
-    hController.dispose();
+    vController.removeListener(_refreshState);
+
+    if (widget.vController == null) {
+      vController.dispose();
+    }
+
+    if (widget.hController == null) {
+      hController.dispose();
+    }
+
     super.dispose();
   }
 
@@ -102,9 +128,9 @@ abstract class WidgetsVirtualizedTableBaseState<T, W extends WidgetsVirtualizedT
       return _commitRange(0, n);
     }
 
-    if (!widget.controller.hasClients) return false;
+    if (!vController.hasClients) return false;
 
-    final pos = widget.controller.position;
+    final pos = vController.position;
     final dy = pos.pixels - _scrollPosition;
     _scrollPosition = pos.pixels;
 
@@ -155,7 +181,7 @@ abstract class WidgetsVirtualizedTableBaseState<T, W extends WidgetsVirtualizedT
       return widget.data.map(widget.rowBuilder).toList(growable: false);
     }
 
-    if (!widget.controller.hasClients) {
+    if (!vController.hasClients) {
       return [
         WidgetsTableRow(
           key: const ValueKey('table_loader'),
@@ -205,7 +231,7 @@ abstract class WidgetsVirtualizedTableBaseState<T, W extends WidgetsVirtualizedT
   @override
   Widget build(BuildContext context) {
     return WidgetsTableProxy(
-      vController: widget.controller,
+      vController: vController,
       hController: hController,
       headerHeight: widget.headerHeight,
       rowHeight: widget.rowHeight,

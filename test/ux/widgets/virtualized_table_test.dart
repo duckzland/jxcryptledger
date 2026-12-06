@@ -15,7 +15,7 @@ void main() {
           body: SizedBox(
             height: 300,
             child: WidgetsVirtualizedTableSingle<String>(
-              controller: controller,
+              vController: controller,
               data: const ['A', 'B', 'C'],
               columnCount: 1,
               rowBuilder: (value) => DataRow(cells: [DataCell(Text(value))]),
@@ -41,7 +41,7 @@ void main() {
           body: SizedBox(
             height: 300,
             child: WidgetsVirtualizedTableMultiple<String>(
-              controller: controller,
+              vController: controller,
               positionTop: 0,
               data: const ['A', 'B', 'C'],
               columnCount: 1,

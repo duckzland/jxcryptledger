@@ -212,7 +212,7 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
       width: double.infinity,
       height: tableCalculateAdjustedMaxHeight(),
       child: WidgetsVirtualizedTableSingle<Map<String, dynamic>>(
-        controller: tableScrollController,
+        vController: tableScrollController,
         data: tableData,
         rowBuilder: tableBuildRow,
         columnCount: tableColumns.length,
@@ -222,12 +222,11 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
           final pl = Math.subtract(ttl, tradeCapital);
 
           return WidgetsTable(
-            scrollController: tableScrollController,
-              horizontalScrollController: hController,
+            vController: tableScrollController,
+            hController: hController,
             minWidth: 800,
             showFooter: ttl != Decimal.zero,
             showCheckbox: false,
-            isHorizontalScrollBarVisible: false,
             empty: Center(
               child: Text("No transactions available", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
             ),
