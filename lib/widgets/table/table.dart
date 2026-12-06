@@ -49,6 +49,9 @@ class WidgetsTable extends StatelessWidget {
   static const _rowBorder = Border(
     bottom: BorderSide(color: AppTheme.divider, width: AppTheme.tableDividerThickness),
   );
+  static const _footerBorder = Border(
+    top: BorderSide(color: AppTheme.divider, width: AppTheme.tableDividerThickness),
+  );
   static const _cellPadding = EdgeInsetsDirectional.only(
     start: AppTheme.tableHorizontalMargin / 2.0,
     end: AppTheme.tableHorizontalMargin / 2.0,
@@ -161,11 +164,12 @@ class WidgetsTable extends StatelessWidget {
   List<TableRow> _buildContentRow() {
     return List<TableRow>.generate(rows.length, (n) {
       final row = rows[n] as WidgetsTableRow;
+      final maxBorderRow = rows.length - 1;
 
       return TableRow(
         key: row.key,
         decoration: BoxDecoration(
-          border: (n < rows.length && footers.isEmpty) ? _rowBorder : null,
+          border: n < maxBorderRow ? _rowBorder : null,
           color: row.selected ? AppTheme.tableSelectedBg : AppTheme.tableRowBg,
         ),
         children: [
@@ -190,7 +194,7 @@ class WidgetsTable extends StatelessWidget {
 
       return TableRow(
         key: _footerRowKey,
-        decoration: const BoxDecoration(color: AppTheme.tableHeaderBg),
+        decoration: const BoxDecoration(border: _footerBorder, color: AppTheme.tableHeaderBg),
         children: [
           if (showCheckbox) SizedBox(height: headingRowHeight),
           for (int i = 0; i < columns.length; i++) _buildFooterCell(label: footer.cells[i].child),
