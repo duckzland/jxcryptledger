@@ -1,4 +1,3 @@
-import 'package:data_table_2/data_table_2.dart';
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 
@@ -8,6 +7,9 @@ import '../../../core/math.dart';
 import '../../../core/utils.dart';
 import '../../../mixins/state.dart';
 import '../../../mixins/table.dart';
+import '../../../widgets/table/column.dart';
+import '../../../widgets/table/row.dart';
+import '../../../widgets/table/table.dart';
 import '../../../widgets/virtualized/table/single.dart';
 import '../../../widgets/text/balance.dart';
 import '../../../widgets/buttons/action.dart';
@@ -108,6 +110,41 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
     }
   }
 
+  @override
+  double tableCalculateAdjustedMaxHeight() {
+    double maxHeight = states.get('viewport-height', defaultValue: -1.00);
+    final footerHeight = (tableHeadingHeight * 2) + 12.0;
+    final chromeHeight = tableHeadingHeight + tableHeadingHeightOffset + footerHeight;
+
+    final suggestedHeight = (tableData.length * tableRowHeight) + chromeHeight;
+    final minimumHeight = (tableMinimumRowEntries * tableRowHeight) + chromeHeight + tableHeightOffset;
+
+    if (maxHeight < minimumHeight) {
+      return suggestedHeight;
+    }
+
+    maxHeight -= tableHeightOffset;
+    maxHeight = maxHeight * tableHeightPercentageFromViewport;
+    if (maxHeight > 0 && suggestedHeight > maxHeight) {
+      final rowsFit = ((maxHeight - chromeHeight) / tableRowHeight).floor();
+
+      int clampedRows;
+      if (tableData.length >= tableMinimumRowEntries) {
+        clampedRows = rowsFit < tableMinimumRowEntries ? tableMinimumRowEntries : rowsFit;
+      } else {
+        clampedRows = rowsFit;
+      }
+
+      if (clampedRows > tableData.length) {
+        clampedRows = tableData.length;
+      }
+
+      return (clampedRows * tableRowHeight) + chromeHeight;
+    }
+
+    return suggestedHeight;
+  }
+
   List<Map<String, dynamic>> tablePopulateData() {
     tableData = <Map<String, dynamic>>[];
 
@@ -147,18 +184,18 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
   List<DataColumn> tableBuildColumns() {
     if (tableColumns.isEmpty) {
       tableColumns = [
-        DataColumn2(label: Text('Date '), fixedWidth: 100),
-        DataColumn2(label: Text('Transactions '), size: ColumnSize.M),
-        DataColumn2(label: Text('Balance '), size: ColumnSize.S),
-        DataColumn2(label: Text('Market Rate '), size: ColumnSize.S),
-        DataColumn2(label: Text('Return '), size: ColumnSize.S),
+        WidgetsTableColumn(label: Text('Date '), fixedWidth: 100),
+        WidgetsTableColumn(label: Text('Transactions ')),
+        WidgetsTableColumn(label: Text('Balance ')),
+        WidgetsTableColumn(label: Text('Market Rate ')),
+        WidgetsTableColumn(label: Text('Return ')),
       ];
     }
     return tableColumns;
   }
 
   DataRow tableBuildRow(Map<String, dynamic> row) {
-    return DataRow(
+    return WidgetsTableRow(
       key: ValueKey(row['uuid']),
       cells: [
         DataCell(WidgetsTextSelectable(row['date'] ?? '')),
@@ -179,21 +216,54 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
         data: tableData,
         rowBuilder: tableBuildRow,
         columnCount: tableColumns.length,
-        childBuilder: (rows) => DataTable2(
-          scrollController: tableScrollController,
-          minWidth: 800,
-          columnSpacing: 12,
-          horizontalMargin: 12,
-          headingRowHeight: tableHeadingHeight,
-          dataRowHeight: tableRowHeight,
-          showCheckboxColumn: false,
-          isHorizontalScrollBarVisible: false,
-          empty: Center(
-            child: Text("No transactions available", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-          ),
-          columns: tableColumns,
-          rows: rows,
-        ),
+        childBuilder: (rows, hController) {
+          final ttl = _getTotalAmount(tradableLeaves) ?? Decimal.zero;
+          final total = '${Utils.formatSmartDecimal(ttl)} $tradeSourceSymbol';
+          final pl = Math.subtract(ttl, tradeCapital);
+
+          return WidgetsTable(
+            scrollController: tableScrollController,
+              horizontalScrollController: hController,
+            minWidth: 800,
+            showFooter: ttl != Decimal.zero,
+            showCheckbox: false,
+            isHorizontalScrollBarVisible: false,
+            empty: Center(
+              child: Text("No transactions available", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+            ),
+            columns: tableColumns,
+            rows: rows,
+            footers: [
+              DataRow(
+                color: WidgetStateProperty.all(AppTheme.tableHeaderBg),
+                cells: [
+                  DataCell(Text('Total Capital', style: TextStyle(fontWeight: FontWeight.bold))),
+                  DataCell(Text('', style: TextStyle(fontWeight: FontWeight.bold))),
+                  DataCell(
+                    WidgetsTextSelectable(
+                      "${Utils.formatSmartDecimal(tradeCapital)} $tradeSourceSymbol",
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  DataCell(Text('Total Return', style: TextStyle(fontWeight: FontWeight.bold))),
+                  DataCell(WidgetsTextSelectable(total, style: TextStyle(fontWeight: FontWeight.bold))),
+                ],
+              ),
+              DataRow(
+                color: WidgetStateProperty.all(AppTheme.tableHeaderBg),
+                cells: [
+                  DataCell(Text('Profit/Loss', style: TextStyle(fontWeight: FontWeight.bold))),
+                  DataCell(Text('', style: TextStyle(fontWeight: FontWeight.bold))),
+                  DataCell(
+                    WidgetsTextBalance(text: "${Utils.formatSmartDecimal(pl)} $tradeSourceSymbol", value: pl.toDouble(), selectable: true),
+                  ),
+                  DataCell(Text('', style: TextStyle(fontWeight: FontWeight.bold))),
+                  DataCell(Text('', style: TextStyle(fontWeight: FontWeight.bold))),
+                ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -209,7 +279,7 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 20,
-            children: [_buildTitle(), _buildTransactionsPanel(), _buildButtonPanel()],
+            children: [_buildTitle(), tableBuild(), _buildButtonPanel()],
           ),
         ),
       ),
@@ -234,72 +304,6 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
     }
 
     return total;
-  }
-
-  Widget _buildTransactionsPanel() {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [tableBuild(), _buildTotal()]);
-  }
-
-  Widget _buildTotal() {
-    final ttl = _getTotalAmount(tradableLeaves);
-
-    if (ttl == null) {
-      return SizedBox.shrink();
-    }
-
-    final total = '${Utils.formatSmartDecimal(ttl)} $tradeSourceSymbol';
-    final pl = Math.subtract(ttl, tradeCapital);
-
-    return SizedBox(
-      width: double.infinity,
-      height: tableRowHeight * 2,
-      child: DataTable2(
-        minWidth: 800,
-        columnSpacing: 12,
-        horizontalMargin: 12,
-        headingRowHeight: 0,
-        dataRowHeight: tableRowHeight,
-        isHorizontalScrollBarVisible: false,
-        columns: [
-          DataColumn2(label: const SizedBox.shrink(), fixedWidth: 100),
-          DataColumn2(label: const SizedBox.shrink(), size: ColumnSize.M),
-          DataColumn2(label: const SizedBox.shrink(), size: ColumnSize.S),
-          DataColumn2(label: const SizedBox.shrink(), size: ColumnSize.S),
-          DataColumn2(label: const SizedBox.shrink(), size: ColumnSize.S),
-        ],
-        rows: [
-          DataRow(
-            key: ValueKey('total-row'),
-            color: WidgetStateProperty.all(AppTheme.tableHeaderBg),
-            cells: [
-              DataCell(Text('Total Capital', style: TextStyle(fontWeight: FontWeight.bold))),
-              DataCell(Text('', style: TextStyle(fontWeight: FontWeight.bold))),
-              DataCell(
-                WidgetsTextSelectable(
-                  "${Utils.formatSmartDecimal(tradeCapital)} $tradeSourceSymbol",
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
-              DataCell(Text('Total Return', style: TextStyle(fontWeight: FontWeight.bold))),
-              DataCell(WidgetsTextSelectable(total, style: TextStyle(fontWeight: FontWeight.bold))),
-            ],
-          ),
-          DataRow(
-            key: ValueKey('profit-row'),
-            color: WidgetStateProperty.all(AppTheme.tableHeaderBg),
-            cells: [
-              DataCell(Text('Profit/Loss', style: TextStyle(fontWeight: FontWeight.bold))),
-              DataCell(Text('', style: TextStyle(fontWeight: FontWeight.bold))),
-              DataCell(
-                WidgetsTextBalance(text: "${Utils.formatSmartDecimal(pl)} $tradeSourceSymbol", value: pl.toDouble(), selectable: true),
-              ),
-              DataCell(Text('', style: TextStyle(fontWeight: FontWeight.bold))),
-              DataCell(Text('', style: TextStyle(fontWeight: FontWeight.bold))),
-            ],
-          ),
-        ],
-      ),
-    );
   }
 
   Widget _buildTitle() {

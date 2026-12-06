@@ -121,4 +121,15 @@ mixin MixinsSelectableTable<T extends StatefulWidget> on State<T>, MixinsTable<T
   List<String> selectableGetSelectedRows() {
     return selectableSelectedRows;
   }
+
+  bool? Function() selectableIsAllSelected(Iterable<String> Function() keys) {
+    return () {
+      if (selectableSelectedRows.isEmpty) return false;
+      final validUuids = keys();
+      if (validUuids.isEmpty) return false;
+      final selectedCount = validUuids.where((uuid) => selectableSelectedRows.contains(uuid)).length;
+      if (selectedCount == 0) return false;
+      return selectedCount == validUuids.length ? true : null;
+    };
+  }
 }

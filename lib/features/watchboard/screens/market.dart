@@ -1,4 +1,3 @@
-import 'package:data_table_2/data_table_2.dart';
 import 'package:flutter/material.dart';
 
 import '../../../app/content.dart';
@@ -10,6 +9,8 @@ import '../../../mixins/scrollto_table.dart';
 import '../../../mixins/sortable_table.dart';
 import '../../../mixins/state.dart';
 import '../../../mixins/table.dart';
+import '../../../widgets/table/row.dart';
+import '../../../widgets/table/table.dart';
 import '../../../widgets/virtualized/table/single.dart';
 import '../../../widgets/text/balance.dart';
 import '../../../widgets/header.dart';
@@ -113,12 +114,12 @@ class _WatchboardScreensMarketState extends State<WatchboardScreensMarket>
     if (tableColumns.isEmpty) {
       tableColumns = [
         WidgetsTableColumn(label: Text('# '), fixedWidth: 50, onSort: sortableSorters["rank"]),
-        WidgetsTableColumn(label: Text('Name '), size: ColumnSize.L, onSort: sortableSorters["name"]),
-        WidgetsTableColumn(label: Text('Price '), size: ColumnSize.S, onSort: sortableSorters["price"]),
-        WidgetsTableColumn(label: Text('1h % '), size: ColumnSize.S, onSort: sortableSorters["percent1h"]),
-        WidgetsTableColumn(label: Text('24h % '), size: ColumnSize.S, onSort: sortableSorters["percent24h"]),
-        WidgetsTableColumn(label: Text('7d % '), size: ColumnSize.S, onSort: sortableSorters["percent7d"]),
-        WidgetsTableColumn(label: Text('30d % '), size: ColumnSize.S, onSort: sortableSorters["percent30d"]),
+        WidgetsTableColumn(label: Text('Name '), fixedWidth: 300, onSort: sortableSorters["name"]),
+        WidgetsTableColumn(label: Text('Price '), onSort: sortableSorters["price"]),
+        WidgetsTableColumn(label: Text('1h % '), onSort: sortableSorters["percent1h"]),
+        WidgetsTableColumn(label: Text('24h % '), onSort: sortableSorters["percent24h"]),
+        WidgetsTableColumn(label: Text('7d % '), onSort: sortableSorters["percent7d"]),
+        WidgetsTableColumn(label: Text('30d % '), onSort: sortableSorters["percent30d"]),
         WidgetsTableColumn(label: Text('M.Cap '), fixedWidth: 100, onSort: sortableSorters["marketCap"]),
       ];
     }
@@ -127,7 +128,7 @@ class _WatchboardScreensMarketState extends State<WatchboardScreensMarket>
 
   DataRow tableBuildRow(Map<String, dynamic> row) {
     final MarketsModel tx = row['tx'];
-    return DataRow2(
+    return WidgetsTableRow(
       key: ValueKey(tx.uuid),
       cells: [
         DataCell(WidgetsTextSelectable(tx.rankText)),
@@ -160,14 +161,13 @@ class _WatchboardScreensMarketState extends State<WatchboardScreensMarket>
       data: tableData,
       rowBuilder: tableBuildRow,
       columnCount: tableColumns.length,
-      childBuilder: (rows) => DataTable2(
+      childBuilder: (rows, hController) => WidgetsTable(
         scrollController: scrollToUtil.controller,
+        horizontalScrollController: hController,
         minWidth: 1200,
-        columnSpacing: 12,
-        horizontalMargin: 12,
         headingRowHeight: tableHeadingHeight,
-        dataRowHeight: tableRowHeight,
-        showCheckboxColumn: false,
+        rowHeight: tableRowHeight,
+        showCheckbox: false,
         sortColumnIndex: sortableColumnIndex,
         sortAscending: sortableAscending,
         isHorizontalScrollBarVisible: false,

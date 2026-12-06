@@ -1,4 +1,4 @@
-import 'package:data_table_2/data_table_2.dart';
+//
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 
@@ -13,6 +13,8 @@ import '../../../../widgets/buttons/action.dart';
 import '../../../../widgets/header.dart';
 import '../../../../widgets/panel.dart';
 import '../../../../widgets/table/column.dart';
+import '../../../../widgets/table/row.dart';
+import '../../../../widgets/table/table.dart';
 import '../../../../widgets/virtualized/table/multiple.dart';
 import '../../../../widgets/text/selectable.dart';
 import '../../../../widgets/with_tooltip.dart';
@@ -136,9 +138,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
     }
 
     if (oldWidget.isOpen != widget.isOpen) {
-      setState(() {
-        _isOpen = widget.isOpen;
-      });
+      _isOpen = widget.isOpen;
     }
 
     if (txController.isBothEqualGroup(oldWidget.transactions, widget.transactions)) {
@@ -168,17 +168,8 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
       final sourceCoinSymbol = _cryptosController.getSymbol(tx.srId);
       final resultCoinSymbol = _cryptosController.getSymbol(tx.rrId);
 
-      final capitalText = _populateCapital([tx.uuid]);
-
       tableData.add({
-        'date': tx.timestampAsFormattedDate,
-        'from': '${tx.srAmountText} $sourceCoinSymbol',
-        'to': '${tx.rrAmountText} $resultCoinSymbol',
-        'balance': '${tx.balanceText} $resultCoinSymbol',
-        'rate': '${tx.rateText} $sourceCoinSymbol/$resultCoinSymbol',
-        'capital': capitalText.first,
         'tx': tx,
-
         '_exchangedRateValue': tx.rate.toDouble(),
         '_sourceSymbol': sourceCoinSymbol,
         '_resultSymbol': resultCoinSymbol,
@@ -192,12 +183,12 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
     if (tableColumns.isEmpty) {
       tableColumns = [
         WidgetsTableColumn(label: Text('Date '), fixedWidth: 120, onSort: sortableSorters["timestamp"]),
-        WidgetsTableColumn(label: Text('From '), size: ColumnSize.S, onSort: sortableSorters["srAmount"]),
-        WidgetsTableColumn(label: Text('To '), size: ColumnSize.S, onSort: sortableSorters["rrAmount"]),
-        WidgetsTableColumn(label: Text('Balance '), size: ColumnSize.S, onSort: sortableSorters["balance"]),
-        WidgetsTableColumn(label: Text('Rate '), size: ColumnSize.S, onSort: sortableSorters["rate"]),
-        WidgetsTableColumn(label: Text('Capital Used '), size: ColumnSize.S, onSort: sortableSorters["capital"]),
-        DataColumn2(label: Text('  '), fixedWidth: 50), // 50 is the minimum sane width table can handle.
+        WidgetsTableColumn(label: Text('From '), onSort: sortableSorters["srAmount"]),
+        WidgetsTableColumn(label: Text('To '), onSort: sortableSorters["rrAmount"]),
+        WidgetsTableColumn(label: Text('Balance '), onSort: sortableSorters["balance"]),
+        WidgetsTableColumn(label: Text('Rate '), onSort: sortableSorters["rate"]),
+        WidgetsTableColumn(label: Text('Capital Used '), onSort: sortableSorters["capital"]),
+        WidgetsTableColumn(label: Text('  '), fixedWidth: 50), // 50 is the minimum sane width table can handle.
       ];
     }
 
@@ -207,7 +198,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
   DataRow tableBuildRow(Map<String, dynamic> row) {
     final tx = row['tx'] as TransactionsModel;
 
-    return DataRow2(
+    return WidgetsTableRow(
       key: ValueKey(tx.uuid),
       selected: selectableIsSelected(tx.uuid),
       onSelectChanged: (v) {
@@ -218,17 +209,19 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
         TransactionsDialogsDetails.show(context, tx);
       },
       cells: [
-        DataCell(WidgetsWithTooltip(WidgetsTextSelectable(tx.timestampAsFormattedDate), tx.noteText, tx.meta['accent_color'])),
+        DataCell(
+          WidgetsWithTooltip(WidgetsTextSelectable(row['date'] ??= tx.timestampAsFormattedDate), tx.noteText, tx.meta['accent_color']),
+        ),
 
-        DataCell(WidgetsTextSelectable(row['from'])),
+        DataCell(WidgetsTextSelectable(row['from'] ??= '${tx.srAmountText} ${row['_sourceSymbol']}')),
 
-        DataCell(WidgetsTextSelectable(row['to'])),
+        DataCell(WidgetsTextSelectable(row['to'] ??= '${tx.rrAmountText} ${row['_resultSymbol']}')),
 
-        DataCell(WidgetsTextSelectable(row['balance'])),
+        DataCell(WidgetsTextSelectable(row['balance'] ??= '${tx.balanceText} ${row['_resultSymbol']}')),
 
-        DataCell(WidgetsTextSelectable(row['rate'])),
+        DataCell(WidgetsTextSelectable(row['rate'] ??= '${tx.rateText} ${row['_sourceSymbol']}/${row['_resultSymbol']}')),
 
-        DataCell(WidgetsTextSelectable(row['capital'])),
+        DataCell(WidgetsTextSelectable(row['capital'] ??= _populateCapital([tx.uuid]).first)),
 
         DataCell(
           TransactionsWidgetsButtonsAction(
@@ -263,10 +256,9 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
         data: tableData,
         rowBuilder: tableBuildRow,
         columnCount: tableBuildColumns().length,
-        childBuilder: (rows) => DataTable2(
+        childBuilder: (rows, hController) => WidgetsTable(
           key: Key("table-finalized-${widget.id}"),
-          headingCheckboxTheme: widget.theme.checkboxTheme,
-          datarowCheckboxTheme: widget.theme.checkboxTheme,
+          isAllSelected: selectableIsAllSelected(() => txs.where((tx) => tx.isFinalized).map((tx) => tx.uuid)),
           onSelectAll: selectableOnSelectAll(
             () => txs.where((tx) => tx.isFinalized).map((tx) => tx.uuid),
             onChanged: () {
@@ -275,17 +267,14 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
               });
             },
           ),
-          showHeadingCheckBox: true,
-          showCheckboxColumn: true,
+
+          showCheckbox: true,
           minWidth: 1200,
-          columnSpacing: 12,
-          horizontalMargin: 12,
-          headingRowHeight: tableHeadingHeight,
-          dataRowHeight: tableRowHeight,
+          horizontalScrollController: hController,
           sortColumnIndex: sortableColumnIndex,
           sortAscending: sortableAscending,
           isHorizontalScrollBarVisible: false,
-          columns: tableBuildColumns(),
+          columns: tableColumns,
           rows: rows,
         ),
       ),

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:data_table_2/data_table_2.dart';
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 
@@ -18,6 +17,8 @@ import '../../../../mixins/table.dart';
 import '../../../../widgets/buttons/action.dart';
 import '../../../../widgets/fields/amount.dart';
 import '../../../../widgets/table/column.dart';
+import '../../../../widgets/table/row.dart';
+import '../../../../widgets/table/table.dart';
 import '../../../../widgets/virtualized/table/multiple.dart';
 import '../../../../widgets/text/selectable.dart';
 import '../../../../widgets/text/balance.dart';
@@ -59,7 +60,7 @@ class TransactionsWidgetsCardsActive extends StatefulWidget {
 
   final bool isOpen;
 
-  final ScrollController scrollController;
+  final ScrollController vController;
   final double positionTop;
 
   const TransactionsWidgetsCardsActive({
@@ -73,7 +74,7 @@ class TransactionsWidgetsCardsActive extends StatefulWidget {
     required this.onToggleChanged,
     required this.isOpen,
     required this.txsFlags,
-    required this.scrollController,
+    required this.vController,
     required this.selectableGroup,
     required this.positionTop,
   });
@@ -117,6 +118,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
 
   bool _isReversed = false;
   bool _isOpen = true;
+  bool _isCompound = false;
 
   Timer? _debounce;
 
@@ -212,9 +214,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
     }
 
     if (oldWidget.isOpen != widget.isOpen) {
-      setState(() {
-        _isOpen = widget.isOpen;
-      });
+      _isOpen = widget.isOpen;
     }
 
     if (txController.isBothEqualGroup(oldWidget.transactions, widget.transactions)) {
@@ -235,7 +235,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
 
     _calculateProfitLoss();
     tablePopulateData();
-    sortableApplySorting(); // Sortable will call setState!
+    sortableApplySorting();
   }
 
   @override
@@ -266,6 +266,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
 
   List<Map<String, dynamic>> tablePopulateData() {
     final currentRate = _customRate ?? effectiveMarketRate ?? Decimal.zero;
+    final hasRate = currentRate != Decimal.zero;
     final txsMap = txController.getIndexedMap();
     final txsByParent = txController.getIndexedParentMap();
     final txsByRoot = txController.getIndexedRootMap();
@@ -295,7 +296,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
         profitLevel = 0;
         rowRate = tx.rate;
         currentValue = tx.balance;
-      } else if (currentRate != Decimal.zero && tx.balance != Decimal.zero && !tx.isClosed) {
+      } else if (hasRate && tx.balance != Decimal.zero && !tx.isClosed) {
         if (tx.isPartial) {
           currentSrAmount = Math.multiply(Math.divide(tx.balance, tx.rrAmount), tx.srAmount);
         }
@@ -323,12 +324,12 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
       final rootSymbol = _cryptosController.getSymbol(root?.srId ?? 0);
 
       tableData.add({
-        'capital': capitalUsed == Decimal.zero ? null : "${Utils.formatSmartDecimal(capitalUsed)} $rootSymbol",
-        'compound': compoundedGain == Decimal.zero ? null : Utils.formatSmartDecimal(compoundedGain),
-        'rate': currentRate == Decimal.zero ? null : Utils.formatSmartDecimal(rowRate),
-        'value': currentRate == Decimal.zero ? null : Utils.formatSmartDecimal(currentValue),
-        'profitLoss': currentRate == Decimal.zero ? null : Utils.formatSmartDecimal(profitLoss),
-        'profitLossPercentage': currentRate == Decimal.zero ? null : Utils.formatSmartDecimal(profitLossPercentage, maxDecimals: 2),
+        'capitalRaw': capitalUsed == Decimal.zero ? null : capitalUsed,
+        'compoundRaw': compoundedGain == Decimal.zero ? null : compoundedGain,
+        'rateRaw': !hasRate ? null : rowRate,
+        'valueRaw': !hasRate ? null : currentValue,
+        'profitLossRaw': !hasRate ? null : profitLoss,
+        'profitLossPercentageRaw': !hasRate ? null : profitLossPercentage,
         'profitLevel': profitLevel,
         'gainLevel': gainLevel,
         'tx': tx,
@@ -346,12 +347,9 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
   }
 
   List<DataColumn> tableBuildColumns() {
-    final hasCompound = _compoundCache.values.fold<Decimal>(Decimal.zero, (sum, co) => Math.add(sum, co)) != Decimal.zero;
-
     tableColumns = [
       WidgetsTableColumn(label: Text('Date '), fixedWidth: 100, onSort: sortableSorters['timestamp']),
       WidgetsTableColumn(
-        size: ColumnSize.S,
         label: WidgetsHeader(title: (!isCapital) ? 'From ' : 'Capital ', subtitle: _sourceSymbol),
         onSort: sortableSorters["srAmount"],
       ),
@@ -360,7 +358,6 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
     if (isCapital) {
       tableColumns.add(
         WidgetsTableColumn(
-          size: ColumnSize.S,
           label: WidgetsHeader(title: 'Balance ', subtitle: _resultSymbol),
           onSort: sortableSorters["balance"],
         ),
@@ -370,19 +367,16 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
         ...tableColumns,
         ...[
           WidgetsTableColumn(
-            size: ColumnSize.S,
             label: WidgetsHeader(title: 'To ', subtitle: _resultSymbol),
             onSort: sortableSorters["rrAmount"],
           ),
 
           WidgetsTableColumn(
-            size: ColumnSize.S,
             label: WidgetsHeader(title: 'Balance ', subtitle: _resultSymbol),
             onSort: sortableSorters["balance"],
           ),
 
           WidgetsTableColumn(
-            size: ColumnSize.S,
             label: WidgetsHeader(
               title: 'Ex. Rate ',
               subtitle: _isReversed ? '$_sourceSymbol / $_resultSymbol' : '$_resultSymbol / $_sourceSymbol',
@@ -390,8 +384,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
             onSort: sortableSorters["rate"],
           ),
 
-          DataColumn2(
-            size: ColumnSize.S,
+          WidgetsTableColumn(
             label: WidgetsHeader(
               title: 'Cu. Rate ',
               subtitle: _isReversed ? '$_sourceSymbol / $_resultSymbol' : '$_resultSymbol / $_sourceSymbol',
@@ -399,13 +392,11 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
           ),
 
           WidgetsTableColumn(
-            size: ColumnSize.S,
             label: WidgetsHeader(title: 'Cu. Value ', subtitle: _sourceSymbol),
             onSort: sortableSorters["current"],
           ),
 
           WidgetsTableColumn(
-            size: ColumnSize.S,
             label: WidgetsHeader(title: 'Profit/Loss ', subtitle: _sourceSymbol),
             onSort: sortableSorters["profit"],
           ),
@@ -416,9 +407,8 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
             onSort: sortableSorters["profitPercentage"],
           ),
 
-          if (hasCompound)
+          if (_isCompound)
             WidgetsTableColumn(
-              size: ColumnSize.S,
               label: WidgetsHeader(title: 'Gain ', subtitle: _resultSymbol),
               onSort: sortableSorters["compound"],
             ),
@@ -430,7 +420,6 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
       ...tableColumns,
       ...[
         WidgetsTableColumn(
-          size: ColumnSize.S,
           label: WidgetsHeader(title: 'Cap. Used'),
           onSort: sortableSorters["capital"],
         ),
@@ -444,10 +433,10 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
   DataRow tableBuildRow(Map<String, dynamic> row) {
     final tx = row['tx'] as TransactionsModel;
     final canSelect = tx.isActive || tx.isPartial;
-    final hasCompound = _compoundCache.values.fold<Decimal>(Decimal.zero, (sum, co) => Math.add(sum, co)) != Decimal.zero;
 
     List<DataCell> cells = [
       DataCell(WidgetsWithTooltip(WidgetsTextSelectable(tx.timestampAsFormattedDate), tx.noteText, tx.meta['accent_color'])),
+
       DataCell(WidgetsTextSelectable(tx.srAmountText)),
     ];
 
@@ -457,19 +446,62 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
       cells = [
         ...cells,
         DataCell(WidgetsTextSelectable(tx.rrAmountText)),
+
         DataCell(WidgetsTextSelectable(tx.balanceText)),
+
         DataCell(WidgetsTextSelectable(_isReversed ? tx.rateReversedText : tx.rateText)),
-        DataCell(WidgetsTextBalance(text: row['rate'] ?? "-", value: row['profitLevel'], hidePrefix: true)),
-        DataCell(WidgetsTextBalance(text: row['value'] ?? "-", value: row['profitLevel'], hidePrefix: true)),
-        DataCell(WidgetsTextBalance(text: row['profitLoss'] ?? "-", value: row['profitLevel'])),
-        DataCell(WidgetsTextBalance(text: row['profitLossPercentage'] ?? "-", value: row['profitLevel'])),
-        if (hasCompound) DataCell(WidgetsTextBalance(text: row['compound'] ?? "-", value: row['gainLevel'], hidePrefix: true)),
+
+        DataCell(
+          WidgetsTextBalance(
+            text: row['rate'] ??= row['rateRaw'] == null ? '-' : Utils.formatSmartDecimal(row['rateRaw']),
+            value: row['profitLevel'],
+            hidePrefix: true,
+          ),
+        ),
+
+        DataCell(
+          WidgetsTextBalance(
+            text: row['value'] ??= row['valueRaw'] == null ? '-' : Utils.formatSmartDecimal(row['valueRaw']),
+            value: row['profitLevel'],
+            hidePrefix: true,
+          ),
+        ),
+
+        DataCell(
+          WidgetsTextBalance(
+            text: row['profitLoss'] ??= row['profitLossRaw'] == null ? '-' : Utils.formatSmartDecimal(row['profitLossRaw']),
+            value: row['profitLevel'],
+          ),
+        ),
+
+        DataCell(
+          WidgetsTextBalance(
+            text: row['profitLossPercentage'] ??= row['profitLossPercentageRaw'] == null
+                ? '-'
+                : Utils.formatSmartDecimal(row['profitLossPercentageRaw'], maxDecimals: 2),
+            value: row['profitLevel'],
+          ),
+        ),
+
+        if (_isCompound)
+          DataCell(
+            WidgetsTextBalance(
+              text: row['compound'] ??= row['compoundRaw'] == null ? '-' : Utils.formatSmartDecimal(row['compoundRaw']),
+              value: row['gainLevel'],
+              hidePrefix: true,
+            ),
+          ),
       ];
     }
 
     cells = [
       ...cells,
-      DataCell(WidgetsTextSelectable(row['capital'] ?? '-')),
+      DataCell(
+        WidgetsTextSelectable(
+          row['capital'] ??= row['capitalRaw'] == null ? '-' : "${Utils.formatSmartDecimal(row['capitalRaw'])} ${row['_capitalSymbol']}",
+        ),
+      ),
+
       DataCell(
         Row(
           key: Key("action-${tx.uuid}"),
@@ -497,7 +529,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
       ),
     ];
 
-    return DataRow2(
+    return WidgetsTableRow(
       key: ValueKey(tx.uuid),
       selected: canSelect ? selectableIsSelected(tx.uuid) : false,
       onSelectChanged: canSelect
@@ -518,15 +550,14 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
       width: double.infinity,
       height: tableCalculateHeight(),
       child: WidgetsVirtualizedTableMultiple<Map<String, dynamic>>(
-        controller: widget.scrollController,
+        controller: widget.vController,
         positionTop: widget.positionTop,
         data: tableData,
         rowBuilder: tableBuildRow,
         columnCount: tableBuildColumns().length,
-        childBuilder: (rows) => DataTable2(
+        childBuilder: (rows, hController) => WidgetsTable(
           key: Key("table-active-${widget.srid}-${widget.rrid}"),
-          headingCheckboxTheme: widget.theme.checkboxTheme,
-          datarowCheckboxTheme: widget.theme.checkboxTheme,
+          isAllSelected: selectableIsAllSelected(() => txs.where((tx) => tx.isActive || tx.isPartial).map((tx) => tx.uuid)),
           onSelectAll: selectableOnSelectAll(
             () => txs.where((tx) => tx.isActive || tx.isPartial).map((tx) => tx.uuid),
             onChanged: () {
@@ -535,17 +566,14 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
               });
             },
           ),
-          showHeadingCheckBox: true,
-          showCheckboxColumn: true,
+
+          showCheckbox: true,
           minWidth: 1200,
-          columnSpacing: 12,
-          horizontalMargin: 12,
-          headingRowHeight: tableHeadingHeight,
-          dataRowHeight: tableRowHeight,
+          horizontalScrollController: hController,
           sortColumnIndex: (isCapital && sortableColumnIndex > 1) ? null : sortableColumnIndex,
           sortAscending: sortableAscending,
           isHorizontalScrollBarVisible: false,
-          columns: tableBuildColumns(),
+          columns: tableColumns,
           rows: rows,
         ),
       ),
@@ -770,6 +798,8 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
       _totalPL = _totalProfit;
       _plPercentage = _totalProfit > Decimal.zero ? Math.divide(_totalCapital, _totalProfit) : Decimal.zero;
     }
+
+    _isCompound = _compoundCache.values.fold<Decimal>(Decimal.zero, (sum, co) => Math.add(sum, co)) != Decimal.zero;
   }
 
   void _reverseRateAction(WidgetsButtonsActionState s) {

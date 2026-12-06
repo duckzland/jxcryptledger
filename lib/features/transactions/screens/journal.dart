@@ -1,5 +1,5 @@
-import 'package:data_table_2/data_table_2.dart';
 import 'package:flutter/material.dart';
+import 'package:jxledger/widgets/table/row.dart';
 
 import '../../../core/locator.dart';
 import '../../../core/scrollto.dart';
@@ -9,6 +9,7 @@ import '../../../mixins/state.dart';
 import '../../../mixins/table.dart';
 import '../../../widgets/panel.dart';
 import '../../../widgets/table/column.dart';
+import '../../../widgets/table/table.dart';
 import '../../../widgets/virtualized/table/single.dart';
 import '../../../widgets/text/selectable.dart';
 import '../../../widgets/with_tooltip.dart';
@@ -136,10 +137,6 @@ class _TransactionsJournalViewState extends State<TransactionsJournalView>
       final resultSymbol = _cryptosController.getSymbol(tx.rrId) ?? 'Unknown Coin';
 
       tableData.add({
-        'balance': '${tx.balanceText} $resultSymbol',
-        'source': tx.isCapital ? 'Capital' : '${tx.srAmountText} $sourceSymbol',
-        'result': tx.isCapital ? ' - ' : '${tx.rrAmountText} $resultSymbol',
-        'rate': tx.isCapital ? ' - ' : '${tx.rateText} $resultSymbol/$sourceSymbol',
         'tx': tx,
 
         '_balanceSymbol': resultSymbol,
@@ -155,10 +152,10 @@ class _TransactionsJournalViewState extends State<TransactionsJournalView>
     if (tableColumns.isEmpty) {
       tableColumns = [
         WidgetsTableColumn(label: Text('Date '), fixedWidth: 100, onSort: sortableSorters["timestamp"]),
-        WidgetsTableColumn(label: Text('From '), size: ColumnSize.M, onSort: sortableSorters["srAmount"]),
-        WidgetsTableColumn(label: Text('To '), size: ColumnSize.M, onSort: sortableSorters["rrAmount"]),
-        WidgetsTableColumn(label: Text('Balance '), size: ColumnSize.M, onSort: sortableSorters["balance"]),
-        WidgetsTableColumn(label: Text('Rate '), size: ColumnSize.S, onSort: sortableSorters["rate"]),
+        WidgetsTableColumn(label: Text('From '), onSort: sortableSorters["srAmount"]),
+        WidgetsTableColumn(label: Text('To '), onSort: sortableSorters["rrAmount"]),
+        WidgetsTableColumn(label: Text('Balance '), onSort: sortableSorters["balance"]),
+        WidgetsTableColumn(label: Text('Rate '), onSort: sortableSorters["rate"]),
         WidgetsTableColumn(label: Text('Status '), fixedWidth: 70, onSort: sortableSorters["status"]),
       ];
     }
@@ -168,17 +165,22 @@ class _TransactionsJournalViewState extends State<TransactionsJournalView>
   DataRow tableBuildRow(Map<String, dynamic> row) {
     final tx = row['tx'] as TransactionsModel;
 
-    return DataRow2(
+    return WidgetsTableRow(
       key: ValueKey(tx.uuid),
       onTap: () {
         TransactionsDialogsDetails.show(context, tx);
       },
       cells: [
         DataCell(WidgetsWithTooltip(WidgetsTextSelectable(tx.timestampAsFormattedDate), tx.noteText, tx.meta['accent_color'])),
-        DataCell(WidgetsTextSelectable(row['source'] ?? '')),
-        DataCell(WidgetsTextSelectable(row['result'] ?? '')),
-        DataCell(WidgetsTextSelectable(row['balance'] ?? '')),
-        DataCell(WidgetsTextSelectable(row['rate'] ?? '')),
+
+        DataCell(WidgetsTextSelectable(row['source'] ??= tx.isCapital ? 'Capital' : '${tx.srAmountText} ${row['_sourceSymbol']}')),
+
+        DataCell(WidgetsTextSelectable(row['result'] ??= tx.isCapital ? ' - ' : '${tx.rrAmountText} ${row['_resultSymbol']}')),
+
+        DataCell(WidgetsTextSelectable(row['balance'] ??= '${tx.balanceText} ${row['_balanceSymbol']}')),
+
+        DataCell(WidgetsTextSelectable(row['rate'] ??= tx.isCapital ? ' - ' : '${tx.rateText} ${row['_rateSymbol']}')),
+
         DataCell(
           Row(
             key: Key("action-${tx.uuid}"),
@@ -214,14 +216,12 @@ class _TransactionsJournalViewState extends State<TransactionsJournalView>
       data: tableData,
       rowBuilder: tableBuildRow,
       columnCount: tableColumns.length,
-      childBuilder: (rows) => DataTable2(
+      childBuilder: (rows, hController) => WidgetsTable(
         scrollController: scrollToUtil.controller,
-        showCheckboxColumn: false,
+        horizontalScrollController: hController,
+        showCheckbox: false,
         minWidth: 1200,
-        columnSpacing: 12,
-        horizontalMargin: 12,
-        headingRowHeight: tableHeadingHeight,
-        dataRowHeight: tableRowHeight,
+
         sortColumnIndex: sortableColumnIndex,
         sortAscending: sortableAscending,
         isHorizontalScrollBarVisible: false,

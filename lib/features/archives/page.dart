@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:data_table_2/data_table_2.dart';
 
 import '../../app/content.dart';
 import '../../app/exceptions.dart';
@@ -21,6 +20,9 @@ import '../../widgets/screens/empty.dart';
 import '../../widgets/screens/fetch_cryptos.dart';
 import '../../widgets/separator.dart';
 import '../../system/settings/controller.dart';
+import '../../widgets/table/column.dart';
+import '../../widgets/table/row.dart';
+import '../../widgets/table/table.dart';
 import '../../widgets/virtualized/table/single.dart';
 import '../../widgets/text/selectable.dart';
 import '../cryptos/controller.dart';
@@ -166,10 +168,10 @@ class _ArchivesPageState extends State<ArchivesPage>
   List<DataColumn> tableBuildColumns() {
     if (tableColumns.isEmpty) {
       tableColumns = [
-        DataColumn2(label: Text("Date "), fixedWidth: 100, onSort: sortableSorters["timestamp"]),
-        DataColumn2(label: Text("Data Type "), fixedWidth: 120, onSort: sortableSorters["type"]),
-        DataColumn2(label: Text("Notes ")),
-        DataColumn2(label: Text("Action "), fixedWidth: 80),
+        WidgetsTableColumn(label: Text("Date "), fixedWidth: 100, onSort: sortableSorters["timestamp"]),
+        WidgetsTableColumn(label: Text("Data Type "), fixedWidth: 120, onSort: sortableSorters["type"]),
+        WidgetsTableColumn(label: Text("Notes ")),
+        WidgetsTableColumn(label: Text("Action "), fixedWidth: 80),
       ];
     }
     return tableColumns;
@@ -177,7 +179,7 @@ class _ArchivesPageState extends State<ArchivesPage>
 
   DataRow tableBuildRow(Map<String, dynamic> row) {
     final tx = row['tx'] as ArchivesModel;
-    return DataRow(
+    return WidgetsTableRow(
       cells: [
         DataCell(WidgetsTextSelectable(tx.timestampAsFormattedDate)),
         DataCell(WidgetsTextSelectable(tx.typeText)),
@@ -202,14 +204,11 @@ class _ArchivesPageState extends State<ArchivesPage>
         data: tableData,
         rowBuilder: tableBuildRow,
         columnCount: tableColumns.length,
-        childBuilder: (rows) => DataTable2(
+        childBuilder: (rows, hController) => WidgetsTable(
           scrollController: scrollToUtil.controller,
+          horizontalScrollController: hController,
           minWidth: 460,
-          columnSpacing: 12,
-          horizontalMargin: 12,
-          headingRowHeight: tableHeadingHeight,
-          dataRowHeight: tableRowHeight,
-          showCheckboxColumn: false,
+          showCheckbox: false,
           sortColumnIndex: sortableColumnIndex,
           sortAscending: sortableAscending,
           isHorizontalScrollBarVisible: false,

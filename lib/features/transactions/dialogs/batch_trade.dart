@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:data_table_2/data_table_2.dart';
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 
@@ -25,6 +24,9 @@ import '../../../widgets/fields/crypto_search.dart';
 import '../../../widgets/fields/textarea.dart';
 import '../../../widgets/header.dart';
 import '../../../widgets/notify.dart';
+import '../../../widgets/table/column.dart';
+import '../../../widgets/table/row.dart';
+import '../../../widgets/table/table.dart';
 import '../../../widgets/virtualized/table/single.dart';
 import '../../../widgets/text/selectable.dart';
 import '../../../widgets/with_tooltip.dart';
@@ -159,6 +161,41 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     _updateTableState();
   }
 
+  @override
+  double tableCalculateAdjustedMaxHeight() {
+    double maxHeight = states.get('viewport-height', defaultValue: -1.00);
+    final footerHeight = tableHeadingHeight + 12.0;
+    final chromeHeight = tableHeadingHeight + tableHeadingHeightOffset + footerHeight;
+
+    final suggestedHeight = (tableData.length * tableRowHeight) + chromeHeight;
+    final minimumHeight = (tableMinimumRowEntries * tableRowHeight) + chromeHeight + tableHeightOffset;
+
+    if (maxHeight < minimumHeight) {
+      return suggestedHeight;
+    }
+
+    maxHeight -= tableHeightOffset;
+    maxHeight = maxHeight * tableHeightPercentageFromViewport;
+    if (maxHeight > 0 && suggestedHeight > maxHeight) {
+      final rowsFit = ((maxHeight - chromeHeight) / tableRowHeight).floor();
+
+      int clampedRows;
+      if (tableData.length >= tableMinimumRowEntries) {
+        clampedRows = rowsFit < tableMinimumRowEntries ? tableMinimumRowEntries : rowsFit;
+      } else {
+        clampedRows = rowsFit;
+      }
+
+      if (clampedRows > tableData.length) {
+        clampedRows = tableData.length;
+      }
+
+      return (clampedRows * tableRowHeight) + chromeHeight;
+    }
+
+    return suggestedHeight;
+  }
+
   List<Map<String, dynamic>> tablePopulateData() {
     tableData = <Map<String, dynamic>>[];
     final stxs = txs;
@@ -200,18 +237,17 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
 
   List<DataColumn> tableBuildColumns() {
     tableColumns = [
-      DataColumn2(label: Text('Date '), fixedWidth: 100),
-      DataColumn2(label: Text('Transactions '), size: ColumnSize.M),
-      DataColumn2(label: Text(_showAmount || _showRate ? 'From ' : 'Balance '), size: ColumnSize.M),
+      WidgetsTableColumn(label: Text('Date '), fixedWidth: 100),
+      WidgetsTableColumn(label: Text('Transactions ')),
+      WidgetsTableColumn(label: Text(_showAmount || _showRate ? 'From ' : 'Balance ')),
       if (_showRate)
-        DataColumn2(
+        WidgetsTableColumn(
           label: WidgetsHeader(
             title: "Rate ",
             subtitle: _isReversed ? "$_targetSymbol - $_selectedSymbol" : "$_selectedSymbol - $_targetSymbol",
           ),
-          size: ColumnSize.M,
         ),
-      if (_showRate || _showAmount) DataColumn2(label: Text('To '), size: ColumnSize.M),
+      if (_showRate || _showAmount) WidgetsTableColumn(label: Text('To ')),
     ];
 
     return tableColumns;
@@ -221,7 +257,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     final tx = row['tx'] as TransactionsModel;
     final canSelect = tx.isActive || tx.isPartial;
 
-    return DataRow(
+    return WidgetsTableRow(
       selected: canSelect ? selectableIsSelected(row['uuid']) : false,
       onSelectChanged: canSelect
           ? (v) {
@@ -249,8 +285,6 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
   }
 
   Widget tableBuild() {
-    final checkboxTheme = Theme.of(context).checkboxTheme;
-
     return SizedBox(
       width: double.infinity,
       height: tableCalculateAdjustedMaxHeight(),
@@ -259,29 +293,49 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
         data: tableData,
         rowBuilder: tableBuildRow,
         columnCount: tableColumns.length,
-        childBuilder: (rows) => DataTable2(
-          scrollController: tableScrollController,
-          headingCheckboxTheme: checkboxTheme,
-          datarowCheckboxTheme: checkboxTheme,
-          showHeadingCheckBox: true,
-          showCheckboxColumn: true,
-          minWidth: 800,
-          columnSpacing: 12,
-          horizontalMargin: 12,
-          headingRowHeight: tableHeadingHeight,
-          dataRowHeight: tableRowHeight,
-          isHorizontalScrollBarVisible: false,
-          empty: Center(
-            child: Text("No transactions available", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-          ),
-          onSelectAll: (bool? selected) {
-            selectableOnSelectAll(() => tableData.map((r) => r['uuid'] as String))(selected);
-            _updateField();
-            _updateTableState();
-          },
-          columns: tableColumns,
-          rows: rows,
-        ),
+        childBuilder: (rows, hController) {
+          final Decimal rate = rateableAmount == null ? Decimal.zero : rateableParseToDecimal(rateableAmount!, reverse: _isReversed);
+          final String targetSymbol = rateableTarget != null ? _cryptoController.getSymbol(rateableTarget!) ?? "" : "";
+
+          final bool isRateMode = _mode == TransactionsDialogBatchTradeMode.rate;
+          final bool showRate = isRateMode && rate > Decimal.zero && targetSymbol.isNotEmpty;
+          final bool showAmount = !isRateMode && targetSymbol.isNotEmpty && _toAmount > Decimal.zero && _fromAmount > Decimal.zero;
+
+          final Decimal source = showAmount && _fromAmount > Decimal.zero ? _fromAmount : _sourceAmount;
+          final Decimal resultValue = !isRateMode ? _toAmount : Math.multiply(source, rate);
+
+          return WidgetsTable(
+            scrollController: tableScrollController,
+            horizontalScrollController: hController,
+            showFooter: true,
+            showCheckbox: true,
+            minWidth: 800,
+
+            isHorizontalScrollBarVisible: false,
+            empty: Center(
+              child: Text("No transactions available", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+            ),
+            onSelectAll: (bool? selected) {
+              selectableOnSelectAll(() => tableData.map((r) => r['uuid'] as String))(selected);
+              _updateField();
+              _updateTableState();
+            },
+            columns: tableColumns,
+            rows: rows,
+            footers: [
+              WidgetsTableRow(
+                cells: [
+                  const DataCell(Text('Total')),
+                  const DataCell(Text(' ')),
+                  DataCell(WidgetsTextSelectable('${Utils.formatSmartDecimal(source, smartDecimal: false)} $_selectedSymbol')),
+                  if (showRate) const DataCell(Text('')),
+                  if (showRate || showAmount)
+                    DataCell(WidgetsTextSelectable('${Utils.formatSmartDecimal(resultValue, smartDecimal: false)} $targetSymbol')),
+                ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -308,7 +362,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
                   children: [
                     if (txs.isNotEmpty) _buildModeSwitch(),
                     if (txs.isNotEmpty) _buildForm(),
-                    if (txs.isNotEmpty) Column(spacing: 4, children: [tableBuild(), _buildTotal()]),
+                    if (txs.isNotEmpty) tableBuild(),
                     if (txs.isEmpty)
                       const Center(
                         child: Text("No transactions to trade", style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
@@ -321,46 +375,6 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
             if (_isProcessing) WidgetsAsyncLoader.mask(),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildTotal() {
-    final Decimal rate = rateableAmount == null ? Decimal.zero : rateableParseToDecimal(rateableAmount!, reverse: _isReversed);
-    final String targetSymbol = rateableTarget != null ? _cryptoController.getSymbol(rateableTarget!) ?? "" : "";
-
-    final bool isRateMode = _mode == TransactionsDialogBatchTradeMode.rate;
-    final bool showRate = isRateMode && rate > Decimal.zero && targetSymbol.isNotEmpty;
-    final bool showAmount = !isRateMode && targetSymbol.isNotEmpty && _toAmount > Decimal.zero && _fromAmount > Decimal.zero;
-
-    final Decimal source = showAmount && _fromAmount > Decimal.zero ? _fromAmount : _sourceAmount;
-    final Decimal resultValue = !isRateMode ? _toAmount : Math.multiply(source, rate);
-
-    return SizedBox(
-      width: double.infinity,
-      height: AppTheme.tableDataRowMinHeight,
-      child: DataTable2(
-        minWidth: 800,
-        columnSpacing: 12,
-        horizontalMargin: 12,
-        headingRowHeight: AppTheme.tableDataRowMinHeight,
-        dataRowHeight: AppTheme.tableDataRowMinHeight,
-        isHorizontalScrollBarVisible: false,
-        columns: [
-          DataColumn2(label: Text('        Total'), fixedWidth: 130),
-          DataColumn2(label: Text(' '), size: ColumnSize.M),
-          DataColumn2(
-            label: WidgetsTextSelectable('${Utils.formatSmartDecimal(source, smartDecimal: false)} $_selectedSymbol'),
-            size: ColumnSize.M,
-          ),
-          if (showRate) DataColumn2(label: Text(''), size: ColumnSize.M),
-          if (showRate || showAmount)
-            DataColumn2(
-              label: WidgetsTextSelectable('${Utils.formatSmartDecimal(resultValue, smartDecimal: false)} $targetSymbol'),
-              size: ColumnSize.M,
-            ),
-        ],
-        rows: [],
       ),
     );
   }

@@ -207,7 +207,7 @@ class _TransactionsActiveViewState extends State<TransactionsActiveView>
                 parentContext: context,
                 theme: theme,
                 isOpen: states.get("tx-group-active-open-$key", defaultValue: true),
-                scrollController: scrollToUtil.controller,
+                vController: scrollToUtil.controller,
                 selectableGroup: selectableGroup,
                 positionTop: cardTop,
               ),

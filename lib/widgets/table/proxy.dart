@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import 'box.dart';
 
 class WidgetsTableProxy extends SingleChildRenderObjectWidget {
-  final ScrollController controller;
+  final ScrollController vController;
+  final ScrollController? hController;
   final double headerHeight;
   final double rowHeight;
   final double topOffset;
@@ -12,19 +13,21 @@ class WidgetsTableProxy extends SingleChildRenderObjectWidget {
 
   const WidgetsTableProxy({
     super.key,
-    required this.controller,
+    required this.vController,
     required super.child,
     this.headerHeight = 50.0,
     this.rowHeight = 42.0,
     this.topOffset = 70.0,
     this.minHeight = 126.0,
     this.background = Colors.black,
+    this.hController,
   });
 
   @override
   WidgetsTableBox createRenderObject(BuildContext context) {
     return WidgetsTableBox(
-      controller: controller,
+      vController: vController,
+      hController: hController,
       headerHeight: headerHeight,
       rowHeight: rowHeight,
       topOffset: topOffset,
@@ -36,7 +39,8 @@ class WidgetsTableProxy extends SingleChildRenderObjectWidget {
   @override
   void updateRenderObject(BuildContext context, WidgetsTableBox renderObject) {
     renderObject
-      ..controller = controller
+      ..vController = vController
+      ..hController = hController
       ..headerHeight = headerHeight
       ..rowHeight = rowHeight
       ..topOffset = topOffset

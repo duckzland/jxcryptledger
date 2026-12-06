@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:data_table_2/data_table_2.dart';
 import 'package:flutter/material.dart';
 
 import '../../../app/exceptions.dart';
@@ -16,6 +15,9 @@ import '../../../widgets/fields/accent_colors.dart';
 import '../../../widgets/fields/textarea.dart';
 import '../../../widgets/header.dart';
 import '../../../widgets/notify.dart';
+import '../../../widgets/table/column.dart';
+import '../../../widgets/table/row.dart';
+import '../../../widgets/table/table.dart';
 import '../../../widgets/virtualized/table/single.dart';
 import '../../../widgets/text/selectable.dart';
 import '../../../widgets/with_tooltip.dart';
@@ -115,10 +117,10 @@ class _TransactionsDialogsBatchEditState extends State<TransactionsDialogsBatchE
   List<DataColumn> tableBuildColumns() {
     if (tableColumns.isEmpty) {
       tableColumns = [
-        DataColumn2(label: Text('Date '), fixedWidth: 100),
-        DataColumn2(label: Text('Transactions '), size: ColumnSize.M),
-        DataColumn2(label: Text('Balance '), size: ColumnSize.M),
-        DataColumn2(label: Text('Status '), fixedWidth: 140),
+        WidgetsTableColumn(label: Text('Date '), fixedWidth: 100),
+        WidgetsTableColumn(label: Text('Transactions ')),
+        WidgetsTableColumn(label: Text('Balance ')),
+        WidgetsTableColumn(label: Text('Status '), fixedWidth: 140),
       ];
     }
     return tableColumns;
@@ -127,7 +129,7 @@ class _TransactionsDialogsBatchEditState extends State<TransactionsDialogsBatchE
   DataRow tableBuildRow(Map<String, dynamic> row) {
     final tx = row['tx'] as TransactionsModel;
 
-    return DataRow(
+    return WidgetsTableRow(
       selected: selectableIsSelected(row['uuid']),
       onSelectChanged: (v) {
         selectableSetSelected(row['uuid'], v!);
@@ -142,8 +144,6 @@ class _TransactionsDialogsBatchEditState extends State<TransactionsDialogsBatchE
   }
 
   Widget tableBuild() {
-    final checkboxTheme = Theme.of(context).checkboxTheme;
-
     return SizedBox(
       width: double.infinity,
       height: tableCalculateAdjustedMaxHeight(),
@@ -152,21 +152,17 @@ class _TransactionsDialogsBatchEditState extends State<TransactionsDialogsBatchE
         data: tableData,
         rowBuilder: tableBuildRow,
         columnCount: tableColumns.length,
-        childBuilder: (rows) => DataTable2(
+        childBuilder: (rows, hController) => WidgetsTable(
           scrollController: tableScrollController,
-          headingCheckboxTheme: checkboxTheme,
-          datarowCheckboxTheme: checkboxTheme,
-          showHeadingCheckBox: true,
-          showCheckboxColumn: true,
+          horizontalScrollController: hController,
+          showCheckbox: true,
           minWidth: 800,
-          columnSpacing: 12,
-          horizontalMargin: 12,
-          headingRowHeight: tableHeadingHeight,
-          dataRowHeight: tableRowHeight,
+
           isHorizontalScrollBarVisible: false,
           empty: Center(
             child: Text("No transactions available", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
           ),
+          isAllSelected: selectableIsAllSelected(() => tableData.map((r) => r['uuid'] as String)),
           onSelectAll: selectableOnSelectAll(() => tableData.map((r) => r['uuid'] as String)),
           columns: tableColumns,
           rows: rows,

@@ -1,15 +1,15 @@
-import 'package:data_table_2/data_table_2.dart';
 import 'package:flutter/material.dart';
 
 import '../../../app/theme.dart';
 import '../../table/proxy.dart';
+import '../../table/row.dart';
 
 abstract class WidgetsVirtualizedTableBase<T> extends StatefulWidget {
   final ScrollController controller;
   final List<T> data;
   final DataRow Function(T row) rowBuilder;
   final int columnCount;
-  final Widget Function(List<DataRow> rows) childBuilder;
+  final Widget Function(List<DataRow> rows, ScrollController vController) childBuilder;
 
   final double headerHeight;
   final double rowHeight;
@@ -56,6 +56,8 @@ abstract class WidgetsVirtualizedTableBaseState<T, W extends WidgetsVirtualizedT
 
   (int rawStart, int rawEnd) computeRawRange(ScrollPosition pos);
 
+  final ScrollController hController = ScrollController();
+
   @override
   void initState() {
     super.initState();
@@ -84,6 +86,7 @@ abstract class WidgetsVirtualizedTableBaseState<T, W extends WidgetsVirtualizedT
   @override
   void dispose() {
     widget.controller.removeListener(_refreshState);
+    hController.dispose();
     super.dispose();
   }
 
@@ -154,7 +157,7 @@ abstract class WidgetsVirtualizedTableBaseState<T, W extends WidgetsVirtualizedT
 
     if (!widget.controller.hasClients) {
       return [
-        DataRow2(
+        WidgetsTableRow(
           key: const ValueKey('table_loader'),
           specificRowHeight: widget.data.length * widget.rowHeight,
           cells: [
@@ -191,8 +194,8 @@ abstract class WidgetsVirtualizedTableBaseState<T, W extends WidgetsVirtualizedT
     return rows;
   }
 
-  DataRow2 _buildSpacerRow(int rowCount, String id) {
-    return DataRow2(
+  WidgetsTableRow _buildSpacerRow(int rowCount, String id) {
+    return WidgetsTableRow(
       key: ValueKey('spacer_$id'),
       specificRowHeight: rowCount * widget.rowHeight,
       cells: List.generate(widget.columnCount, (_) => const DataCell(SizedBox.shrink()), growable: false),
@@ -202,13 +205,14 @@ abstract class WidgetsVirtualizedTableBaseState<T, W extends WidgetsVirtualizedT
   @override
   Widget build(BuildContext context) {
     return WidgetsTableProxy(
-      controller: widget.controller,
+      vController: widget.controller,
+      hController: hController,
       headerHeight: widget.headerHeight,
       rowHeight: widget.rowHeight,
       topOffset: widget.topOffset,
       minHeight: widget.minHeight,
       background: widget.background,
-      child: widget.childBuilder(_buildRows()),
+      child: widget.childBuilder(_buildRows(), hController),
     );
   }
 }

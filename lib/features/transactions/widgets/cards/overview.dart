@@ -1,4 +1,3 @@
-import 'package:data_table_2/data_table_2.dart';
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 
@@ -15,9 +14,11 @@ import '../../../../mixins/table.dart';
 
 import '../../../../widgets/buttons/action.dart';
 import '../../../../widgets/table/column.dart';
-import '../../../../widgets/table/proxy.dart';
+import '../../../../widgets/table/row.dart';
+import '../../../../widgets/table/table.dart';
 import '../../../../widgets/text/balance.dart';
 import '../../../../widgets/text/selectable.dart';
+import '../../../../widgets/virtualized/table/multiple.dart';
 import '../../../../widgets/with_tooltip.dart';
 import '../../../../widgets/header.dart';
 import '../../../../widgets/panel.dart';
@@ -99,9 +100,8 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
   Decimal _currentUsd = Decimal.zero;
   Decimal _finalizedBalance = Decimal.zero;
 
-  // Map<int, Decimal> _capitalUsed = {};
-
   bool _isOpen = true;
+  bool _isCompound = false;
 
   CryptosController get _cryptosController => CoreLocator.getit<CryptosController>();
 
@@ -163,9 +163,7 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
     }
 
     if (oldWidget.isOpen != widget.isOpen) {
-      setState(() {
-        _isOpen = widget.isOpen;
-      });
+      _isOpen = widget.isOpen;
     }
 
     if (txController.isBothEqualGroup(oldWidget.transactions, widget.transactions)) {
@@ -222,11 +220,9 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
       final gainLevel = compoundedGain > Decimal.zero ? (compoundedGain == Decimal.zero ? 0.0 : 1.0) : -1.0;
 
       tableData.add({
-        'source': tx.isCapital ? 'Capital' : '${tx.srAmountText} $sourceCoinSymbol',
-        'rate': tx.isCapital ? ' - ' : '${tx.rateText} $_resultSymbol/$sourceCoinSymbol',
-        'usd': usdValue != Decimal.zero ? Utils.formatSmartDecimal(usdValue, limitDecimals: 2) : '-',
-        'capital': capitalUsed == Decimal.zero ? ' - ' : "${Utils.formatSmartDecimal(capitalUsed)} $rootSymbol",
-        'compound': compoundedGain == Decimal.zero ? null : Utils.formatSmartDecimal(compoundedGain),
+        'usdRaw': usdValue == Decimal.zero ? null : usdValue,
+        'capitalRaw': capitalUsed == Decimal.zero ? null : capitalUsed,
+        'compoundRaw': compoundedGain == Decimal.zero ? null : compoundedGain,
         'gainLevel': gainLevel,
         'tx': tx,
 
@@ -242,35 +238,31 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
   }
 
   List<DataColumn> tableBuildColumns() {
-    final hasCompound = _compoundCache.values.fold<Decimal>(Decimal.zero, (sum, co) => Math.add(sum, co)) != Decimal.zero;
-
     tableColumns = [
       WidgetsTableColumn(label: Text('Date '), fixedWidth: 100, onSort: sortableSorters["timestamp"]),
-      WidgetsTableColumn(label: Text('From '), size: ColumnSize.M, onSort: sortableSorters["srAmount"]),
+      WidgetsTableColumn(label: Text('From '), onSort: sortableSorters["srAmount"]),
       WidgetsTableColumn(
         label: WidgetsHeader(title: 'To ', subtitle: _resultSymbol),
-        size: ColumnSize.M,
+
         onSort: sortableSorters["rrAmount"],
       ),
       WidgetsTableColumn(
         label: WidgetsHeader(title: 'Balance ', subtitle: _resultSymbol),
-        size: ColumnSize.S,
+
         onSort: sortableSorters["balance"],
       ),
       WidgetsTableColumn(
         label: WidgetsHeader(title: 'Balance ', subtitle: 'USDT'),
-        size: ColumnSize.S,
+
         onSort: sortableSorters["balance"],
       ),
-      WidgetsTableColumn(label: Text('Exchanged Rate '), size: ColumnSize.M, onSort: sortableSorters["rate"]),
+      WidgetsTableColumn(label: Text('Exchanged Rate '), onSort: sortableSorters["rate"]),
       WidgetsTableColumn(
-        size: ColumnSize.S,
         label: WidgetsHeader(title: 'Capital Used '),
         onSort: sortableSorters["capital"],
       ),
-      if (hasCompound)
+      if (_isCompound)
         WidgetsTableColumn(
-          size: ColumnSize.S,
           label: WidgetsHeader(title: 'Co. Gain ', subtitle: _resultSymbol),
           onSort: sortableSorters["compound"],
         ),
@@ -283,9 +275,8 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
   DataRow tableBuildRow(Map<String, dynamic> row) {
     final tx = row['tx'] as TransactionsModel;
     final canSelect = tx.isActive || tx.isPartial;
-    final hasCompound = _compoundCache.values.fold<Decimal>(Decimal.zero, (sum, co) => Math.add(sum, co)) != Decimal.zero;
 
-    return DataRow2(
+    return WidgetsTableRow(
       key: ValueKey(tx.uuid),
       selected: canSelect ? selectableIsSelected(tx.uuid) : false,
       onSelectChanged: canSelect
@@ -300,19 +291,34 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
       cells: [
         DataCell(WidgetsWithTooltip(WidgetsTextSelectable(tx.timestampAsFormattedDate), tx.noteText, tx.meta['accent_color'])),
 
-        DataCell(WidgetsTextSelectable(row['source'])),
+        DataCell(WidgetsTextSelectable(row['source'] ??= tx.isCapital ? 'Capital' : '${tx.srAmountText} ${row['_sourceSymbol']}')),
 
         DataCell(WidgetsTextSelectable(tx.rrAmountText)),
 
         DataCell(WidgetsTextSelectable(tx.balanceText)),
 
-        DataCell(WidgetsTextSelectable(row['usd'])),
+        DataCell(
+          WidgetsTextSelectable(row['usd'] ??= row['usdRaw'] == null ? '-' : Utils.formatSmartDecimal(row['usdRaw'], limitDecimals: 2)),
+        ),
 
-        DataCell(WidgetsTextSelectable(row['rate'])),
+        DataCell(WidgetsTextSelectable(row['rate'] ??= tx.isCapital ? ' - ' : '${tx.rateText} $_resultSymbol/${row['_sourceSymbol']}')),
 
-        DataCell(WidgetsTextSelectable(row['capital'])),
+        DataCell(
+          WidgetsTextSelectable(
+            row['capital'] ??= row['capitalRaw'] == null
+                ? ' - '
+                : "${Utils.formatSmartDecimal(row['capitalRaw'])} ${row['_capitalSymbol']}",
+          ),
+        ),
 
-        if (hasCompound) DataCell(WidgetsTextBalance(text: row['compound'] ?? "-", value: row['gainLevel'], hidePrefix: true)),
+        if (_isCompound)
+          DataCell(
+            WidgetsTextBalance(
+              text: row['compound'] ??= row['compoundRaw'] == null ? '-' : Utils.formatSmartDecimal(row['compoundRaw']),
+              value: row['gainLevel'],
+              hidePrefix: true,
+            ),
+          ),
 
         DataCell(
           Row(
@@ -348,37 +354,32 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
     return SizedBox(
       width: double.infinity,
       height: tableCalculateHeight(),
-      child: WidgetsTableProxy(
+      child: WidgetsVirtualizedTableMultiple<Map<String, dynamic>>(
         controller: widget.scrollController,
-        child: DataTable2(
+        positionTop: widget.positionTop,
+        data: tableData,
+        rowBuilder: tableBuildRow,
+        columnCount: tableBuildColumns().length,
+        childBuilder: (rows, hController) => WidgetsTable(
           key: Key("table-overview-${widget.id}"),
-          headingCheckboxTheme: widget.theme.checkboxTheme,
-          datarowCheckboxTheme: widget.theme.checkboxTheme,
+          isAllSelected: selectableIsAllSelected(() => txs.where((tx) => tx.isActive || tx.isPartial).map((tx) => tx.uuid)),
           onSelectAll: selectableOnSelectAll(
-            () => tableData
-                .where((r) {
-                  final tx = r['tx'] as TransactionsModel;
-                  return tx.isActive || tx.isPartial;
-                })
-                .map((r) => (r['tx'] as TransactionsModel).uuid),
+            () => txs.where((tx) => tx.isActive || tx.isPartial).map((tx) => tx.uuid),
             onChanged: () {
               setState(() {
                 _calculateProfitLoss();
               });
             },
           ),
-          showHeadingCheckBox: isActive,
-          showCheckboxColumn: isActive,
+
+          showCheckbox: true,
           minWidth: 1200,
-          columnSpacing: 12,
-          horizontalMargin: 12,
-          headingRowHeight: tableHeadingHeight,
-          dataRowHeight: tableRowHeight,
+          horizontalScrollController: hController,
           sortColumnIndex: sortableColumnIndex,
           sortAscending: sortableAscending,
           isHorizontalScrollBarVisible: false,
-          columns: tableBuildColumns(),
-          rows: tableData.map(tableBuildRow).toList(growable: false),
+          columns: tableColumns,
+          rows: rows,
         ),
       ),
     );
@@ -532,6 +533,8 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
     for (final tx in stxs) {
       _totalGain = Math.add(_totalGain, _compoundCache[tx.tid] ??= _calc.totalCompoundedProfitLoss(tx, txsMap: txsMap));
     }
+
+    _isCompound = _compoundCache.values.fold<Decimal>(Decimal.zero, (sum, co) => Math.add(sum, co)) != Decimal.zero;
   }
 
   void _toggleShowAction(WidgetsButtonsActionState b) {

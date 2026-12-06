@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:data_table_2/data_table_2.dart';
 
 import '../../app/content.dart';
 import '../../app/exceptions.dart';
-import '../../app/theme.dart';
 import '../../core/locator.dart';
 import '../../core/scrollto.dart';
 import '../../core/utils.dart';
@@ -23,6 +21,9 @@ import '../../widgets/panel.dart';
 import '../../widgets/screens/empty.dart';
 import '../../widgets/screens/fetch_cryptos.dart';
 import '../../widgets/separator.dart';
+import '../../widgets/table/column.dart';
+import '../../widgets/table/row.dart';
+import '../../widgets/table/table.dart';
 import '../../widgets/virtualized/table/single.dart';
 import '../../widgets/text/selectable.dart';
 import '../cryptos/controller.dart';
@@ -187,14 +188,14 @@ class _WatchersPageState extends State<WatchersPage>
   List<DataColumn> tableBuildColumns() {
     if (tableColumns.isEmpty) {
       tableColumns = [
-        DataColumn2(label: Text("From "), onSort: sortableSorters["srId"]),
-        DataColumn2(label: Text("To "), onSort: sortableSorters["rrId"]),
-        DataColumn2(label: Text("Ops "), onSort: sortableSorters["ops"]),
-        DataColumn2(label: Text("Rate "), onSort: sortableSorters["rate"]),
-        DataColumn2(label: Text("Sent "), onSort: sortableSorters["sent"]),
-        DataColumn2(label: Text("Limit "), onSort: sortableSorters["limit"]),
-        DataColumn2(label: Text("Duration "), onSort: sortableSorters["duration"]),
-        DataColumn2(label: Text("Action "), fixedWidth: 110),
+        WidgetsTableColumn(label: Text("From "), onSort: sortableSorters["srId"]),
+        WidgetsTableColumn(label: Text("To "), onSort: sortableSorters["rrId"]),
+        WidgetsTableColumn(label: Text("Ops "), onSort: sortableSorters["ops"]),
+        WidgetsTableColumn(label: Text("Rate "), onSort: sortableSorters["rate"]),
+        WidgetsTableColumn(label: Text("Sent "), onSort: sortableSorters["sent"]),
+        WidgetsTableColumn(label: Text("Limit "), onSort: sortableSorters["limit"]),
+        WidgetsTableColumn(label: Text("Duration "), onSort: sortableSorters["duration"]),
+        WidgetsTableColumn(label: Text("Action "), fixedWidth: 110),
       ];
     }
     return tableColumns;
@@ -202,7 +203,7 @@ class _WatchersPageState extends State<WatchersPage>
 
   DataRow tableBuildRow(Map<String, dynamic> row) {
     final WatchersModel tx = row['tx'];
-    return DataRow(
+    return WidgetsTableRow(
       cells: [
         DataCell(WidgetsTextSelectable(_cryptosController.getSymbol(tx.srId) ?? 'Unknown Coin')),
         DataCell(WidgetsTextSelectable(_cryptosController.getSymbol(tx.rrId) ?? 'Unknown Coin')),
@@ -231,14 +232,12 @@ class _WatchersPageState extends State<WatchersPage>
         data: tableData,
         rowBuilder: tableBuildRow,
         columnCount: tableColumns.length,
-        childBuilder: (rows) => DataTable2(
+        childBuilder: (rows, hController) => WidgetsTable(
           scrollController: scrollToUtil.controller,
+          horizontalScrollController: hController,
           minWidth: 1200,
-          columnSpacing: 12,
-          horizontalMargin: 12,
-          headingRowHeight: AppTheme.tableHeadingRowHeight,
-          dataRowHeight: AppTheme.tableDataRowMinHeight,
-          showCheckboxColumn: false,
+
+          showCheckbox: false,
           sortColumnIndex: sortableColumnIndex,
           sortAscending: sortableAscending,
           isHorizontalScrollBarVisible: false,

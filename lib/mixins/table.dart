@@ -17,9 +17,11 @@ mixin MixinsTable<T extends StatefulWidget> on State<T>, MixinsState {
 
   double tableCalculateAdjustedMaxHeight() {
     double maxHeight = states.get('viewport-height', defaultValue: -1.00);
+    final footerHeight = tableHeadingHeight * 2;
 
-    final suggestedHeight = (tableData.length * tableRowHeight) + tableHeadingHeight + tableHeadingHeightOffset;
-    final minimumHeight = (tableMinimumRowEntries * tableRowHeight) + tableHeadingHeight + tableHeadingHeightOffset + tableHeightOffset;
+    final suggestedHeight = (tableData.length * tableRowHeight) + tableHeadingHeight + tableHeadingHeightOffset + footerHeight;
+    final minimumHeight =
+        (tableMinimumRowEntries * tableRowHeight) + tableHeadingHeight + tableHeadingHeightOffset + tableHeightOffset + footerHeight;
 
     if (maxHeight < minimumHeight) {
       return suggestedHeight;
@@ -28,7 +30,7 @@ mixin MixinsTable<T extends StatefulWidget> on State<T>, MixinsState {
     maxHeight -= tableHeightOffset;
     maxHeight = maxHeight * tableHeightPercentageFromViewport;
     if (maxHeight > 0 && suggestedHeight > maxHeight) {
-      maxHeight -= tableHeadingHeight + tableHeadingHeightOffset;
+      maxHeight -= tableHeadingHeight + tableHeadingHeightOffset + footerHeight;
       final rowsFit = (maxHeight / tableRowHeight).floor();
 
       int clampedRows;

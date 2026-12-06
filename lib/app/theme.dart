@@ -141,6 +141,14 @@ class AppTheme {
   static const double tableHeadingRowHeight = 50;
   static const double tableDataRowMinHeight = 42;
 
+  static const double tableHorizontalMargin = 12;
+  static const double tableColumnSpacing = 12;
+
+  static const double tableDividerThickness = 1;
+
+  static final tableHeadingTextStyle = text500.copyWith(fontSize: 14);
+  static final tableDataTextStyle = text400.copyWith(fontSize: 13);
+
   static const EdgeInsets menuPadding = EdgeInsets.symmetric(vertical: 4);
   static const EdgeInsets inputPadding = EdgeInsets.symmetric(vertical: 12, horizontal: 12);
 
@@ -374,7 +382,7 @@ class AppTheme {
       dataTableTheme: DataTableThemeData(
         headingRowColor: WidgetStateProperty.all(tableHeaderBg),
         headingTextStyle: text500.copyWith(fontSize: 14),
-        headingRowHeight: tableHeadingRowHeight,
+
         dataRowColor: WidgetStateProperty.all(tableRowBg),
         dataTextStyle: text400.copyWith(fontSize: 13),
         dataRowMinHeight: tableDataRowMinHeight,
