@@ -46,7 +46,6 @@ class WidgetsTable extends StatelessWidget {
   final Widget? empty;
 
   static const _headingRowKey = ValueKey('heading_row');
-  static const _footerRowKey = ValueKey('footer_row');
 
   static const _rowBorder = Border(
     bottom: BorderSide(color: AppTheme.divider, width: AppTheme.tableDividerThickness),
@@ -237,9 +236,9 @@ class WidgetsTable extends StatelessWidget {
             ),
           ),
       if (footers != null)
-        for (final footer in footers)
+        for (final (n, footer) in footers.indexed)
           _buildRow(
-            key: _footerRowKey,
+            key: ValueKey('footer_row-$n'),
             decoration: const BoxDecoration(border: _footerBorder, color: AppTheme.tableHeaderBg),
             cell: (i) => _buildCell(label: footer.cells[i], height: headingRowHeight, textStyle: AppTheme.tableFooterTextStyle),
           ),
