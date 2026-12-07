@@ -1,4 +1,3 @@
-import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 
 import '../../../app/theme.dart';
@@ -91,21 +90,7 @@ class _TransactionHistoryState extends State<TransactionHistory>
 
   @override
   double scrollToGroupGetGroupHeight(String id, List<TransactionsModel> atxs, double currentWidth) {
-    double baseHeight = 59.0;
-    final depth = _cacheDepth[id] ?? 0;
-    final innerWidth = currentWidth - 20.0 - (depth * 24.0);
-
-    if (innerWidth < 260) {
-      baseHeight += 32;
-
-      final tx = txController.getIndexedMap()[id];
-      final hasBalance = tx != null && tx.balance > Decimal.zero;
-      if (hasBalance) {
-        baseHeight += 46;
-      }
-    }
-
-    return baseHeight;
+    return 59.0;
   }
 
   @override

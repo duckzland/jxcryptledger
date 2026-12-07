@@ -174,6 +174,17 @@ class _TransactionsWidgetsCardsTreeState extends State<TransactionsWidgetsCardsT
             mainAxisSize: MainAxisSize.min,
             spacing: 8,
             children: [
+              if (widget.hasLeaf)
+                WidgetsButtonsAction(
+                  key: const Key("toggle-show-button"),
+                  icon: _expanded ? Icons.expand_less : Icons.expand_more,
+                  padding: btnPadding,
+                  iconSize: iconSize,
+                  minimumSize: btnSize,
+                  tooltip: _expanded ? "Hide table" : "Show table",
+                  onPressed: _handleToggleChevron,
+                ),
+
               if (!widget.simpleMode)
                 TransactionsWidgetsButtonsAction(
                   parentContext: context,
@@ -191,16 +202,7 @@ class _TransactionsWidgetsCardsTreeState extends State<TransactionsWidgetsCardsT
                   hasTradeableLeaf: widget.hasTradeableLeaf,
                   onAction: widget.onAction ?? () {},
                   allowBalanceSnapshot: true,
-                ),
-              if (widget.hasLeaf)
-                WidgetsButtonsAction(
-                  key: const Key("toggle-show-button"),
-                  icon: _expanded ? Icons.expand_less : Icons.expand_more,
-                  padding: btnPadding,
-                  iconSize: iconSize,
-                  minimumSize: btnSize,
-                  tooltip: _expanded ? "Hide table" : "Show table",
-                  onPressed: _handleToggleChevron,
+                  maxVisible: 1,
                 ),
             ],
           )
@@ -210,44 +212,23 @@ class _TransactionsWidgetsCardsTreeState extends State<TransactionsWidgetsCardsT
       color: _bgColor,
       elevation: 0,
       margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.only(top: 6, bottom: 6, left: 12, right: 12),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final isNarrow = constraints.maxWidth < 260;
-
-            if (isNarrow) {
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 8,
-                children: [
-                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [statusWidget, ?trailing]),
-                  _wrapHorizScroll(
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 8,
-                      children: [titleWidget, ?balanceWidget],
-                    ),
-                  ),
-                ],
-              );
-            }
-
-            return Row(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return Padding(
+            padding: const EdgeInsets.only(top: 6, bottom: 6, left: 12, right: 12),
+            child: Row(
+              spacing: 8,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
+                ?trailing,
+                statusWidget,
                 Expanded(
-                  child: _wrapHorizScroll(
-                    Row(spacing: 20, mainAxisSize: MainAxisSize.min, children: [statusWidget, titleWidget, ?balanceWidget]),
-                  ),
+                  child: _wrapHorizScroll(Row(spacing: 20, mainAxisSize: MainAxisSize.min, children: [titleWidget, ?balanceWidget])),
                 ),
-                if (trailing != null) ...[const SizedBox(width: 8), trailing],
               ],
-            );
-          },
-        ),
+            ),
+          );
+        },
       ),
     );
   }

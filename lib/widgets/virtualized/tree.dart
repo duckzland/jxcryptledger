@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import '../../app/theme.dart';
 import 'list.dart';
@@ -92,30 +94,48 @@ class _WidgetsVirtualizedTreeState extends State<WidgetsVirtualizedList> {
   @override
   Widget build(BuildContext context) {
     final color = widget.lineColor ?? AppTheme.treeConnector;
+    final maxDepth = _depths.isEmpty ? 0 : _depths.reduce(math.max);
 
-    return WidgetsVirtualizedList(
-      controller: widget.controller,
-      itemCount: widget.itemCount,
-      separatorHeight: widget.separatorHeight,
-      itemHeightBuilder: widget.itemHeightBuilder,
-      pager: widget.pager,
-      itemBuilder: (context, index, itemTop, itemHeight) {
-        final depth = _depths[index];
+    const double minCardWidth = 260.0;
+    final double minTotalWidth = (maxDepth * widget.indentWidth) + minCardWidth;
 
-        return CustomPaint(
-          painter: _TreeLinePainter(
-            depth: depth,
-            hasChildren: _hasChildren[index],
-            isLastChild: _isLastChild[index],
-            ancestorContinues: _ancestorContinues[index],
-            indentWidth: widget.indentWidth,
-            separatorHeight: widget.separatorHeight,
-            color: color,
-            strokeWidth: widget.strokeWidth,
-          ),
-          child: Padding(
-            padding: EdgeInsets.only(left: depth * widget.indentWidth),
-            child: widget.itemBuilder(context, index, itemTop, itemHeight),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final double contentWidth = math.max(constraints.maxWidth, minTotalWidth);
+
+        return Scrollbar(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(
+              width: contentWidth,
+              child: WidgetsVirtualizedList(
+                controller: widget.controller,
+                itemCount: widget.itemCount,
+                separatorHeight: widget.separatorHeight,
+                itemHeightBuilder: widget.itemHeightBuilder,
+                pager: widget.pager,
+                itemBuilder: (context, index, itemTop, itemHeight) {
+                  final depth = _depths[index];
+
+                  return CustomPaint(
+                    painter: _TreeLinePainter(
+                      depth: depth,
+                      hasChildren: _hasChildren[index],
+                      isLastChild: _isLastChild[index],
+                      ancestorContinues: _ancestorContinues[index],
+                      indentWidth: widget.indentWidth,
+                      separatorHeight: widget.separatorHeight,
+                      color: color,
+                      strokeWidth: widget.strokeWidth,
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.only(left: depth * widget.indentWidth),
+                      child: widget.itemBuilder(context, index, itemTop, itemHeight),
+                    ),
+                  );
+                },
+              ),
+            ),
           ),
         );
       },

@@ -88,64 +88,48 @@ class TransactionsDialogsDetails extends StatelessWidget with MixinsState {
     final rootSymbol = _cryptosController.getSymbol(root?.srId ?? 0);
     final txsMap = _txController.getIndexedMap();
     final capitalUsed = _calc.totalCapitalUsed(tx, txsMap: txsMap);
+    final comp = Utils.sanitizeFractalDecimal(_calc.totalCompoundedProfitLoss(tx, txsMap: txsMap));
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth > 800) {
-          return Row(
-            spacing: 10,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: WidgetsHeader(title: tx.timestampAsFormattedDate, subtitle: "Date", reversed: true, selectable: true),
+        return Wrap(
+          spacing: 40,
+          runSpacing: 10,
+          children: [
+            WidgetsHeader(title: tx.timestampAsFormattedDate, subtitle: "Date", reversed: true, selectable: true),
+
+            WidgetsHeader(
+              title: "${tx.srAmountText} $srSymbol",
+              subtitle: (tx.isCapital) ? "Capital" : "From",
+              reversed: true,
+              selectable: true,
+            ),
+
+            if (!tx.isCapital) WidgetsHeader(title: "${tx.rrAmountText} $rrSymbol", subtitle: "To", reversed: true, selectable: true),
+
+            if (!tx.isCapital) WidgetsHeader(title: tx.rateText, subtitle: "Rate", reversed: true, selectable: true),
+
+            WidgetsHeader(title: "${tx.balanceText} $rrSymbol", subtitle: "Balance", reversed: true, selectable: true),
+
+            if (!tx.isCapital && capitalUsed > Decimal.zero)
+              WidgetsHeader(
+                title: "${Utils.formatSmartDecimal(capitalUsed)} $rootSymbol",
+                subtitle: "Capital Used",
+                reversed: true,
+                selectable: true,
               ),
-              Expanded(
-                child: WidgetsHeader(
-                  title: "${tx.srAmountText} $srSymbol",
-                  subtitle: (tx.isCapital) ? "Capital" : "From",
-                  reversed: true,
-                  selectable: true,
-                ),
+
+            if (comp > Decimal.zero)
+              WidgetsHeader(
+                title: "${Utils.formatSmartDecimal(comp)} $rrSymbol",
+                subtitle: "Comp. Profit",
+                reversed: true,
+                selectable: true,
               ),
-              if (!tx.isCapital)
-                Expanded(
-                  child: WidgetsHeader(title: "${tx.rrAmountText} $rrSymbol", subtitle: "To", reversed: true, selectable: true),
-                ),
-              if (!tx.isCapital)
-                Expanded(
-                  child: WidgetsHeader(title: tx.rateText, subtitle: "Rate", reversed: true, selectable: true),
-                ),
-              Expanded(
-                child: WidgetsHeader(title: "${tx.balanceText} $rrSymbol", subtitle: "Balance", reversed: true, selectable: true),
-              ),
-              if (!tx.isCapital && capitalUsed > Decimal.zero)
-                Expanded(
-                  child: WidgetsHeader(
-                    title: "${Utils.formatSmartDecimal(capitalUsed)} $rootSymbol",
-                    subtitle: "Capital Used",
-                    reversed: true,
-                    selectable: true,
-                  ),
-                ),
-              Expanded(
-                child: WidgetsHeader(title: tx.statusText, subtitle: "Status", reversed: true),
-              ),
-            ],
-          );
-        } else {
-          return Column(
-            spacing: 20,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              WidgetsHeader(title: tx.timestampAsFormattedDate, subtitle: "Date", reversed: true, selectable: true),
-              WidgetsHeader(title: "${tx.srAmountText} $srSymbol", subtitle: "From", reversed: true, selectable: true),
-              WidgetsHeader(title: "${tx.rrAmountText} $rrSymbol", subtitle: "To", reversed: true, selectable: true),
-              WidgetsHeader(title: tx.rateText, subtitle: "Rate", reversed: true, selectable: true),
-              WidgetsHeader(title: "${tx.balanceText} $rrSymbol", subtitle: "Balance", reversed: true, selectable: true),
-              WidgetsHeader(title: tx.statusText, subtitle: "Status", reversed: true),
-            ],
-          );
-        }
+
+            WidgetsHeader(title: tx.statusText, subtitle: "Status", reversed: true),
+          ],
+        );
       },
     );
   }
@@ -174,21 +158,7 @@ class TransactionsDialogsDetails extends StatelessWidget with MixinsState {
           parentIdBuilder: (idx) => txs[idx].isRoot ? null : txs[idx].pid,
           pager: txs.length > 30,
           itemHeightBuilder: (index, crossAxisExtent) {
-            final tx = txs[index];
-            double baseHeight = 59.0;
-            final depth = depthMap[tx.tid] ?? 0;
-            final innerWidth = crossAxisExtent - 20.0 - (depth * 24.0);
-
-            if (innerWidth < 260) {
-              baseHeight += 32;
-
-              final hasBalance = tx.balance > Decimal.zero;
-              if (hasBalance) {
-                baseHeight += 46;
-              }
-            }
-
-            return baseHeight;
+            return 59.0;
           },
           itemBuilder: (context, idx, cardTop, _) {
             final stx = txs[idx];
