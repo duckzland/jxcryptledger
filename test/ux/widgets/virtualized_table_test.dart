@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jxledger/widgets/table/column.dart';
 import 'package:jxledger/widgets/table/row.dart';
 import 'package:jxledger/widgets/table/table.dart';
-import 'package:jxledger/widgets/virtualized/table/single.dart';
 import 'package:jxledger/widgets/virtualized/table.dart';
 
 import '../../support/ux.dart';
@@ -17,10 +16,11 @@ void main() {
         home: Scaffold(
           body: SizedBox(
             height: 300,
-            child: WidgetsVirtualizedTableSingle<String>(
+            child: WidgetsVirtualizedTable<String>(
               vController: controller,
               data: const ['A', 'B', 'C'],
               columnCount: 1,
+              lateRefresh: true,
               rowBuilder: (value) => WidgetsTableRow(cells: [Text(value)]),
               childBuilder: (rows, hController) => WidgetsTable(
                 columns: const [WidgetsTableColumn(label: Text('Value'))],
@@ -42,23 +42,49 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: SizedBox(
-            height: 300,
-            child: WidgetsVirtualizedTable<String>(
-              vController: controller,
-              positionTop: 0,
-              data: const ['A', 'B', 'C'],
-              columnCount: 1,
-              rowBuilder: (value) => WidgetsTableRow(cells: [Text(value)]),
-              childBuilder: (rows, hController) => WidgetsTable(
-                columns: const [WidgetsTableColumn(label: Text('Value'))],
-                rows: rows,
-              ),
+            height: 900,
+            child: Stack(
+              children: [
+                WidgetsVirtualizedTable<String>(
+                  vController: controller,
+                  positionTop: 0,
+                  data: const ['A', 'B', 'C'],
+                  columnCount: 1,
+                  rowBuilder: (value) => WidgetsTableRow(cells: [Text(value)]),
+                  childBuilder: (rows, hController) => WidgetsTable(
+                    columns: const [WidgetsTableColumn(label: Text('Value'))],
+                    rows: rows,
+                  ),
+                ),
+                WidgetsVirtualizedTable<String>(
+                  vController: controller,
+                  positionTop: 300,
+                  data: const ['AA', 'BB', 'CC'],
+                  columnCount: 1,
+                  rowBuilder: (value) => WidgetsTableRow(cells: [Text(value)]),
+                  childBuilder: (rows, hController) => WidgetsTable(
+                    columns: const [WidgetsTableColumn(label: Text('Value'))],
+                    rows: rows,
+                  ),
+                ),
+                WidgetsVirtualizedTable<String>(
+                  vController: controller,
+                  positionTop: 600,
+                  data: const ['AAA', 'BBB', 'CCC'],
+                  columnCount: 1,
+                  rowBuilder: (value) => WidgetsTableRow(cells: [Text(value)]),
+                  childBuilder: (rows, hController) => WidgetsTable(
+                    columns: const [WidgetsTableColumn(label: Text('Value'))],
+                    rows: rows,
+                  ),
+                ),
+              ],
             ),
           ),
         ),
       ),
     );
     await settleWidgets(tester);
-    expect(find.text('B'), findsOneWidget);
+    expect(find.text('BBB'), findsOneWidget);
   });
 }
