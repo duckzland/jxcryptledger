@@ -43,7 +43,7 @@ class _WatchboardScreensMarketState extends State<WatchboardScreensMarket>
   MarketsController get _controller => CoreLocator.getit<MarketsController>();
 
   @override
-  double get tableRowHeight => AppTheme.tableDataRowMinHeight * 1.2;
+  double get tableRowHeight => AppTheme.tableWidgetsTableRowMinHeight * 1.2;
 
   @override
   String get sortableKey => "px-group-market";
@@ -110,7 +110,7 @@ class _WatchboardScreensMarketState extends State<WatchboardScreensMarket>
     return tableData;
   }
 
-  List<DataColumn> tableBuildColumns() {
+  List<WidgetsTableColumn> tableBuildColumns() {
     if (tableColumns.isEmpty) {
       tableColumns = [
         WidgetsTableColumn(label: Text('# '), fixedWidth: 50, onSort: sortableSorters["rank"]),
@@ -126,29 +126,27 @@ class _WatchboardScreensMarketState extends State<WatchboardScreensMarket>
     return tableColumns;
   }
 
-  DataRow tableBuildRow(Map<String, dynamic> row) {
+  WidgetsTableRow tableBuildRow(Map<String, dynamic> row) {
     final MarketsModel tx = row['tx'];
     return WidgetsTableRow(
       key: ValueKey(tx.uuid),
       cells: [
-        DataCell(WidgetsTextSelectable(tx.rankText)),
-        DataCell(
-          WidgetsHeader(
-            title: tx.name,
-            subtitle: tx.symbol,
-            spacing: 1,
-            reversed: true,
-            titleFontSize: 13,
-            titleFontWeight: FontWeight.w500,
-            subtitleFontSize: 10,
-          ),
+        WidgetsTextSelectable(tx.rankText),
+        WidgetsHeader(
+          title: tx.name,
+          subtitle: tx.symbol,
+          spacing: 1,
+          reversed: true,
+          titleFontSize: 13,
+          titleFontWeight: FontWeight.w500,
+          subtitleFontSize: 10,
         ),
-        DataCell(WidgetsTextSelectable(tx.priceText)),
-        DataCell(WidgetsTextBalance(text: tx.percent1hText, value: tx.percent1h?.toDouble() ?? 0)),
-        DataCell(WidgetsTextBalance(text: tx.percent24hText, value: tx.percent24h?.toDouble() ?? 0)),
-        DataCell(WidgetsTextBalance(text: tx.percent7dText, value: tx.percent7d?.toDouble() ?? 0)),
-        DataCell(WidgetsTextBalance(text: tx.percent30dText, value: tx.percent30d?.toDouble() ?? 0)),
-        DataCell(WidgetsTextSelectable(tx.marketCapText)),
+        WidgetsTextSelectable(tx.priceText),
+        WidgetsTextBalance(text: tx.percent1hText, value: tx.percent1h?.toDouble() ?? 0),
+        WidgetsTextBalance(text: tx.percent24hText, value: tx.percent24h?.toDouble() ?? 0),
+        WidgetsTextBalance(text: tx.percent7dText, value: tx.percent7d?.toDouble() ?? 0),
+        WidgetsTextBalance(text: tx.percent30dText, value: tx.percent30d?.toDouble() ?? 0),
+        WidgetsTextSelectable(tx.marketCapText),
       ],
     );
   }

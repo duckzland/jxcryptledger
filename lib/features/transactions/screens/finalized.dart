@@ -138,7 +138,7 @@ class _TransactionsFinalizedViewState extends State<TransactionsFinalizedView>
 
     if (isOpen) {
       height += 20;
-      height += (txs.length * AppTheme.tableDataRowMinHeight) + AppTheme.tableHeadingRowHeight + 12;
+      height += (txs.length * AppTheme.tableWidgetsTableRowMinHeight) + AppTheme.tableHeadingRowHeight + 12;
     }
 
     return height;

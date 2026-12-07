@@ -9,7 +9,7 @@ mixin MixinsScrollToTable<T extends StatefulWidget, K extends CoreModelWithId> {
 
   List<Map<String, dynamic>> tableData = <Map<String, dynamic>>[];
 
-  double scrollToRowHeight = AppTheme.tableDataRowMinHeight;
+  double scrollToRowHeight = AppTheme.tableWidgetsTableRowMinHeight;
   String scrollToRowIndexKey = 'uuid';
 
   void scrollToTableNewRow(K tx) {

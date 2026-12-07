@@ -1,17 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
-class WidgetsTableColumn extends DataColumn {
-  WidgetsTableColumn({
-    required Widget label,
-    super.numeric = false,
-    super.onSort,
-    super.headingRowAlignment,
-    this.fixedWidth,
-  }) : super(
-         label: WidgetsTableColumnRender(child: label),
-       );
+class WidgetsTableColumn {
+  const WidgetsTableColumn({required this.label, this.numeric = false, this.onSort, this.headingRowAlignment, this.fixedWidth});
 
+  final Widget label;
+  final bool numeric;
+  final void Function(int columnIndex, bool ascending)? onSort;
+  final MainAxisAlignment? headingRowAlignment;
   final double? fixedWidth;
 }
 

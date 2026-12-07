@@ -165,7 +165,7 @@ class _ArchivesPageState extends State<ArchivesPage>
     );
   }
 
-  List<DataColumn> tableBuildColumns() {
+  List<WidgetsTableColumn> tableBuildColumns() {
     if (tableColumns.isEmpty) {
       tableColumns = [
         WidgetsTableColumn(label: Text("Date "), fixedWidth: 100, onSort: sortableSorters["timestamp"]),
@@ -177,43 +177,39 @@ class _ArchivesPageState extends State<ArchivesPage>
     return tableColumns;
   }
 
-  DataRow tableBuildRow(Map<String, dynamic> row) {
+  WidgetsTableRow tableBuildRow(Map<String, dynamic> row) {
     final tx = row['tx'] as ArchivesModel;
     return WidgetsTableRow(
       cells: [
-        DataCell(WidgetsTextSelectable(tx.timestampAsFormattedDate)),
-        DataCell(WidgetsTextSelectable(tx.typeText)),
-        DataCell(WidgetsTextSelectable(tx.meta['notes'] ?? "")),
-        DataCell(
-          ArchivesButtons(
-            tx: tx,
-            wxController: _controller,
-            onAction: () {
-              setState(() {});
-            },
-          ),
+        WidgetsTextSelectable(tx.timestampAsFormattedDate),
+        WidgetsTextSelectable(tx.typeText),
+        WidgetsTextSelectable(tx.meta['notes'] ?? ""),
+        ArchivesButtons(
+          tx: tx,
+          wxController: _controller,
+          onAction: () {
+            setState(() {});
+          },
         ),
       ],
     );
   }
 
   Widget tableBuild() {
-    return WidgetsPanel(
-      child: WidgetsVirtualizedTableSingle<Map<String, dynamic>>(
-        vController: tableScrollController,
-        data: tableData,
-        rowBuilder: tableBuildRow,
-        columnCount: tableColumns.length,
-        childBuilder: (rows, hController) => WidgetsTable(
-          vController: scrollToUtil.controller,
-          hController: hController,
-          minWidth: 460,
-          showCheckbox: false,
-          sortColumnIndex: sortableColumnIndex,
-          sortAscending: sortableAscending,
-          columns: tableColumns,
-          rows: rows,
-        ),
+    return WidgetsVirtualizedTableSingle<Map<String, dynamic>>(
+      vController: tableScrollController,
+      data: tableData,
+      rowBuilder: tableBuildRow,
+      columnCount: tableColumns.length,
+      childBuilder: (rows, hController) => WidgetsTable(
+        vController: scrollToUtil.controller,
+        hController: hController,
+        minWidth: 460,
+        showCheckbox: false,
+        sortColumnIndex: sortableColumnIndex,
+        sortAscending: sortableAscending,
+        columns: tableColumns,
+        rows: rows,
       ),
     );
   }
@@ -244,7 +240,10 @@ class _ArchivesPageState extends State<ArchivesPage>
 
     actionbarRegister("Data Archives");
 
-    return AppContent(padding: EdgeInsets.only(left: 16, right: 16, bottom: 12), children: [tableBuild()]);
+    return AppContent(
+      padding: EdgeInsets.only(left: 16, right: 16, bottom: 12),
+      children: [WidgetsPanel(child: tableBuild())],
+    );
   }
 
   Widget _buildForm(BuildContext dialogContext) {

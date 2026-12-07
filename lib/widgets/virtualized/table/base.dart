@@ -8,9 +8,9 @@ abstract class WidgetsVirtualizedTableBase<T> extends StatefulWidget {
   final ScrollController? vController;
   final ScrollController? hController;
   final List<T> data;
-  final DataRow Function(T row) rowBuilder;
+  final WidgetsTableRow Function(T row) rowBuilder;
   final int columnCount;
-  final Widget Function(List<DataRow> rows, ScrollController vController) childBuilder;
+  final Widget Function(List<WidgetsTableRow> rows, ScrollController vController) childBuilder;
 
   final double headerHeight;
   final double rowHeight;
@@ -29,7 +29,7 @@ abstract class WidgetsVirtualizedTableBase<T> extends StatefulWidget {
     this.vController,
     this.hController,
     this.headerHeight = AppTheme.tableHeadingRowHeight,
-    this.rowHeight = AppTheme.tableDataRowMinHeight,
+    this.rowHeight = AppTheme.tableWidgetsTableRowMinHeight,
     this.topOffset = 78,
     this.minHeight = 126.0,
     this.background = AppTheme.panelBg,
@@ -165,14 +165,14 @@ abstract class WidgetsVirtualizedTableBaseState<T, W extends WidgetsVirtualizedT
     return true;
   }
 
-  List<DataRow> _buildRows() {
+  List<WidgetsTableRow> _buildRows() {
     final countChanged = _rowCount != widget.data.length;
     _rowCount = widget.data.length;
 
     if (widget.data.isEmpty) {
       _rowStart = 0;
       _rowEnd = 0;
-      return const <DataRow>[];
+      return const <WidgetsTableRow>[];
     }
 
     if (widget.data.length <= _targetBuildRows) {
@@ -187,11 +187,9 @@ abstract class WidgetsVirtualizedTableBaseState<T, W extends WidgetsVirtualizedT
           key: const ValueKey('table_loader'),
           specificRowHeight: widget.data.length * widget.rowHeight,
           cells: [
-            DataCell(
-              widget.loaderBuilder?.call() ??
-                  const Center(child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))),
-            ),
-            ...List.generate((widget.columnCount - 1).clamp(0, 50), (_) => const DataCell(SizedBox.shrink()), growable: false),
+            widget.loaderBuilder?.call() ??
+                const Center(child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))),
+            ...List.generate((widget.columnCount - 1).clamp(0, 50), (_) => const SizedBox.shrink()),
           ],
         ),
       ];
@@ -204,7 +202,7 @@ abstract class WidgetsVirtualizedTableBaseState<T, W extends WidgetsVirtualizedT
 
     final start = _rowStart.clamp(0, widget.data.length);
     final end = _rowEnd.clamp(start, widget.data.length);
-    final rows = <DataRow>[];
+    final rows = <WidgetsTableRow>[];
 
     if (start > 0) {
       rows.add(_buildSpacerRow(start, 'top'));
@@ -224,7 +222,7 @@ abstract class WidgetsVirtualizedTableBaseState<T, W extends WidgetsVirtualizedT
     return WidgetsTableRow(
       key: ValueKey('spacer_$id'),
       specificRowHeight: rowCount * widget.rowHeight,
-      cells: List.generate(widget.columnCount, (_) => const DataCell(SizedBox.shrink()), growable: false),
+      cells: List.generate(widget.columnCount, (_) => const SizedBox.shrink()),
     );
   }
 

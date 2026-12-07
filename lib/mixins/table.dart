@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../app/theme.dart';
+import '../widgets/table/column.dart';
 import 'state.dart';
 
 mixin MixinsTable<T extends StatefulWidget> on State<T>, MixinsState {
   List<Map<String, dynamic>> tableData = <Map<String, dynamic>>[];
-  List<DataColumn> tableColumns = [];
+  List<WidgetsTableColumn> tableColumns = [];
 
   double get tableHeightOffset => 0.0;
   double get tableHeadingHeightOffset => 12;
   double get tableHeightPercentageFromViewport => 0.8;
-  double get tableRowHeight => AppTheme.tableDataRowMinHeight;
+  double get tableRowHeight => AppTheme.tableWidgetsTableRowMinHeight;
   double get tableHeadingHeight => AppTheme.tableHeadingRowHeight;
 
   int get tableMinimumRowEntries => 5;

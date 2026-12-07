@@ -346,7 +346,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
     return tableData;
   }
 
-  List<DataColumn> tableBuildColumns() {
+  List<WidgetsTableColumn> tableBuildColumns() {
     tableColumns = [
       WidgetsTableColumn(label: Text('Date '), fixedWidth: 100, onSort: sortableSorters['timestamp']),
       WidgetsTableColumn(
@@ -430,102 +430,88 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
     return tableColumns;
   }
 
-  DataRow tableBuildRow(Map<String, dynamic> row) {
+  WidgetsTableRow tableBuildRow(Map<String, dynamic> row) {
     final tx = row['tx'] as TransactionsModel;
     final canSelect = tx.isActive || tx.isPartial;
 
-    List<DataCell> cells = [
-      DataCell(WidgetsWithTooltip(WidgetsTextSelectable(tx.timestampAsFormattedDate), tx.noteText, tx.meta['accent_color'])),
+    List<Widget> cells = [
+      WidgetsWithTooltip(WidgetsTextSelectable(tx.timestampAsFormattedDate), tx.noteText, tx.meta['accent_color']),
 
-      DataCell(WidgetsTextSelectable(tx.srAmountText)),
+      WidgetsTextSelectable(tx.srAmountText),
     ];
 
     if (isCapital) {
-      cells = [...cells, DataCell(WidgetsTextSelectable(tx.balanceText))];
+      cells = [...cells, WidgetsTextSelectable(tx.balanceText)];
     } else {
       cells = [
         ...cells,
-        DataCell(WidgetsTextSelectable(tx.rrAmountText)),
+        WidgetsTextSelectable(tx.rrAmountText),
 
-        DataCell(WidgetsTextSelectable(tx.balanceText)),
+        WidgetsTextSelectable(tx.balanceText),
 
-        DataCell(WidgetsTextSelectable(_isReversed ? tx.rateReversedText : tx.rateText)),
+        WidgetsTextSelectable(_isReversed ? tx.rateReversedText : tx.rateText),
 
-        DataCell(
-          WidgetsTextBalance(
-            text: row['rate'] ??= row['rateRaw'] == null ? '-' : Utils.formatSmartDecimal(row['rateRaw']),
-            value: row['profitLevel'],
-            hidePrefix: true,
-          ),
+        WidgetsTextBalance(
+          text: row['rate'] ??= row['rateRaw'] == null ? '-' : Utils.formatSmartDecimal(row['rateRaw']),
+          value: row['profitLevel'],
+          hidePrefix: true,
         ),
 
-        DataCell(
-          WidgetsTextBalance(
-            text: row['value'] ??= row['valueRaw'] == null ? '-' : Utils.formatSmartDecimal(row['valueRaw']),
-            value: row['profitLevel'],
-            hidePrefix: true,
-          ),
+        WidgetsTextBalance(
+          text: row['value'] ??= row['valueRaw'] == null ? '-' : Utils.formatSmartDecimal(row['valueRaw']),
+          value: row['profitLevel'],
+          hidePrefix: true,
         ),
 
-        DataCell(
-          WidgetsTextBalance(
-            text: row['profitLoss'] ??= row['profitLossRaw'] == null ? '-' : Utils.formatSmartDecimal(row['profitLossRaw']),
-            value: row['profitLevel'],
-          ),
+        WidgetsTextBalance(
+          text: row['profitLoss'] ??= row['profitLossRaw'] == null ? '-' : Utils.formatSmartDecimal(row['profitLossRaw']),
+          value: row['profitLevel'],
         ),
 
-        DataCell(
-          WidgetsTextBalance(
-            text: row['profitLossPercentage'] ??= row['profitLossPercentageRaw'] == null
-                ? '-'
-                : Utils.formatSmartDecimal(row['profitLossPercentageRaw'], maxDecimals: 2),
-            value: row['profitLevel'],
-          ),
+        WidgetsTextBalance(
+          text: row['profitLossPercentage'] ??= row['profitLossPercentageRaw'] == null
+              ? '-'
+              : Utils.formatSmartDecimal(row['profitLossPercentageRaw'], maxDecimals: 2),
+          value: row['profitLevel'],
         ),
 
         if (_isCompound)
-          DataCell(
-            WidgetsTextBalance(
-              text: row['compound'] ??= row['compoundRaw'] == null ? '-' : Utils.formatSmartDecimal(row['compoundRaw']),
-              value: row['gainLevel'],
-              hidePrefix: true,
-            ),
+          WidgetsTextBalance(
+            text: row['compound'] ??= row['compoundRaw'] == null ? '-' : Utils.formatSmartDecimal(row['compoundRaw']),
+            value: row['gainLevel'],
+            hidePrefix: true,
           ),
       ];
     }
 
     cells = [
       ...cells,
-      DataCell(
-        WidgetsTextSelectable(
-          row['capital'] ??= row['capitalRaw'] == null ? '-' : "${Utils.formatSmartDecimal(row['capitalRaw'])} ${row['_capitalSymbol']}",
-        ),
+      WidgetsTextSelectable(
+        row['capital'] ??= row['capitalRaw'] == null ? '-' : "${Utils.formatSmartDecimal(row['capitalRaw'])} ${row['_capitalSymbol']}",
       ),
 
-      DataCell(
-        Row(
-          key: Key("action-${tx.uuid}"),
-          spacing: 6,
-          children: [
-            TransactionsWidgetsStatusText(tx.statusEnum, iconMode: true),
-            TransactionsWidgetsButtonsAction(
-              parentContext: context,
-              tx: tx,
-              cryptosController: _cryptosController,
-              txController: txController,
-              isTradable: fxsIsTradable(tx),
-              isClosable: fxsIsClosable(tx),
-              isDeletable: fxsIsDeletable(tx),
-              isUpdatable: fxsIsUpdatable(tx),
-              isRefundable: fxsIsRefundable(tx),
-              isFinalizable: fxsIsFinalizable(tx),
-              hasLeaf: fxsHasLeaf(tx),
-              hasTradeableLeaf: fxsHasTradeableLeaf(tx),
-              onAction: widget.onStatusChanged,
-              maxVisible: 0,
-            ),
-          ],
-        ),
+      Row(
+        key: Key("action-${tx.uuid}"),
+        spacing: 6,
+        children: [
+          TransactionsWidgetsStatusText(tx.statusEnum, iconMode: true),
+          TransactionsWidgetsButtonsAction(
+            parentContext: context,
+            tx: tx,
+            cryptosController: _cryptosController,
+            txController: txController,
+            isTradable: fxsIsTradable(tx),
+            isClosable: fxsIsClosable(tx),
+            isDeletable: fxsIsDeletable(tx),
+            isUpdatable: fxsIsUpdatable(tx),
+            isRefundable: fxsIsRefundable(tx),
+            isFinalizable: fxsIsFinalizable(tx),
+            hasLeaf: fxsHasLeaf(tx),
+            hasTradeableLeaf: fxsHasTradeableLeaf(tx),
+            onAction: widget.onStatusChanged,
+            maxVisible: 0,
+          ),
+        ],
       ),
     ];
 

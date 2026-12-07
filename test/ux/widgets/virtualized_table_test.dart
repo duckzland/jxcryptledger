@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jxledger/widgets/table/column.dart';
 import 'package:jxledger/widgets/table/row.dart';
 import 'package:jxledger/widgets/table/table.dart';
 import 'package:jxledger/widgets/virtualized/table/single.dart';
@@ -20,9 +21,9 @@ void main() {
               vController: controller,
               data: const ['A', 'B', 'C'],
               columnCount: 1,
-              rowBuilder: (value) => WidgetsTableRow(cells: [DataCell(Text(value))]),
+              rowBuilder: (value) => WidgetsTableRow(cells: [Text(value)]),
               childBuilder: (rows, hController) => WidgetsTable(
-                columns: const [DataColumn(label: Text('Value'))],
+                columns: const [WidgetsTableColumn(label: Text('Value'))],
                 rows: rows,
               ),
             ),
@@ -47,9 +48,9 @@ void main() {
               positionTop: 0,
               data: const ['A', 'B', 'C'],
               columnCount: 1,
-              rowBuilder: (value) => WidgetsTableRow(cells: [DataCell(Text(value))]),
+              rowBuilder: (value) => WidgetsTableRow(cells: [Text(value)]),
               childBuilder: (rows, hController) => WidgetsTable(
-                columns: const [DataColumn(label: Text('Value'))],
+                columns: const [WidgetsTableColumn(label: Text('Value'))],
                 rows: rows,
               ),
             ),

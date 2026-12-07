@@ -139,7 +139,7 @@ class AppTheme {
   static const notifyFontSize = 14.0;
 
   static const double tableHeadingRowHeight = 50;
-  static const double tableDataRowMinHeight = 42;
+  static const double tableWidgetsTableRowMinHeight = 42;
 
   static const double tableHorizontalMargin = 12;
   static const double tableColumnSpacing = 12;
@@ -388,7 +388,7 @@ class AppTheme {
 
         dataRowColor: WidgetStateProperty.all(tableRowBg),
         dataTextStyle: text400.copyWith(fontSize: 13),
-        dataRowMinHeight: tableDataRowMinHeight,
+        dataRowMinHeight: tableWidgetsTableRowMinHeight,
         dividerThickness: 1,
       ),
 

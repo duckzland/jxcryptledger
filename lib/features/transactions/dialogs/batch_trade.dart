@@ -235,7 +235,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     return tableData;
   }
 
-  List<DataColumn> tableBuildColumns() {
+  List<WidgetsTableColumn> tableBuildColumns() {
     tableColumns = [
       WidgetsTableColumn(label: Text('Date '), fixedWidth: 100),
       WidgetsTableColumn(label: Text('Transactions ')),
@@ -253,7 +253,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     return tableColumns;
   }
 
-  DataRow tableBuildRow(Map<String, dynamic> row) {
+  WidgetsTableRow tableBuildRow(Map<String, dynamic> row) {
     final tx = row['tx'] as TransactionsModel;
     final canSelect = tx.isActive || tx.isPartial;
 
@@ -268,17 +268,15 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
             }
           : null,
       cells: [
-        DataCell(WidgetsWithTooltip(WidgetsTextSelectable(row['date'] ?? ''), tx.noteText, tx.meta['accent_color'])),
-        DataCell(WidgetsTextSelectable(row['transaction'] ?? '')),
-        DataCell(WidgetsTextSelectable(row['selected'] == true ? row['balance'] ?? '' : '')),
-        if (_showRate) DataCell(WidgetsTextSelectable(row['selected'] == true ? rateableAmount ?? "" : '')),
+        WidgetsWithTooltip(WidgetsTextSelectable(row['date'] ?? ''), tx.noteText, tx.meta['accent_color']),
+        WidgetsTextSelectable(row['transaction'] ?? ''),
+        WidgetsTextSelectable(row['selected'] == true ? row['balance'] ?? '' : ''),
+        if (_showRate) WidgetsTextSelectable(row['selected'] == true ? rateableAmount ?? "" : ''),
         if (_showRate || _showAmount)
-          DataCell(
-            WidgetsTextSelectable(
-              row['selected'] == true && _targetSymbol.isNotEmpty && row['amount'] != null
-                  ? '${Utils.formatSmartDecimal(row['amount'] ?? Decimal.zero, smartDecimal: false)} $_targetSymbol'
-                  : '',
-            ),
+          WidgetsTextSelectable(
+            row['selected'] == true && _targetSymbol.isNotEmpty && row['amount'] != null
+                ? '${Utils.formatSmartDecimal(row['amount'] ?? Decimal.zero, smartDecimal: false)} $_targetSymbol'
+                : '',
           ),
       ],
     );
@@ -323,12 +321,12 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
             footers: [
               WidgetsTableRow(
                 cells: [
-                  const DataCell(Text('Total')),
-                  const DataCell(Text(' ')),
-                  DataCell(WidgetsTextSelectable('${Utils.formatSmartDecimal(source, smartDecimal: false)} $_selectedSymbol')),
-                  if (showRate) const DataCell(Text('')),
+                  const Text('Total'),
+                  const Text(' '),
+                  WidgetsTextSelectable('${Utils.formatSmartDecimal(source, smartDecimal: false)} $_selectedSymbol'),
+                  if (showRate) const Text(''),
                   if (showRate || showAmount)
-                    DataCell(WidgetsTextSelectable('${Utils.formatSmartDecimal(resultValue, smartDecimal: false)} $targetSymbol')),
+                    WidgetsTextSelectable('${Utils.formatSmartDecimal(resultValue, smartDecimal: false)} $targetSymbol'),
                 ],
               ),
             ],

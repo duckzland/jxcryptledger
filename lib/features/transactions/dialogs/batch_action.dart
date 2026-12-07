@@ -158,7 +158,7 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
     return tableData;
   }
 
-  List<DataColumn> tableBuildColumns() {
+  List<WidgetsTableColumn> tableBuildColumns() {
     if (tableColumns.isEmpty) {
       tableColumns = [
         WidgetsTableColumn(label: Text('Date '), fixedWidth: 100),
@@ -169,7 +169,7 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
     return tableColumns;
   }
 
-  DataRow tableBuildRow(Map<String, dynamic> row) {
+  WidgetsTableRow tableBuildRow(Map<String, dynamic> row) {
     final tx = row['tx'] as TransactionsModel;
 
     return WidgetsTableRow(
@@ -178,9 +178,9 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
         selectableSetSelected(row['uuid'], v!);
       },
       cells: [
-        DataCell(WidgetsWithTooltip(WidgetsTextSelectable(tx.timestampAsFormattedDate), tx.noteText, tx.meta['accent_color'])),
-        DataCell(WidgetsTextSelectable(row['transaction'] ?? '')),
-        DataCell(WidgetsTextSelectable(row['balance'] ?? '')),
+        WidgetsWithTooltip(WidgetsTextSelectable(tx.timestampAsFormattedDate), tx.noteText, tx.meta['accent_color']),
+        WidgetsTextSelectable(row['transaction'] ?? ''),
+        WidgetsTextSelectable(row['balance'] ?? ''),
       ],
     );
   }

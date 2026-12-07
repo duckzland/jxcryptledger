@@ -185,7 +185,7 @@ class _WatchersPageState extends State<WatchersPage>
     return tableData;
   }
 
-  List<DataColumn> tableBuildColumns() {
+  List<WidgetsTableColumn> tableBuildColumns() {
     if (tableColumns.isEmpty) {
       tableColumns = [
         WidgetsTableColumn(label: Text("From "), onSort: sortableSorters["srId"]),
@@ -201,47 +201,43 @@ class _WatchersPageState extends State<WatchersPage>
     return tableColumns;
   }
 
-  DataRow tableBuildRow(Map<String, dynamic> row) {
+  WidgetsTableRow tableBuildRow(Map<String, dynamic> row) {
     final WatchersModel tx = row['tx'];
     return WidgetsTableRow(
       cells: [
-        DataCell(WidgetsTextSelectable(_cryptosController.getSymbol(tx.srId) ?? 'Unknown Coin')),
-        DataCell(WidgetsTextSelectable(_cryptosController.getSymbol(tx.rrId) ?? 'Unknown Coin')),
-        DataCell(WidgetsTextSelectable(tx.operatorText)),
-        DataCell(WidgetsTextSelectable(Utils.formatSmartDecimal(tx.rates))),
-        DataCell(WidgetsTextSelectable(tx.sent.toString())),
-        DataCell(WidgetsTextSelectable(tx.limit.toString())),
-        DataCell(WidgetsTextSelectable("${tx.duration}m")),
-        DataCell(
-          WatchersButtons(
-            tx: tx,
-            wxController: _wxController,
-            onAction: () {
-              setState(() {});
-            },
-          ),
+        WidgetsTextSelectable(_cryptosController.getSymbol(tx.srId) ?? 'Unknown Coin'),
+        WidgetsTextSelectable(_cryptosController.getSymbol(tx.rrId) ?? 'Unknown Coin'),
+        WidgetsTextSelectable(tx.operatorText),
+        WidgetsTextSelectable(Utils.formatSmartDecimal(tx.rates)),
+        WidgetsTextSelectable(tx.sent.toString()),
+        WidgetsTextSelectable(tx.limit.toString()),
+        WidgetsTextSelectable("${tx.duration}m"),
+        WatchersButtons(
+          tx: tx,
+          wxController: _wxController,
+          onAction: () {
+            setState(() {});
+          },
         ),
       ],
     );
   }
 
   Widget tableBuild() {
-    return WidgetsPanel(
-      child: WidgetsVirtualizedTableSingle<Map<String, dynamic>>(
+    return WidgetsVirtualizedTableSingle<Map<String, dynamic>>(
+      vController: scrollToUtil.controller,
+      data: tableData,
+      rowBuilder: tableBuildRow,
+      columnCount: tableColumns.length,
+      childBuilder: (rows, hController) => WidgetsTable(
         vController: scrollToUtil.controller,
-        data: tableData,
-        rowBuilder: tableBuildRow,
-        columnCount: tableColumns.length,
-        childBuilder: (rows, hController) => WidgetsTable(
-          vController: scrollToUtil.controller,
-          hController: hController,
-          minWidth: 1200,
-          showCheckbox: false,
-          sortColumnIndex: sortableColumnIndex,
-          sortAscending: sortableAscending,
-          columns: tableColumns,
-          rows: rows,
-        ),
+        hController: hController,
+        minWidth: 1200,
+        showCheckbox: false,
+        sortColumnIndex: sortableColumnIndex,
+        sortAscending: sortableAscending,
+        columns: tableColumns,
+        rows: rows,
       ),
     );
   }
@@ -270,7 +266,10 @@ class _WatchersPageState extends State<WatchersPage>
 
     actionbarRegister("Rate Watchers");
 
-    return AppContent(padding: EdgeInsets.only(left: 16, right: 16, bottom: 12), children: [tableBuild()]);
+    return AppContent(
+      padding: EdgeInsets.only(left: 16, right: 16, bottom: 12),
+      children: [WidgetsPanel(child: tableBuild())],
+    );
   }
 
   Widget _buildForm(BuildContext dialogContext) {

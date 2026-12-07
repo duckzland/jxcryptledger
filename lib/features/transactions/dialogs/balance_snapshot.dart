@@ -1,7 +1,6 @@
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 
-import '../../../app/theme.dart';
 import '../../../core/locator.dart';
 import '../../../core/math.dart';
 import '../../../core/utils.dart';
@@ -181,7 +180,7 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
     return tableData;
   }
 
-  List<DataColumn> tableBuildColumns() {
+  List<WidgetsTableColumn> tableBuildColumns() {
     if (tableColumns.isEmpty) {
       tableColumns = [
         WidgetsTableColumn(label: Text('Date '), fixedWidth: 100),
@@ -194,15 +193,15 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
     return tableColumns;
   }
 
-  DataRow tableBuildRow(Map<String, dynamic> row) {
+  WidgetsTableRow tableBuildRow(Map<String, dynamic> row) {
     return WidgetsTableRow(
       key: ValueKey(row['uuid']),
       cells: [
-        DataCell(WidgetsTextSelectable(row['date'] ?? '')),
-        DataCell(WidgetsTextSelectable(row['transaction'] ?? '')),
-        DataCell(WidgetsTextSelectable(row['balance'] ?? '')),
-        DataCell(WidgetsTextSelectable(row['rate'] ?? '')),
-        DataCell(WidgetsTextSelectable(row['amount'] ?? '')),
+        WidgetsTextSelectable(row['date'] ?? ''),
+        WidgetsTextSelectable(row['transaction'] ?? ''),
+        WidgetsTextSelectable(row['balance'] ?? ''),
+        WidgetsTextSelectable(row['rate'] ?? ''),
+        WidgetsTextSelectable(row['amount'] ?? ''),
       ],
     );
   }
@@ -233,31 +232,25 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
             columns: tableColumns,
             rows: rows,
             footers: [
-              DataRow(
-                color: WidgetStateProperty.all(AppTheme.tableHeaderBg),
+              WidgetsTableRow(
                 cells: [
-                  DataCell(Text('Total Capital', style: TextStyle(fontWeight: FontWeight.bold))),
-                  DataCell(Text('', style: TextStyle(fontWeight: FontWeight.bold))),
-                  DataCell(
-                    WidgetsTextSelectable(
-                      "${Utils.formatSmartDecimal(tradeCapital)} $tradeSourceSymbol",
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
+                  Text('Total Capital', style: TextStyle(fontWeight: FontWeight.bold)),
+                  Text('', style: TextStyle(fontWeight: FontWeight.bold)),
+                  WidgetsTextSelectable(
+                    "${Utils.formatSmartDecimal(tradeCapital)} $tradeSourceSymbol",
+                    style: TextStyle(fontWeight: FontWeight.bold),
                   ),
-                  DataCell(Text('Total Return', style: TextStyle(fontWeight: FontWeight.bold))),
-                  DataCell(WidgetsTextSelectable(total, style: TextStyle(fontWeight: FontWeight.bold))),
+                  Text('Total Return', style: TextStyle(fontWeight: FontWeight.bold)),
+                  WidgetsTextSelectable(total, style: TextStyle(fontWeight: FontWeight.bold)),
                 ],
               ),
-              DataRow(
-                color: WidgetStateProperty.all(AppTheme.tableHeaderBg),
+              WidgetsTableRow(
                 cells: [
-                  DataCell(Text('Profit/Loss', style: TextStyle(fontWeight: FontWeight.bold))),
-                  DataCell(Text('', style: TextStyle(fontWeight: FontWeight.bold))),
-                  DataCell(
-                    WidgetsTextBalance(text: "${Utils.formatSmartDecimal(pl)} $tradeSourceSymbol", value: pl.toDouble(), selectable: true),
-                  ),
-                  DataCell(Text('', style: TextStyle(fontWeight: FontWeight.bold))),
-                  DataCell(Text('', style: TextStyle(fontWeight: FontWeight.bold))),
+                  Text('Profit/Loss', style: TextStyle(fontWeight: FontWeight.bold)),
+                  Text('', style: TextStyle(fontWeight: FontWeight.bold)),
+                  WidgetsTextBalance(text: "${Utils.formatSmartDecimal(pl)} $tradeSourceSymbol", value: pl.toDouble(), selectable: true),
+                  Text('', style: TextStyle(fontWeight: FontWeight.bold)),
+                  Text('', style: TextStyle(fontWeight: FontWeight.bold)),
                 ],
               ),
             ],

@@ -179,7 +179,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
     return tableData;
   }
 
-  List<DataColumn> tableBuildColumns() {
+  List<WidgetsTableColumn> tableBuildColumns() {
     if (tableColumns.isEmpty) {
       tableColumns = [
         WidgetsTableColumn(label: Text('Date '), fixedWidth: 120, onSort: sortableSorters["timestamp"]),
@@ -195,7 +195,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
     return tableColumns;
   }
 
-  DataRow tableBuildRow(Map<String, dynamic> row) {
+  WidgetsTableRow tableBuildRow(Map<String, dynamic> row) {
     final tx = row['tx'] as TransactionsModel;
 
     return WidgetsTableRow(
@@ -209,38 +209,34 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
         TransactionsDialogsDetails.show(context, tx);
       },
       cells: [
-        DataCell(
-          WidgetsWithTooltip(WidgetsTextSelectable(row['date'] ??= tx.timestampAsFormattedDate), tx.noteText, tx.meta['accent_color']),
-        ),
+        WidgetsWithTooltip(WidgetsTextSelectable(row['date'] ??= tx.timestampAsFormattedDate), tx.noteText, tx.meta['accent_color']),
 
-        DataCell(WidgetsTextSelectable(row['from'] ??= '${tx.srAmountText} ${row['_sourceSymbol']}')),
+        WidgetsTextSelectable(row['from'] ??= '${tx.srAmountText} ${row['_sourceSymbol']}'),
 
-        DataCell(WidgetsTextSelectable(row['to'] ??= '${tx.rrAmountText} ${row['_resultSymbol']}')),
+        WidgetsTextSelectable(row['to'] ??= '${tx.rrAmountText} ${row['_resultSymbol']}'),
 
-        DataCell(WidgetsTextSelectable(row['balance'] ??= '${tx.balanceText} ${row['_resultSymbol']}')),
+        WidgetsTextSelectable(row['balance'] ??= '${tx.balanceText} ${row['_resultSymbol']}'),
 
-        DataCell(WidgetsTextSelectable(row['rate'] ??= '${tx.rateText} ${row['_sourceSymbol']}/${row['_resultSymbol']}')),
+        WidgetsTextSelectable(row['rate'] ??= '${tx.rateText} ${row['_sourceSymbol']}/${row['_resultSymbol']}'),
 
-        DataCell(WidgetsTextSelectable(row['capital'] ??= _populateCapital([tx.uuid]).first)),
+        WidgetsTextSelectable(row['capital'] ??= _populateCapital([tx.uuid]).first),
 
-        DataCell(
-          TransactionsWidgetsButtonsAction(
-            parentContext: context,
-            key: Key("action-${tx.uuid}"),
-            tx: tx,
-            cryptosController: _cryptosController,
-            txController: txController,
-            isTradable: fxsIsTradable(tx),
-            isClosable: fxsIsClosable(tx),
-            isDeletable: fxsIsDeletable(tx),
-            isUpdatable: fxsIsUpdatable(tx),
-            isRefundable: fxsIsRefundable(tx),
-            isFinalizable: fxsIsFinalizable(tx),
-            hasLeaf: fxsHasLeaf(tx),
-            hasTradeableLeaf: fxsHasTradeableLeaf(tx),
-            onAction: widget.onStatusChanged,
-            maxVisible: 0,
-          ),
+        TransactionsWidgetsButtonsAction(
+          parentContext: context,
+          key: Key("action-${tx.uuid}"),
+          tx: tx,
+          cryptosController: _cryptosController,
+          txController: txController,
+          isTradable: fxsIsTradable(tx),
+          isClosable: fxsIsClosable(tx),
+          isDeletable: fxsIsDeletable(tx),
+          isUpdatable: fxsIsUpdatable(tx),
+          isRefundable: fxsIsRefundable(tx),
+          isFinalizable: fxsIsFinalizable(tx),
+          hasLeaf: fxsHasLeaf(tx),
+          hasTradeableLeaf: fxsHasTradeableLeaf(tx),
+          onAction: widget.onStatusChanged,
+          maxVisible: 0,
         ),
       ],
     );

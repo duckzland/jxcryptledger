@@ -1,18 +1,22 @@
 import 'package:flutter/material.dart';
 
-class WidgetsTableRow extends DataRow {
+class WidgetsTableRow {
   const WidgetsTableRow({
-    super.key,
-    super.selected = false,
-    super.onSelectChanged,
-    super.color,
+    this.key,
+
+    this.selected = false,
+    this.onSelectChanged,
     this.decoration,
-    required super.cells,
+    required this.cells,
     this.specificRowHeight,
     this.onTap,
   });
 
+  final LocalKey? key;
+  final bool selected;
+  final ValueChanged<bool?>? onSelectChanged;
   final Decoration? decoration;
+  final List<Widget> cells;
   final double? specificRowHeight;
   final GestureTapCallback? onTap;
 }
