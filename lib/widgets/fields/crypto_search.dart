@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_typeahead/flutter_typeahead.dart';
 
 import '../../app/theme.dart';
 import '../../core/locator.dart';
@@ -34,16 +33,21 @@ class WidgetsFieldsCryptoSearch extends StatefulWidget {
   State<WidgetsFieldsCryptoSearch> createState() => _WidgetsFieldsCryptoSearchState();
 }
 
-class _WidgetsFieldsCryptoSearchState extends State<WidgetsFieldsCryptoSearch> with MixinsSuffix<WidgetsFieldsCryptoSearch> {
+class _WidgetsFieldsCryptoSearchState extends State<WidgetsFieldsCryptoSearch>
+    with MixinsSuffix<WidgetsFieldsCryptoSearch>, WidgetsBindingObserver {
   late TextEditingController _controller;
+  late FocusNode _focusNode;
   late CryptosController _cryptosController;
+  final GlobalKey _fieldKey = GlobalKey();
 
   bool get _shouldShowSuffix => widget.enabled && (widget.allowClean || widget.allowCopy);
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _controller = TextEditingController();
+    _focusNode = FocusNode();
     _cryptosController = CoreLocator.getit<CryptosController>();
     _cryptosController.addListener(onControllerChange);
 
@@ -58,12 +62,23 @@ class _WidgetsFieldsCryptoSearchState extends State<WidgetsFieldsCryptoSearch> w
   @override
   void dispose() {
     _controller.dispose();
+    _focusNode.dispose();
     _cryptosController.removeListener(onControllerChange);
     super.dispose();
   }
 
   @override
+  void didChangeMetrics() {
+    if (_focusNode.hasFocus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
+  @override
   void suffixOnClean() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller.text = "";
     widget.onSelected?.call(-1);
     setState(() {});
@@ -75,29 +90,33 @@ class _WidgetsFieldsCryptoSearchState extends State<WidgetsFieldsCryptoSearch> w
     widgetsNotifySuccess("${_controller.text} copied to clipboard");
   }
 
+  String _formatCrypto(CryptosModel crypto) => '${crypto.symbol} (#${crypto.uuid})';
+
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        TypeAheadField<CryptosModel>(
-          controller: _controller,
-          transitionBuilder: (context, animationController, child) {
-            return child;
-          },
-          decorationBuilder: (context, child) {
-            final menuTheme = MenuTheme.of(context);
-            final style = menuTheme.style;
+    final direction = _computeDirection();
 
-            return Material(
-              color: style?.backgroundColor?.resolve({}),
-              shape: style?.shape?.resolve({}),
-              shadowColor: style?.shadowColor?.resolve({}),
-              child: Padding(padding: style?.padding?.resolve({}) ?? EdgeInsets.zero, child: child),
-            );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return RawAutocomplete<CryptosModel>(
+          textEditingController: _controller,
+          focusNode: _focusNode,
+          optionsViewOpenDirection: direction,
+          displayStringForOption: _formatCrypto,
+          optionsBuilder: (TextEditingValue textEditingValue) {
+            if (textEditingValue.text.isEmpty) {
+              return const Iterable<CryptosModel>.empty();
+            }
+            return _cryptosController.filter(textEditingValue.text.toLowerCase());
           },
-          builder: (context, controller, focusNode) {
+          onSelected: (CryptosModel selection) {
+            _controller.text = _formatCrypto(selection);
+            widget.onSelected?.call(selection.uuid);
+            setState(() {});
+          },
+          fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) {
             return TextFormField(
+              key: _fieldKey,
               contextMenuBuilder: (context, editableTextState) {
                 return WidgetsContextMenu(
                   anchor: editableTextState.contextMenuAnchors.primaryAnchor,
@@ -108,6 +127,8 @@ class _WidgetsFieldsCryptoSearchState extends State<WidgetsFieldsCryptoSearch> w
               controller: controller,
               focusNode: focusNode,
               validator: _validateFromText,
+              onChanged: (_) => setState(() {}),
+              onFieldSubmitted: (_) => onFieldSubmitted(),
               decoration: InputDecoration(
                 labelText: widget.labelText,
                 hintText: widget.hintText,
@@ -117,57 +138,78 @@ class _WidgetsFieldsCryptoSearchState extends State<WidgetsFieldsCryptoSearch> w
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           if (widget.allowCopy && _controller.text != "") suffixIconCopy('Copy to clipboard'),
-
                           if (widget.allowClean && _controller.text != "") suffixIconClean('Reset selection'),
-
-                          SizedBox(width: 6),
+                          const SizedBox(width: 6),
                         ],
                       )
                     : null,
               ),
             );
           },
-          suggestionsCallback: (pattern) {
-            if (pattern.isEmpty) return [];
-            final lowerQuery = pattern.toLowerCase();
-            return _cryptosController.filter(lowerQuery);
-          },
-          itemBuilder: (context, CryptosModel suggestion) {
-            return Padding(
-              padding: EdgeInsets.all(8.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${suggestion.symbol} (#${suggestion.uuid})',
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          optionsViewBuilder: (context, onSelected, options) {
+            final menuTheme = MenuTheme.of(context);
+            final style = menuTheme.style;
+            final currentDirection = _computeDirection();
+
+            return Align(
+              alignment: currentDirection == OptionsViewOpenDirection.up ? Alignment.bottomLeft : Alignment.topLeft,
+              child: Material(
+                color: style?.backgroundColor?.resolve({}),
+                shape: style?.shape?.resolve({}),
+                shadowColor: style?.shadowColor?.resolve({}),
+                elevation: style?.elevation?.resolve({}) ?? 4.0,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: 250, maxWidth: constraints.maxWidth),
+                  child: ListView.builder(
+                    padding: style?.padding?.resolve({}) ?? EdgeInsets.zero,
+                    shrinkWrap: true,
+                    itemCount: options.length,
+                    itemBuilder: (context, index) {
+                      final suggestion = options.elementAt(index);
+                      final bool highlight = AutocompleteHighlightedOption.of(context) == index;
+
+                      return Builder(
+                        builder: (itemContext) {
+                          if (highlight) {
+                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (itemContext.mounted) {
+                                Scrollable.ensureVisible(itemContext, alignment: 0.5, duration: const Duration(milliseconds: 100));
+                              }
+                            });
+                          }
+
+                          return InkWell(
+                            onTap: () => onSelected(suggestion),
+                            child: Container(
+                              color: highlight ? Theme.of(context).focusColor : null,
+                              padding: const EdgeInsets.all(8.0),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _formatCrypto(suggestion),
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                                  ),
+                                  Text(
+                                    suggestion.name,
+                                    style: TextStyle(fontSize: 12, color: AppTheme.textMuted),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    },
                   ),
-                  Text(
-                    suggestion.name,
-                    style: TextStyle(fontSize: 12, color: AppTheme.textMuted),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+                ),
               ),
             );
           },
-          onSelected: (CryptosModel suggestion) {
-            _controller.text = '${suggestion.symbol} (#${suggestion.uuid})';
-            widget.onSelected?.call(suggestion.uuid);
-          },
-          emptyBuilder: (context) {
-            return Padding(padding: EdgeInsets.all(8.0), child: Text('No cryptos found'));
-          },
-          loadingBuilder: (context) {
-            return Padding(padding: EdgeInsets.all(8.0), child: CircularProgressIndicator());
-          },
-          debounceDuration: Duration(milliseconds: 50),
-          hideOnEmpty: true,
-          hideOnLoading: false,
-          autoFlipDirection: true,
-        ),
-      ],
+        );
+      },
     );
   }
 
@@ -196,5 +238,20 @@ class _WidgetsFieldsCryptoSearchState extends State<WidgetsFieldsCryptoSearch> w
     }
 
     return null;
+  }
+
+  OptionsViewOpenDirection _computeDirection() {
+    final renderBox = _fieldKey.currentContext?.findRenderObject() as RenderBox?;
+    if (renderBox == null || !renderBox.hasSize) {
+      return OptionsViewOpenDirection.down;
+    }
+
+    final offset = renderBox.localToGlobal(Offset.zero);
+    final mediaQuery = MediaQuery.of(context);
+    final usableBottom = mediaQuery.size.height - mediaQuery.viewInsets.bottom;
+    final spaceBelow = usableBottom - (offset.dy + renderBox.size.height);
+    final spaceAbove = offset.dy - mediaQuery.padding.top;
+
+    return (spaceBelow < 260 && spaceAbove > spaceBelow) ? OptionsViewOpenDirection.up : OptionsViewOpenDirection.down;
   }
 }
