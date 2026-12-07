@@ -120,7 +120,7 @@ class _WidgetsVirtualizedTreeState extends State<WidgetsVirtualizedList> {
 
                 final double maxAllowedWidth = math.max(700.0, constraints.maxWidth);
                 final double rightPad = math.max(0.0, (contentWidth - indent) - maxAllowedWidth);
-                final double pad = constraints.maxWidth > 1000 ? 40 : 0;
+                final double pad = constraints.maxWidth > 1000 && widget.pager ? 40 : 0;
 
                 return CustomPaint(
                   painter: _TreeLinePainter(
