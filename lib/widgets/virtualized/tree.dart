@@ -103,38 +103,43 @@ class _WidgetsVirtualizedTreeState extends State<WidgetsVirtualizedList> {
       builder: (context, constraints) {
         final double contentWidth = math.max(constraints.maxWidth, minTotalWidth);
 
-        return Scrollbar(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: SizedBox(
-              width: contentWidth,
-              child: WidgetsVirtualizedList(
-                controller: widget.controller,
-                itemCount: widget.itemCount,
-                separatorHeight: widget.separatorHeight,
-                itemHeightBuilder: widget.itemHeightBuilder,
-                pager: widget.pager,
-                itemBuilder: (context, index, itemTop, itemHeight) {
-                  final depth = _depths[index];
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SizedBox(
+            width: contentWidth,
+            child: WidgetsVirtualizedList(
+              controller: widget.controller,
+              itemCount: widget.itemCount,
+              separatorHeight: widget.separatorHeight,
+              itemHeightBuilder: widget.itemHeightBuilder,
+              pager: widget.pager,
+              pagerX: 0,
+              itemBuilder: (context, index, itemTop, itemHeight) {
+                final depth = _depths[index];
+                final double indent = depth * widget.indentWidth;
 
-                  return CustomPaint(
-                    painter: _TreeLinePainter(
-                      depth: depth,
-                      hasChildren: _hasChildren[index],
-                      isLastChild: _isLastChild[index],
-                      ancestorContinues: _ancestorContinues[index],
-                      indentWidth: widget.indentWidth,
-                      separatorHeight: widget.separatorHeight,
-                      color: color,
-                      strokeWidth: widget.strokeWidth,
-                    ),
-                    child: Padding(
-                      padding: EdgeInsets.only(left: depth * widget.indentWidth),
-                      child: widget.itemBuilder(context, index, itemTop, itemHeight),
-                    ),
-                  );
-                },
-              ),
+                final double maxAllowedWidth = math.max(700.0, constraints.maxWidth);
+                final double rightPad = math.max(0.0, (contentWidth - indent) - maxAllowedWidth);
+                final double pad = constraints.maxWidth > 1000 ? 40 : 0;
+
+                return CustomPaint(
+                  painter: _TreeLinePainter(
+                    depth: depth,
+                    hasChildren: _hasChildren[index],
+                    isLastChild: _isLastChild[index],
+                    ancestorContinues: _ancestorContinues[index],
+                    indentWidth: widget.indentWidth,
+                    separatorHeight: widget.separatorHeight,
+                    color: color,
+                    strokeWidth: widget.strokeWidth,
+                    offsetX: pad,
+                  ),
+                  child: Padding(
+                    padding: EdgeInsets.only(left: indent + pad, right: rightPad),
+                    child: widget.itemBuilder(context, index, itemTop, itemHeight),
+                  ),
+                );
+              },
             ),
           ),
         );
@@ -149,6 +154,7 @@ class _TreeLinePainter extends CustomPainter {
   final bool isLastChild;
   final List<bool> ancestorContinues;
   final double indentWidth;
+  final double offsetX;
   final double separatorHeight;
   final Color color;
   final double strokeWidth;
@@ -162,6 +168,7 @@ class _TreeLinePainter extends CustomPainter {
     required this.separatorHeight,
     required this.color,
     required this.strokeWidth,
+    required this.offsetX,
   });
 
   @override
@@ -176,7 +183,7 @@ class _TreeLinePainter extends CustomPainter {
     final midY = cardHeight / 2;
 
     if (hasChildren) {
-      final trunkX = (depth + 0.5) * indentWidth;
+      final trunkX = (depth + 0.5) * indentWidth + offsetX;
       canvas.drawLine(Offset(trunkX, cardHeight), Offset(trunkX, size.height), paint);
     }
 
@@ -184,13 +191,13 @@ class _TreeLinePainter extends CustomPainter {
 
     for (var i = 0; i < ancestorContinues.length; i++) {
       if (ancestorContinues[i]) {
-        final x = (i + 0.5) * indentWidth;
+        final x = (i + 0.5) * indentWidth + offsetX;
         canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
       }
     }
 
-    final branchX = (depth - 0.5) * indentWidth;
-    final endX = depth * indentWidth;
+    final branchX = (depth - 0.5) * indentWidth + offsetX;
+    final endX = depth * indentWidth + offsetX;
 
     canvas.drawLine(Offset(branchX, 0), Offset(branchX, isLastChild ? midY : size.height), paint);
     canvas.drawLine(Offset(branchX, midY), Offset(endX, midY), paint);
