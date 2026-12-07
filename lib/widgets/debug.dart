@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../core/locator.dart';
 import '../core/log.dart';
@@ -20,18 +21,22 @@ class _WidgetsDebugState extends State<WidgetsDebug> {
   Timer? _timer;
   String _cpu = '--';
   String _memory = '--';
+  String _gpu = '--';
+  String _ui = '--';
   double? _previousCpuSeconds;
   DateTime? _previousCpuSample;
 
   @override
   void initState() {
     super.initState();
+    SchedulerBinding.instance.addTimingsCallback(_onFrameTimings);
     _updateMetrics();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _updateMetrics());
   }
 
   @override
   void dispose() {
+    SchedulerBinding.instance.removeTimingsCallback(_onFrameTimings);
     _timer?.cancel();
     super.dispose();
   }
@@ -60,6 +65,15 @@ class _WidgetsDebugState extends State<WidgetsDebug> {
       _memory = '${memory.toStringAsFixed(1)} MB';
       if (cpu != null) _cpu = '${cpu.toStringAsFixed(1)}%';
     });
+  }
+
+  void _onFrameTimings(List<FrameTiming> timings) {
+    if (timings.isEmpty) return;
+    final latest = timings.last;
+    final uiMs = latest.buildDuration.inMicroseconds / 1000.0;
+    final gpuMs = latest.rasterDuration.inMicroseconds / 1000.0;
+    _ui = "${uiMs.toStringAsFixed(1)}ms";
+    _gpu = '${gpuMs.toStringAsFixed(1)}ms';
   }
 
   Future<double?> _readCpuUsage() async {
@@ -100,9 +114,15 @@ class _WidgetsDebugState extends State<WidgetsDebug> {
           child: DefaultTextStyle(
             style: const TextStyle(fontSize: 11, color: Colors.white70),
             child: Row(
-              spacing: 10,
+              spacing: 8,
               mainAxisSize: MainAxisSize.min,
-              children: [Text('${size.width.toInt()}x${size.height.toInt()}'), Text('CPU $_cpu'), Text('MEM $_memory')],
+              children: [
+                Text('RES ${size.width.toInt()} x ${size.height.toInt()}'),
+                Text('CPU $_cpu'),
+                Text('MEM $_memory'),
+                Text('UI $_ui'),
+                Text('GPU $_gpu'),
+              ],
             ),
           ),
         ),
