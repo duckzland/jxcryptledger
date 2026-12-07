@@ -176,7 +176,7 @@ class WidgetsTable extends StatelessWidget {
     if (onSort != null || onSelect != null || onTap != null) {
       cell = MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(onTap: onTap ?? onSelect ?? onSort, behavior: HitTestBehavior.translucent, child: cell),
+        child: GestureDetector(onTap: onTap ?? onSort ?? onSelect, behavior: HitTestBehavior.translucent, child: cell),
       );
     }
 
