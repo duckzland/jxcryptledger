@@ -18,7 +18,7 @@ import '../../../../widgets/table/row.dart';
 import '../../../../widgets/table/table.dart';
 import '../../../../widgets/text/balance.dart';
 import '../../../../widgets/text/selectable.dart';
-import '../../../../widgets/virtualized/table/multiple.dart';
+import '../../../../widgets/virtualized/table.dart';
 import '../../../../widgets/with_tooltip.dart';
 import '../../../../widgets/header.dart';
 import '../../../../widgets/panel.dart';
@@ -344,7 +344,7 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
     return SizedBox(
       width: double.infinity,
       height: tableCalculateHeight(),
-      child: WidgetsVirtualizedTableMultiple<Map<String, dynamic>>(
+      child: WidgetsVirtualizedTable<Map<String, dynamic>>(
         vController: widget.scrollController,
         positionTop: widget.positionTop,
         data: tableData,

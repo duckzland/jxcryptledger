@@ -4,7 +4,7 @@ import 'package:jxledger/widgets/table/column.dart';
 import 'package:jxledger/widgets/table/row.dart';
 import 'package:jxledger/widgets/table/table.dart';
 import 'package:jxledger/widgets/virtualized/table/single.dart';
-import 'package:jxledger/widgets/virtualized/table/multiple.dart';
+import 'package:jxledger/widgets/virtualized/table.dart';
 
 import '../../support/ux.dart';
 
@@ -43,7 +43,7 @@ void main() {
         home: Scaffold(
           body: SizedBox(
             height: 300,
-            child: WidgetsVirtualizedTableMultiple<String>(
+            child: WidgetsVirtualizedTable<String>(
               vController: controller,
               positionTop: 0,
               data: const ['A', 'B', 'C'],

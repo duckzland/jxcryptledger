@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../app/theme.dart';
+import '../table/proxy.dart';
+import '../table/row.dart';
 
-import '../../../app/theme.dart';
-import '../../table/proxy.dart';
-import '../../table/row.dart';
-
-abstract class WidgetsVirtualizedTableBase<T> extends StatefulWidget {
+class WidgetsVirtualizedTable<T> extends StatefulWidget {
   final ScrollController? vController;
   final ScrollController? hController;
   final List<T> data;
@@ -20,7 +19,10 @@ abstract class WidgetsVirtualizedTableBase<T> extends StatefulWidget {
   final Widget Function()? loaderBuilder;
   final double viewportMultiplier;
 
-  const WidgetsVirtualizedTableBase({
+  final double? positionTop;
+  final bool lateRefresh;
+
+  const WidgetsVirtualizedTable({
     super.key,
     required this.data,
     required this.rowBuilder,
@@ -35,10 +37,15 @@ abstract class WidgetsVirtualizedTableBase<T> extends StatefulWidget {
     this.background = AppTheme.panelBg,
     this.loaderBuilder,
     this.viewportMultiplier = 1.4,
+    this.positionTop,
+    this.lateRefresh = false,
   });
+
+  @override
+  State<WidgetsVirtualizedTable<T>> createState() => WidgetsVirtualizedTableState<T>();
 }
 
-abstract class WidgetsVirtualizedTableBaseState<T, W extends WidgetsVirtualizedTableBase<T>> extends State<W> {
+class WidgetsVirtualizedTableState<T> extends State<WidgetsVirtualizedTable<T>> {
   int _rowStart = 0;
   int _rowEnd = 0;
   int _rowCount = -1;
@@ -54,9 +61,7 @@ abstract class WidgetsVirtualizedTableBaseState<T, W extends WidgetsVirtualizedT
 
   int get _halfBuffer => ((_targetBuildRows - _viewportRows) / 2).ceil().clamp(2, 100);
 
-  bool get shouldLateRefresh => true;
-
-  (int rawStart, int rawEnd) computeRawRange(ScrollPosition pos);
+  bool get shouldLateRefresh => widget.lateRefresh;
 
   late ScrollController vController;
   late ScrollController hController;
@@ -76,7 +81,7 @@ abstract class WidgetsVirtualizedTableBaseState<T, W extends WidgetsVirtualizedT
   }
 
   @override
-  void didUpdateWidget(covariant W oldWidget) {
+  void didUpdateWidget(covariant WidgetsVirtualizedTable<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.vController != widget.vController) {
       vController.removeListener(_refreshState);
@@ -118,6 +123,22 @@ abstract class WidgetsVirtualizedTableBaseState<T, W extends WidgetsVirtualizedT
 
   void _refreshState() {
     if (_updateVisibleRows() && mounted) setState(() {});
+  }
+
+  (int, int) computeRawRange(ScrollPosition pos) {
+    if (!pos.hasPixels || !pos.hasViewportDimension) {
+      return (0, 0);
+    }
+
+    double top = pos.pixels - (widget.headerHeight + 12.0);
+    if (widget.positionTop != null) {
+      top -= widget.positionTop!;
+    }
+
+    final rawStart = (top / widget.rowHeight).floor();
+    final rawEnd = ((top + pos.viewportDimension) / widget.rowHeight).ceil();
+
+    return (rawStart, rawEnd);
   }
 
   bool _updateVisibleRows() {

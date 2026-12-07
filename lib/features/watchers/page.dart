@@ -24,7 +24,7 @@ import '../../widgets/separator.dart';
 import '../../widgets/table/column.dart';
 import '../../widgets/table/row.dart';
 import '../../widgets/table/table.dart';
-import '../../widgets/virtualized/table/single.dart';
+import '../../widgets/virtualized/table.dart';
 import '../../widgets/text/selectable.dart';
 import '../cryptos/controller.dart';
 import 'buttons.dart';
@@ -224,11 +224,12 @@ class _WatchersPageState extends State<WatchersPage>
   }
 
   Widget tableBuild() {
-    return WidgetsVirtualizedTableSingle<Map<String, dynamic>>(
+    return WidgetsVirtualizedTable<Map<String, dynamic>>(
       vController: scrollToUtil.controller,
       data: tableData,
       rowBuilder: tableBuildRow,
       columnCount: tableColumns.length,
+      lateRefresh: true,
       childBuilder: (rows, hController) => WidgetsTable(
         vController: scrollToUtil.controller,
         hController: hController,

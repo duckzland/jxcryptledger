@@ -11,7 +11,7 @@ import '../../../mixins/state.dart';
 import '../../../mixins/table.dart';
 import '../../../widgets/table/row.dart';
 import '../../../widgets/table/table.dart';
-import '../../../widgets/virtualized/table/single.dart';
+import '../../../widgets/virtualized/table.dart';
 import '../../../widgets/text/balance.dart';
 import '../../../widgets/header.dart';
 import '../../../widgets/panel.dart';
@@ -152,13 +152,14 @@ class _WatchboardScreensMarketState extends State<WatchboardScreensMarket>
   }
 
   Widget tableBuild() {
-    return WidgetsVirtualizedTableSingle<Map<String, dynamic>>(
+    return WidgetsVirtualizedTable<Map<String, dynamic>>(
       vController: scrollToUtil.controller,
       headerHeight: tableHeadingHeight,
       rowHeight: tableRowHeight,
       data: tableData,
       rowBuilder: tableBuildRow,
       columnCount: tableColumns.length,
+      lateRefresh: true,
       childBuilder: (rows, hController) => WidgetsTable(
         vController: scrollToUtil.controller,
         hController: hController,

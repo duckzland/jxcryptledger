@@ -9,7 +9,7 @@ import '../../../mixins/table.dart';
 import '../../../widgets/table/column.dart';
 import '../../../widgets/table/row.dart';
 import '../../../widgets/table/table.dart';
-import '../../../widgets/virtualized/table/single.dart';
+import '../../../widgets/virtualized/table.dart';
 import '../../../widgets/text/balance.dart';
 import '../../../widgets/buttons/action.dart';
 import '../../../widgets/text/selectable.dart';
@@ -210,11 +210,12 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
     return SizedBox(
       width: double.infinity,
       height: tableCalculateAdjustedMaxHeight(),
-      child: WidgetsVirtualizedTableSingle<Map<String, dynamic>>(
+      child: WidgetsVirtualizedTable<Map<String, dynamic>>(
         vController: tableScrollController,
         data: tableData,
         rowBuilder: tableBuildRow,
         columnCount: tableColumns.length,
+        lateRefresh: true,
         childBuilder: (rows, hController) {
           final ttl = _getTotalAmount(tradableLeaves) ?? Decimal.zero;
           final total = '${Utils.formatSmartDecimal(ttl)} $tradeSourceSymbol';

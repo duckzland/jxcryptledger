@@ -27,7 +27,7 @@ import '../../../widgets/notify.dart';
 import '../../../widgets/table/column.dart';
 import '../../../widgets/table/row.dart';
 import '../../../widgets/table/table.dart';
-import '../../../widgets/virtualized/table/single.dart';
+import '../../../widgets/virtualized/table.dart';
 import '../../../widgets/text/selectable.dart';
 import '../../../widgets/with_tooltip.dart';
 import '../../cryptos/controller.dart';
@@ -286,11 +286,12 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     return SizedBox(
       width: double.infinity,
       height: tableCalculateAdjustedMaxHeight(),
-      child: WidgetsVirtualizedTableSingle<Map<String, dynamic>>(
+      child: WidgetsVirtualizedTable<Map<String, dynamic>>(
         vController: tableScrollController,
         data: tableData,
         rowBuilder: tableBuildRow,
         columnCount: tableColumns.length,
+        lateRefresh: true,
         childBuilder: (rows, hController) {
           final Decimal rate = rateableAmount == null ? Decimal.zero : rateableParseToDecimal(rateableAmount!, reverse: _isReversed);
           final String targetSymbol = rateableTarget != null ? _cryptoController.getSymbol(rateableTarget!) ?? "" : "";

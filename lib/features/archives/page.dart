@@ -23,7 +23,7 @@ import '../../system/settings/controller.dart';
 import '../../widgets/table/column.dart';
 import '../../widgets/table/row.dart';
 import '../../widgets/table/table.dart';
-import '../../widgets/virtualized/table/single.dart';
+import '../../widgets/virtualized/table.dart';
 import '../../widgets/text/selectable.dart';
 import '../cryptos/controller.dart';
 import '../transactions/controller.dart';
@@ -196,11 +196,12 @@ class _ArchivesPageState extends State<ArchivesPage>
   }
 
   Widget tableBuild() {
-    return WidgetsVirtualizedTableSingle<Map<String, dynamic>>(
+    return WidgetsVirtualizedTable<Map<String, dynamic>>(
       vController: tableScrollController,
       data: tableData,
       rowBuilder: tableBuildRow,
       columnCount: tableColumns.length,
+      lateRefresh: true,
       childBuilder: (rows, hController) => WidgetsTable(
         vController: scrollToUtil.controller,
         hController: hController,
