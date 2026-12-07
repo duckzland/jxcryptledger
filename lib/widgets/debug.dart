@@ -108,13 +108,13 @@ class _WidgetsDebugState extends State<WidgetsDebug> {
     return SizedBox(
       width: double.infinity,
       child: Padding(
-        padding: const EdgeInsets.only(top: 6, bottom: 8, left: 12, right: 12),
+        padding: const EdgeInsets.only(top: 6, bottom: 8, left: 6, right: 6),
         child: Align(
-          alignment: Alignment.centerRight,
+          alignment: Alignment.center,
           child: DefaultTextStyle(
             style: const TextStyle(fontSize: 11, color: Colors.white70),
             child: Row(
-              spacing: 8,
+              spacing: 6,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text('RES ${size.width.toInt()} x ${size.height.toInt()}'),
