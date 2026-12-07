@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
-import 'column.dart';
+import 'render.dart';
 
 class WidgetsTableBox extends RenderProxyBox {
   ScrollController vController;
@@ -24,7 +24,6 @@ class WidgetsTableBox extends RenderProxyBox {
   });
 
   double _offsetY = 0.0;
-  RenderTable? _table;
   RenderBox? _header;
   Paint? bgPaint;
 
@@ -56,9 +55,9 @@ class WidgetsTableBox extends RenderProxyBox {
   void paint(PaintingContext context, Offset offset) {
     if (child == null) return;
 
-    _walkTree(child!);
+    _findHeader(child!);
 
-    if (_table == null || !_table!.attached || _offsetY <= 0.0) {
+    if (_header == null || !_header!.attached || _offsetY <= 0.0) {
       context.paintChild(child!, offset);
       return;
     }
@@ -70,7 +69,7 @@ class WidgetsTableBox extends RenderProxyBox {
       _paintBackground,
     );
 
-    final Offset tOffset = offset.translate(0, _offsetY);
+    final Offset tOffset = offset.translate(0.0, _offsetY);
     context.pushTransform(needsCompositing, Offset.zero, Matrix4.translationValues(tOffset.dx, tOffset.dy, 0.0), _paintTransformedHeader);
   }
 
@@ -78,10 +77,10 @@ class WidgetsTableBox extends RenderProxyBox {
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
     if (child == null) return false;
 
-    _walkTree(child!);
+    _findHeader(child!);
 
-    if (_table != null && _table!.attached && _header != null && _header!.attached && _offsetY > 0.0) {
-      final Offset offset = _table!.localToGlobal(Offset.zero, ancestor: this);
+    if (_header != null && _header!.attached && _offsetY > 0.0) {
+      final Offset offset = _header!.localToGlobal(Offset.zero, ancestor: this);
 
       final double topEdge = offset.dy;
       final double bottomEdge = offset.dy + child!.size.height;
@@ -135,16 +134,18 @@ class WidgetsTableBox extends RenderProxyBox {
       return;
     }
 
-    _walkTree(child!);
+    _findHeader(child!);
 
     if (_header == null || !_header!.attached) return;
-    if (_table == null || !_table!.attached) return;
     if (size.height < minHeight) return;
 
     try {
+      final RenderObject? viewport = RenderAbstractViewport.maybeOf(this);
+      final double containerTop = viewport is RenderBox ? viewport.localToGlobal(Offset.zero).dy : topOffset;
+
       final double tableHeight = size.height;
       final double headerTop = _header!.localToGlobal(Offset.zero).dy;
-      final double distancePastTop = topOffset - headerTop;
+      final double distancePastTop = containerTop - headerTop;
       final double maxDistance = math.max(0.0, tableHeight - headerHeight - (rowHeight * 2));
       final double newOffsetY = distancePastTop.clamp(0.0, maxDistance);
 
@@ -166,23 +167,20 @@ class WidgetsTableBox extends RenderProxyBox {
     }
   }
 
-  void _walkTree(RenderObject object) {
-    if (_table != null && _header != null) return;
+  void _findHeader(RenderObject root) {
+    if (_header != null && _header!.attached) return;
+    _header = null;
 
-    if (object is WidgetsTableColumnRenderElement) {
-      _header = object as RenderBox;
-      RenderObject? current = object.parent;
-      while (current != null && current != child) {
-        if (current is RenderTable) {
-          // Need a RenderTable not WidgetsTable itself.
-          _table = current;
-          break;
-        }
-        current = current.parent;
+    void visit(RenderObject object) {
+      if (_header != null) return;
+      if (object is WidgetsTableColumnRenderElement) {
+        _header = object;
+        return;
       }
-      return;
+      object.visitChildren(visit);
     }
-    object.visitChildren(_walkTree);
+
+    visit(root);
   }
 
   void _paintBackground(PaintingContext ctx, Offset offset) {
@@ -196,17 +194,8 @@ class WidgetsTableBox extends RenderProxyBox {
     bgPaint ??= Paint()..color = background;
     ctx.canvas.drawRect(Rect.fromLTWH(0.0, 0.0, size.width, headerHeight), bgPaint!);
 
-    final double tableDx = MatrixUtils.transformPoint(_table!.getTransformTo(this), Offset.zero).dx;
-
-    _table!.visitChildren((RenderObject box) {
-      if (box is RenderBox && box.parentData is TableCellParentData) {
-        final TableCellParentData data = box.parentData as TableCellParentData;
-
-        if (data.y == 0) {
-          ctx.paintChild(box, Offset(tableDx + data.offset.dx, 0.0));
-        }
-      }
-    });
+    final double headerDx = MatrixUtils.transformPoint(_header!.getTransformTo(this), Offset.zero).dx;
+    ctx.paintChild(_header!, Offset(headerDx, 0.0));
 
     ctx.canvas.restore();
   }

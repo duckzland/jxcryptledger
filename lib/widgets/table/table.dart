@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
 import 'column.dart';
+import 'render.dart';
 import 'row.dart';
 
 class WidgetsTable extends StatelessWidget {
@@ -96,9 +97,14 @@ class WidgetsTable extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (showHeader)
-                    Table(
-                      columnWidths: widthsAsMap,
-                      children: _buildRows(headers: columns),
+                    SizedBox(
+                      height: AppTheme.tableHeadingRowHeight,
+                      child: WidgetsTableRender(
+                        child: Table(
+                          columnWidths: widthsAsMap,
+                          children: _buildRows(headers: columns),
+                        ),
+                      ),
                     ),
                   Flexible(
                     fit: FlexFit.tight,
@@ -170,7 +176,7 @@ class WidgetsTable extends StatelessWidget {
     if (onSort != null || onSelect != null || onTap != null) {
       cell = MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(onTap: onSort ?? onSelect ?? onTap, behavior: HitTestBehavior.translucent, child: cell),
+        child: GestureDetector(onTap: onTap ?? onSelect ?? onSort, behavior: HitTestBehavior.translucent, child: cell),
       );
     }
 
