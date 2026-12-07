@@ -90,6 +90,7 @@ class _WidgetsDebugState extends State<WidgetsDebug> {
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
     return SizedBox(
       width: double.infinity,
       child: Padding(
@@ -98,7 +99,11 @@ class _WidgetsDebugState extends State<WidgetsDebug> {
           alignment: Alignment.centerRight,
           child: DefaultTextStyle(
             style: const TextStyle(fontSize: 11, color: Colors.white70),
-            child: Row(spacing: 10, mainAxisSize: MainAxisSize.min, children: [Text('CPU $_cpu'), Text('MEM $_memory')]),
+            child: Row(
+              spacing: 10,
+              mainAxisSize: MainAxisSize.min,
+              children: [Text('${size.width.toInt()}x${size.height.toInt()}'), Text('CPU $_cpu'), Text('MEM $_memory')],
+            ),
           ),
         ),
       ),

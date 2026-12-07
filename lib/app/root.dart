@@ -16,6 +16,8 @@ class AppRoot extends StatefulWidget {
 }
 
 class _AppRootState extends State<AppRoot> with MixinsState {
+  static const double _minAppWidth = 360.0;
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
@@ -26,8 +28,10 @@ class _AppRootState extends State<AppRoot> with MixinsState {
       routerConfig: AppRouter.router,
       builder: (context, child) {
         final mq = MediaQuery.of(context);
+        final bool isTooNarrow = mq.size.width < _minAppWidth;
+        final double effectiveWidth = isTooNarrow ? _minAppWidth : mq.size.width;
 
-        states.set('viewport-width', mq.size.width);
+        states.set('viewport-width', effectiveWidth);
         states.set('viewport-height', mq.size.height);
 
         Widget content = child!;
@@ -41,8 +45,15 @@ class _AppRootState extends State<AppRoot> with MixinsState {
           );
         }
 
+        if (isTooNarrow) {
+          content = SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(width: _minAppWidth, height: mq.size.height, child: content),
+          );
+        }
+
         return MediaQuery(
-          data: mq.copyWith(textScaler: TextScaler.noScaling),
+          data: mq.copyWith(size: Size(effectiveWidth, mq.size.height), textScaler: TextScaler.noScaling),
           child: ScrollConfiguration(behavior: AppScrollBehavior(), child: content),
         );
       },
