@@ -406,7 +406,7 @@ class TransactionsRepository extends CoreBaseRepository<TransactionsModel>
   }
 
   Future<void> _updateClosable(TransactionsModel tx) async {
-    bool ctp;
+    bool ctp = false;
 
     switch (tx.statusEnum) {
       case TransactionStatus.active:
@@ -414,7 +414,6 @@ class TransactionsRepository extends CoreBaseRepository<TransactionsModel>
         ctp = tx.isLeaf && TransactionsHelper.getCloseTargetParent(tx, txsMap: getIndexedRootMap()[tx.rid] ?? getIndexedMap()) != null;
         break;
       default:
-        ctp = tx.isLeaf;
         break;
     }
 

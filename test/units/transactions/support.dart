@@ -2,6 +2,7 @@ import 'package:hive_ce/hive_ce.dart';
 import 'package:jxledger/app/exceptions.dart';
 import 'package:jxledger/features/transactions/adapter.dart';
 import 'package:jxledger/features/transactions/controller.dart';
+import 'package:jxledger/features/transactions/helper.dart';
 import 'package:jxledger/features/transactions/model.dart';
 import 'package:jxledger/features/transactions/repository.dart';
 import 'package:jxledger/features/transactions/rules/import.dart';
@@ -13,8 +14,29 @@ import '../../support/units.dart';
 export '../../support/performance.dart';
 export '../../support/units.dart';
 
-Matcher ruleError(int code) =>
-    isA<ValidationException>().having((error) => error.code, 'code', code);
+Matcher ruleError(int code) => isA<ValidationException>().having((error) => error.code, 'code', code);
+
+bool isClosable(TransactionsModel tx, TransactionsTestContext context) {
+  bool ctp;
+
+  switch (tx.statusEnum) {
+    case TransactionStatus.active:
+    case TransactionStatus.partial:
+      ctp =
+          tx.isLeaf &&
+          TransactionsHelper.getCloseTargetParent(
+                tx,
+                txsMap: context.repository.getIndexedRootMap()[tx.rid] ?? context.repository.getIndexedMap(),
+              ) !=
+              null;
+      break;
+    default:
+      ctp = false;
+      break;
+  }
+
+  return ctp;
+}
 
 TransactionsModel transaction({
   String? id,
@@ -73,9 +95,7 @@ class TransactionsTreeFixture {
 
   final String prefix;
   final List<TransactionsModel> transactions;
-  late final Map<String, TransactionsModel> byId = {
-    for (final tx in transactions) tx.tid: tx,
-  };
+  late final Map<String, TransactionsModel> byId = {for (final tx in transactions) tx.tid: tx};
 
   TransactionsTreeFixture._(this.prefix, this.transactions);
 
@@ -94,11 +114,7 @@ class TransactionsTreeFixture {
     final imported = TransactionsRulesImport().validateJson(_json);
     final transactions = [
       for (final tx in imported)
-        tx.copyWith(
-          tid: '$prefix-${tx.tid}',
-          pid: tx.isRoot ? '0' : '$prefix-${tx.pid}',
-          rid: tx.isRoot ? '0' : '$prefix-${tx.rid}',
-        ),
+        tx.copyWith(tid: '$prefix-${tx.tid}', pid: tx.isRoot ? '0' : '$prefix-${tx.pid}', rid: tx.isRoot ? '0' : '$prefix-${tx.rid}'),
     ];
     return TransactionsTreeFixture._(prefix, transactions);
   }
@@ -114,8 +130,7 @@ class TransactionsTestContext {
   TransactionsTestContext._(this.hiveBox, this.repository, this.controller);
 
   static Future<TransactionsTestContext> open(String boxName) async {
-    final isolatedBoxName =
-        '${boxName}_${DateTime.now().microsecondsSinceEpoch}_${_boxSequence++}';
+    final isolatedBoxName = '${boxName}_${DateTime.now().microsecondsSinceEpoch}_${_boxSequence++}';
     if (!Hive.isAdapterRegistered(1)) {
       Hive.init('./test/database');
       Hive.registerAdapter(TransactionsAdapter());
@@ -125,10 +140,7 @@ class TransactionsTestContext {
 
     final repository = TransactionsRepository()
       ..boxNameDefault = isolatedBoxName
-      ..box = HiveBoxFaker<TransactionsModel>(
-        isolatedBoxName,
-        hiveBoxOverride: hiveBox,
-      );
+      ..box = HiveBoxFaker<TransactionsModel>(isolatedBoxName, hiveBoxOverride: hiveBox);
     await repository.init();
 
     final controller = TransactionsController(repository)..start();

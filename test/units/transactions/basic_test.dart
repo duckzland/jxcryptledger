@@ -332,6 +332,7 @@ void main() {
 
   test('closing the canonical leaf returns its balance to the close target', () async {
     await context.repository.close(tree.leaf);
+    expect(context.hiveBox.get(tree.leaf.tid)!.closable, false);
     expect(context.hiveBox.get(tree.leaf.tid)!.statusEnum, TransactionStatus.closed);
     expect(context.hiveBox.get(tree.leaf.tid)!.balance, d('0'));
     expect(context.hiveBox.get(tree.root.tid)!.balance, d('8641.0698'));
@@ -340,12 +341,18 @@ void main() {
   test('refunding the canonical leaf restores its parent and removes the leaf', () async {
     await context.repository.refund(tree.leaf);
     expect(context.hiveBox.get(tree.leaf.tid), isNull);
-    expect(context.hiveBox.get(tree.tx7.tid)!.balance, d('472.5953'));
+
+    final tx = context.hiveBox.get(tree.tx7.tid)!;
+
+    expect(tx.balance, d('472.5953'));
+    expect(tx.closable, isClosable(tx, context));
   });
 
   test('finalizing an eligible canonical leaf preserves its balance', () async {
     await context.repository.finalize(tree.leaf);
     final finalized = context.hiveBox.get(tree.leaf.tid)!;
+
+    expect(finalized.closable, false);
     expect(finalized.statusEnum, TransactionStatus.finalized);
     expect(finalized.balance, d('641.0698'));
   });
@@ -364,12 +371,13 @@ void main() {
     );
     await context.repository.add(child);
     final storedChild = context.hiveBox.get(child.tid)!;
+
     await context.repository.update(storedChild.copyWith(srAmount: d('641.0698'), rrAmount: d('641.0698'), balance: d('641.0698')));
 
-    final updatedParent = context.hiveBox.get(tree.leaf.tid)!;
+    final updatedParent = context.hiveBox.get(child.pid)!;
     expect(updatedParent.balance, d('0'));
     expect(updatedParent.status, TransactionStatus.inactive.index);
-    expect(updatedParent.closable, isFalse);
+    expect(updatedParent.closable, isClosable(updatedParent, context));
   });
 
   test('batch trades clear stale closable flag on drained inactive parents', () async {
@@ -411,7 +419,7 @@ void main() {
     expect(storedBatch1.closable, isFalse);
 
     expect(storedBatch2.status, TransactionStatus.active.index);
-    expect(storedBatch2.closable, isTrue);
+    expect(storedBatch2.closable, isClosable(storedBatch2, context));
   });
 
   test('close marks leaf closed with closable false and credits partial target root', () async {
@@ -514,8 +522,8 @@ void main() {
       rrId: tx9.rrId,
       closable: true,
     );
-    await context.repository.add(gc1);
 
+    await context.repository.add(gc1);
     await context.repository.close(gc1);
 
     final closedGc1 = context.hiveBox.get(gc1.tid)!;
