@@ -32,7 +32,7 @@ mixin TransactionsMixinsSortableTable<T extends StatefulWidget> on State<T>, Mix
 
       "capital": (col, asc) => sortableOnSort(_sortByCapital, "capital", col, asc),
 
-      "compound": (col, asc) => sortableOnSort(_sortByCompound, "capital", col, asc),
+      "compound": (col, asc) => sortableOnSort(_sortByCompound, "compound", col, asc),
     };
   }
 
