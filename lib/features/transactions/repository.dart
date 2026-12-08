@@ -106,15 +106,10 @@ class TransactionsRepository extends CoreBaseRepository<TransactionsModel>
 
     canAdd(ntx);
 
-    // Fixing quirks that produces out of sync closable
-    if ((ntx.isRoot || !ntx.isActive) && ntx.closable) {
-      ntx = ntx.copyWith(closable: false);
-    }
-
     if (ntx.isRoot) {
+      ntx = ntx.copyWith(closable: false);
       await box.put(ntx.tid, ntx);
       _cache.update(ntx);
-      await _updateClosable(ntx);
       return;
     }
 
@@ -139,7 +134,6 @@ class TransactionsRepository extends CoreBaseRepository<TransactionsModel>
 
       // Force to revalidate!
       await update(nptx);
-      await _updateClosable(nptx);
     }
 
     await _updateClosable(ntx);
@@ -169,9 +163,9 @@ class TransactionsRepository extends CoreBaseRepository<TransactionsModel>
     canUpdate(ntx);
 
     if (ntx.isRoot) {
+      ntx = ntx.copyWith(closable: false);
       await box.put(ntx.tid, ntx);
       _cache.update(ntx);
-      await _updateClosable(ntx);
       return;
     }
 
@@ -203,7 +197,6 @@ class TransactionsRepository extends CoreBaseRepository<TransactionsModel>
 
         // Force to revalidate!
         await update(nptx);
-        await _updateClosable(nptx);
       }
 
       await _updateClosable(ntx);
@@ -334,7 +327,6 @@ class TransactionsRepository extends CoreBaseRepository<TransactionsModel>
 
     final newStatus = allClosed ? TransactionStatus.active.index : TransactionStatus.partial.index;
     final utx = target.copyWith(balance: Math.add(target.balance, tx.balance), status: newStatus);
-
     final ctx = tx.copyWith(balance: Decimal.zero, status: TransactionStatus.closed.index, closable: false);
 
     if (debugLogs) {
@@ -411,15 +403,20 @@ class TransactionsRepository extends CoreBaseRepository<TransactionsModel>
 
     await box.put(utx.tid, utx);
     _cache.update(utx);
-
-    await _updateClosable(utx);
   }
 
   Future<void> _updateClosable(TransactionsModel tx) async {
-    final ctp =
-        tx.isLeaf &&
-        tx.isActive &&
-        TransactionsHelper.getCloseTargetParent(tx, txsMap: getIndexedRootMap()[tx.rid] ?? getIndexedMap()) != null;
+    bool ctp;
+
+    switch (tx.statusEnum) {
+      case TransactionStatus.active:
+      case TransactionStatus.partial:
+        ctp = tx.isLeaf && TransactionsHelper.getCloseTargetParent(tx, txsMap: getIndexedRootMap()[tx.rid] ?? getIndexedMap()) != null;
+        break;
+      default:
+        ctp = tx.isLeaf;
+        break;
+    }
 
     if (tx.closable != ctp) {
       final ctx = tx.copyWith(closable: ctp);
