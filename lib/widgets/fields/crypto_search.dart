@@ -61,6 +61,7 @@ class _WidgetsFieldsCryptoSearchState extends State<WidgetsFieldsCryptoSearch>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     _focusNode.dispose();
     _cryptosController.removeListener(onControllerChange);
@@ -78,7 +79,6 @@ class _WidgetsFieldsCryptoSearchState extends State<WidgetsFieldsCryptoSearch>
 
   @override
   void suffixOnClean() {
-    WidgetsBinding.instance.removeObserver(this);
     _controller.text = "";
     widget.onSelected?.call(-1);
     setState(() {});
