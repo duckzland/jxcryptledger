@@ -148,15 +148,36 @@ class TransactionsRulesImport {
       }
     }
 
-    for (final tx in txs) {
+    // Experimental autofix closable state.
+    // for (var i = 0; i < txs.length; i++) {
+    //   final tx = txs[i];
+
+    //   final bool expectedClosable = !tx.isRoot && tx.isActive && TransactionsHelper.getCloseTargetParent(tx, txsMap: map) != null;
+
+    //   if (tx.closable != expectedClosable) {
+    //     final ntx = tx.copyWith(closable: expectedClosable);
+    //     map[tx.tid] = ntx;
+    //     txs[i] = ntx;
+    //   }
+    // }
+
+    for (var i = 0; i < txs.length; i++) {
+      final tx = txs[i];
       if (tx.isRoot) continue;
 
-      final root = map[tx.rid];
-      final ascendants = root != null ? TransactionsHelper.collectInBetweenLeaves(tx, root, txsMap: map) : const <TransactionsModel>[];
+      // Non-active transactions (closed, inactive, partial) cannot be closed -> closable must be false
+      if (!tx.isActive) {
+        if (tx.closable) {
+          final ntx = tx.copyWith(closable: false);
+          map[tx.tid] = ntx;
+          txs[i] = ntx;
+        }
+        continue;
+      }
 
-      final closable = ascendants.any((p) => p.rrId == tx.rrId);
-
+      final bool closable = TransactionsHelper.getCloseTargetParent(tx, txsMap: map) != null;
       if (tx.closable != closable) {
+        // TransactionsHelper.debugPrintTree(tx, map, children, returnedBalances);
         throw ValidationException(AppErrorCode.txImportInvalidClosableState, "Invalid closable state for ${tx.tid}", "Import failed");
       }
     }

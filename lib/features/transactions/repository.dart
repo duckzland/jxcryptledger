@@ -322,7 +322,7 @@ class TransactionsRepository extends CoreBaseRepository<TransactionsModel>
     final newStatus = allClosed ? TransactionStatus.active.index : TransactionStatus.partial.index;
     final updatedTarget = target.copyWith(balance: Math.add(target.balance, tx.balance), status: newStatus);
 
-    final closedTx = tx.copyWith(balance: Decimal.zero, status: TransactionStatus.closed.index);
+    final closedTx = tx.copyWith(balance: Decimal.zero, status: TransactionStatus.closed.index, closable: false);
 
     if (debugLogs) {
       logln(

@@ -227,18 +227,26 @@ class TransactionsHelper {
   static void debugPrintTree(
     TransactionsModel failingTx,
     Map<String, TransactionsModel> map,
-    Map<String, List<TransactionsModel>> children,
-    Map<String, Decimal> returnedBalances,
+    Map<String, List<TransactionsModel>>? children,
+    Map<String, Decimal>? returnedBalances,
   ) {
     final rootId = failingTx.isRoot ? failingTx.tid : failingTx.rid;
     final root = map[rootId] ?? failingTx;
 
-    final buf = StringBuffer()..writeln('=== FAILING TREE DEBUG (failing tid: ${failingTx.tid}, root: ${root.tid}) ===');
+    final pathTids = <String>{};
+    TransactionsModel? curr = failingTx;
+    while (curr != null) {
+      pathTids.add(curr.tid);
+      if (curr.isRoot) break;
+      curr = map[curr.pid];
+    }
+
+    final buf = StringBuffer()..writeln('=== FAILING PATH DEBUG (failing tid: ${failingTx.tid}, root: ${root.tid}) ===');
 
     void walk(TransactionsModel node, String prefix, bool isLast) {
       final connector = node.isRoot ? '' : (isLast ? '└── ' : '├── ');
-      final marker = node.tid == failingTx.tid ? '  <-- FAILING PARENT' : '';
-      final ret = returnedBalances[node.tid] ?? Decimal.zero;
+      final marker = node.tid == failingTx.tid ? '  <-- FAILING TX' : '';
+      final ret = returnedBalances?[node.tid] ?? Decimal.zero;
 
       buf.writeln(
         '$prefix$connector${node.tid} '
@@ -248,7 +256,9 @@ class TransactionsHelper {
         'status:${node.status} | closable:${node.closable}$marker',
       );
 
-      final kids = children[node.tid] ?? const <TransactionsModel>[];
+      // Only keep children that lead to failingTx
+      final kids = (children?[node.tid] ?? const <TransactionsModel>[]).where((k) => pathTids.contains(k.tid)).toList();
+
       final nextPrefix = node.isRoot ? '' : '$prefix${isLast ? '    ' : '│   '}';
       for (var i = 0; i < kids.length; i++) {
         walk(kids[i], nextPrefix, i == kids.length - 1);
@@ -256,9 +266,7 @@ class TransactionsHelper {
     }
 
     walk(root, '', true);
-    buf.writeln('=== END FAILING TREE DEBUG ===');
-
-    // ignore: avoid_print
+    buf.writeln('=== END FAILING PATH DEBUG ===');
     print(buf.toString());
   }
 }

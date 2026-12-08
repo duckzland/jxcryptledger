@@ -80,7 +80,7 @@ void main() {
         {"tid": "c1", "pid": "r", "rid": "r", "srId": 2, "rrId": 1, "srAmount": "500", "rrAmount": "205.803", "balance": "4.873", "status": 2, "closable": false, "timestamp": 1700000002000, "meta": {}},
         {"tid": "gc1", "pid": "c1", "rid": "r", "srId": 1, "rrId": 2, "srAmount": "205.803", "rrAmount": "300", "balance": "0", "status": 0, "closable": true, "timestamp": 1700000003000, "meta": {}},
         {"tid": "ggc1", "pid": "gc1", "rid": "r", "srId": 2, "rrId": 1, "srAmount": "300", "rrAmount": "280", "balance": "0", "status": 3, "closable": true, "timestamp": 1700000004000, "meta": {}},
-        {"tid": "c1b", "pid": "c1", "rid": "r", "srId": 1, "rrId": 2, "srAmount": "275.127", "rrAmount": "400", "balance": "400", "status": 1, "closable": true, "timestamp": 1700000005000, "meta": {}}
+        {"tid": "c1b", "pid": "c1", "rid": "r", "srId": 1, "rrId": 2, "srAmount": "275.127", "rrAmount": "400", "balance": "400", "status": 1, "closable": false, "timestamp": 1700000005000, "meta": {}}
       ]
       ''';
 
@@ -234,5 +234,35 @@ void main() {
       ''';
 
     expect(() => TransactionsRulesImport().validateJson(json), returnsNormally);
+  });
+
+  test('silently repairs stale closable true on closed and inactive transactions', () {
+    const json = '''
+      [
+        {"tid": "r", "pid": "0", "rid": "0", "srId": 1, "rrId": 2, "srAmount": "100", "rrAmount": "200", "balance": "150", "status": 2, "closable": false, "timestamp": 1700000001000, "meta": {}},
+        {"tid": "c1", "pid": "r", "rid": "r", "srId": 2, "rrId": 3, "srAmount": "50", "rrAmount": "50", "balance": "0", "status": 3, "closable": true, "timestamp": 1700000002000, "meta": {}},
+        {"tid": "gc1", "pid": "c1", "rid": "r", "srId": 3, "rrId": 2, "srAmount": "50", "rrAmount": "60", "balance": "0", "status": 0, "closable": true, "timestamp": 1700000003000, "meta": {}}
+      ]
+      ''';
+
+    final repaired = TransactionsRulesImport().validateJson(json);
+
+    expect(repaired.firstWhere((tx) => tx.tid == 'c1').closable, isFalse);
+    expect(repaired.firstWhere((tx) => tx.tid == 'gc1').closable, isFalse);
+  });
+
+  test('still rejects invalid closable state on active transactions', () {
+    const json = '''
+      [
+        {"tid": "r", "pid": "0", "rid": "0", "srId": 1, "rrId": 2, "srAmount": "100", "rrAmount": "200", "balance": "150", "status": 2, "closable": false, "timestamp": 1700000001000, "meta": {}},
+        {"tid": "c1", "pid": "r", "rid": "r", "srId": 2, "rrId": 1, "srAmount": "50", "rrAmount": "50", "balance": "0", "status": 3, "closable": false, "timestamp": 1700000002000, "meta": {}},
+        {"tid": "gc1", "pid": "c1", "rid": "r", "srId": 1, "rrId": 2, "srAmount": "50", "rrAmount": "60", "balance": "60", "status": 1, "closable": false, "timestamp": 1700000003000, "meta": {}}
+      ]
+      ''';
+
+    expect(
+      () => TransactionsRulesImport().validateJson(json),
+      throwsA(isA<ValidationException>().having((e) => e.code, 'code', AppErrorCode.txImportInvalidClosableState)),
+    );
   });
 }

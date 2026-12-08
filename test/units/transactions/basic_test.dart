@@ -262,7 +262,7 @@ void main() {
   });
 
   test('addAll skips a child that exceeds the updated parent balance', () async {
-    TransactionsModel child(String id, String amount) => transaction(
+    TransactionsModel child(String id, String amount, {required bool closable}) => transaction(
       tid: id,
       pid: tree.leaf.tid,
       rid: tree.root.tid,
@@ -270,11 +270,11 @@ void main() {
       srId: tree.leaf.rrId,
       rrAmount: amount,
       rrId: 3,
-      closable: false,
+      closable: closable,
     );
 
-    final accepted = child('batch-accepted', '100');
-    final overdrawn = child('batch-overdrawn', '600');
+    final accepted = child('batch-accepted', '100', closable: true);
+    final overdrawn = child('batch-overdrawn', '600', closable: false);
 
     expect(await context.repository.addAll([accepted, overdrawn]), [accepted.tid]);
     expect(context.hiveBox.get(overdrawn.tid), isNull);
