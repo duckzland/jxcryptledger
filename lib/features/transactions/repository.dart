@@ -421,6 +421,13 @@ class TransactionsRepository extends CoreBaseRepository<TransactionsModel>
       final ctx = tx.copyWith(closable: ctp);
       await box.put(ctx.tid, ctx);
       _cache.update(ctx);
+
+      if (debugLogs) {
+        logln(
+          "${ctx.tid}|${ctx.pid}|${ctx.rid}|${ctx.srId}|${ctx.srAmount}|${ctx.rrId}|${ctx.rrAmount}|${ctx.balance}|${ctx.status}|${ctx.closable}|${ctx.timestamp}",
+          "CLOSABLE",
+        );
+      }
     }
   }
 
