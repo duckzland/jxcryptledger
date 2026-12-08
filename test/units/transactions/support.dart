@@ -17,7 +17,7 @@ export '../../support/units.dart';
 Matcher ruleError(int code) => isA<ValidationException>().having((error) => error.code, 'code', code);
 
 bool isClosable(TransactionsModel tx, TransactionsTestContext context) {
-  bool ctp;
+  bool ctp = false;
 
   switch (tx.statusEnum) {
     case TransactionStatus.active:
@@ -31,7 +31,6 @@ bool isClosable(TransactionsModel tx, TransactionsTestContext context) {
               null;
       break;
     default:
-      ctp = false;
       break;
   }
 
