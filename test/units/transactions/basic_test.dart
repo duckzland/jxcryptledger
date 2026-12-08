@@ -349,4 +349,183 @@ void main() {
     expect(finalized.statusEnum, TransactionStatus.finalized);
     expect(finalized.balance, d('641.0698'));
   });
+
+  test('update clears stale closable flag when parent becomes inactive', () async {
+    await context.seed(tree.transactions);
+    final child = transaction(
+      tid: 'drain-child',
+      pid: tree.leaf.tid,
+      rid: tree.root.tid,
+      srAmount: '600',
+      srId: tree.leaf.rrId,
+      rrAmount: '600',
+      rrId: 3,
+      closable: true,
+    );
+    await context.repository.add(child);
+    final storedChild = context.hiveBox.get(child.tid)!;
+    await context.repository.update(storedChild.copyWith(srAmount: d('641.0698'), rrAmount: d('641.0698'), balance: d('641.0698')));
+
+    final updatedParent = context.hiveBox.get(tree.leaf.tid)!;
+    expect(updatedParent.balance, d('0'));
+    expect(updatedParent.status, TransactionStatus.inactive.index);
+    expect(updatedParent.closable, isFalse);
+  });
+
+  test('batch trades clear stale closable flag on drained inactive parents', () async {
+    await context.seed(tree.transactions);
+
+    final batch1 = transaction(
+      tid: 'batch-1',
+      pid: tree.leaf.tid,
+      rid: tree.root.tid,
+      srAmount: '641.0698',
+      srId: tree.leaf.rrId,
+      rrAmount: '900',
+      rrId: 2,
+      closable: true,
+    );
+
+    final batch2 = transaction(
+      tid: 'batch-2',
+      pid: batch1.tid,
+      rid: tree.root.tid,
+      srAmount: '900',
+      srId: 2,
+      rrAmount: '1200',
+      rrId: 1,
+      closable: true,
+    );
+
+    final addedIds = await context.repository.addAll([batch1, batch2]);
+    expect(addedIds, ['batch-1', 'batch-2']);
+
+    final storedTx8 = context.hiveBox.get(tree.leaf.tid)!;
+    final storedBatch1 = context.hiveBox.get(batch1.tid)!;
+    final storedBatch2 = context.hiveBox.get(batch2.tid)!;
+
+    expect(storedTx8.status, TransactionStatus.inactive.index);
+    expect(storedTx8.closable, isFalse);
+
+    expect(storedBatch1.status, TransactionStatus.inactive.index);
+    expect(storedBatch1.closable, isFalse);
+
+    expect(storedBatch2.status, TransactionStatus.active.index);
+    expect(storedBatch2.closable, isTrue);
+  });
+
+  test('close marks leaf closed with closable false and credits partial target root', () async {
+    await context.seed(tree.transactions);
+
+    await context.repository.close(tree.leaf);
+
+    final closedTx8 = context.hiveBox.get(tree.leaf.tid)!;
+    final targetRoot = context.hiveBox.get(tree.root.tid)!;
+
+    expect(closedTx8.status, TransactionStatus.closed.index);
+    expect(closedTx8.balance, d('0'));
+    expect(closedTx8.closable, isFalse);
+
+    expect(targetRoot.status, TransactionStatus.partial.index);
+    expect(targetRoot.balance, d('8641.0698'));
+  });
+
+  test('close marks leaf closed with closable false and reactivates target parent when branch completes', () async {
+    await context.seed(tree.transactions);
+
+    final tx9 = tree.transactions.firstWhere((tx) => tx.tid.endsWith('tx9'));
+
+    final c1 = transaction(
+      tid: 'tx9-c1',
+      pid: tx9.tid,
+      rid: tx9.tid,
+      srAmount: tx9.balance.toString(),
+      srId: tx9.rrId,
+      rrAmount: '2200',
+      rrId: tx9.srId,
+      closable: false,
+    );
+    await context.repository.add(c1);
+
+    final gc1 = transaction(
+      tid: 'tx9-gc1',
+      pid: c1.tid,
+      rid: tx9.tid,
+      srAmount: '2200',
+      srId: c1.rrId,
+      rrAmount: '0.15',
+      rrId: tx9.rrId,
+      closable: true,
+    );
+    await context.repository.add(gc1);
+
+    await context.repository.close(gc1);
+
+    final closedGc1 = context.hiveBox.get(gc1.tid)!;
+    final reactivatedTx9 = context.hiveBox.get(tx9.tid)!;
+
+    expect(closedGc1.status, TransactionStatus.closed.index);
+    expect(closedGc1.balance, d('0'));
+    expect(closedGc1.closable, isFalse);
+
+    expect(reactivatedTx9.status, TransactionStatus.active.index);
+    expect(reactivatedTx9.balance, d('0.15'));
+  });
+
+  test('close marks leaf closed with closable false and credits target parent', () async {
+    await context.seed(tree.transactions);
+    await context.repository.close(tree.leaf);
+
+    final closedTx8 = context.hiveBox.get(tree.leaf.tid)!;
+    final targetRoot = context.hiveBox.get(tree.root.tid)!;
+
+    expect(closedTx8.status, TransactionStatus.closed.index);
+    expect(closedTx8.balance, d('0'));
+    expect(closedTx8.closable, isFalse);
+
+    expect(targetRoot.status, TransactionStatus.partial.index);
+    expect(targetRoot.balance, d('8641.0698'));
+  });
+
+  test('close reactivates target parent to active when all branch leaves are closed', () async {
+    await context.seed(tree.transactions);
+
+    final tx9 = tree.transactions.firstWhere((tx) => tx.tid.endsWith('tx9'));
+
+    final c1 = transaction(
+      tid: 'tx9-c1',
+      pid: tx9.tid,
+      rid: tx9.tid,
+      srAmount: tx9.balance.toString(),
+      srId: tx9.rrId,
+      rrAmount: '2200',
+      rrId: tx9.srId,
+      closable: false,
+    );
+    await context.repository.add(c1);
+
+    final gc1 = transaction(
+      tid: 'tx9-gc1',
+      pid: c1.tid,
+      rid: tx9.tid,
+      srAmount: '2200',
+      srId: c1.rrId,
+      rrAmount: '0.15',
+      rrId: tx9.rrId,
+      closable: true,
+    );
+    await context.repository.add(gc1);
+
+    await context.repository.close(gc1);
+
+    final closedGc1 = context.hiveBox.get(gc1.tid)!;
+    final reactivatedTx9 = context.hiveBox.get(tx9.tid)!;
+
+    expect(closedGc1.status, TransactionStatus.closed.index);
+    expect(closedGc1.balance, d('0'));
+    expect(closedGc1.closable, isFalse);
+
+    expect(reactivatedTx9.status, TransactionStatus.active.index);
+    expect(reactivatedTx9.balance, d('0.15'));
+  });
 }

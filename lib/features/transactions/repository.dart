@@ -106,9 +106,15 @@ class TransactionsRepository extends CoreBaseRepository<TransactionsModel>
 
     canAdd(ntx);
 
+    // Fixing quirks that produces out of sync closable
+    if ((ntx.isRoot || !ntx.isActive) && ntx.closable) {
+      ntx = ntx.copyWith(closable: false);
+    }
+
     if (ntx.isRoot) {
       await box.put(ntx.tid, ntx);
       _cache.update(ntx);
+      await _updateClosable(ntx);
       return;
     }
 
@@ -133,7 +139,10 @@ class TransactionsRepository extends CoreBaseRepository<TransactionsModel>
 
       // Force to revalidate!
       await update(nptx);
+      await _updateClosable(nptx);
     }
+
+    await _updateClosable(ntx);
   }
 
   @override
@@ -162,6 +171,7 @@ class TransactionsRepository extends CoreBaseRepository<TransactionsModel>
     if (ntx.isRoot) {
       await box.put(ntx.tid, ntx);
       _cache.update(ntx);
+      await _updateClosable(ntx);
       return;
     }
 
@@ -193,7 +203,10 @@ class TransactionsRepository extends CoreBaseRepository<TransactionsModel>
 
         // Force to revalidate!
         await update(nptx);
+        await _updateClosable(nptx);
       }
+
+      await _updateClosable(ntx);
     }
   }
 
@@ -320,9 +333,9 @@ class TransactionsRepository extends CoreBaseRepository<TransactionsModel>
     }
 
     final newStatus = allClosed ? TransactionStatus.active.index : TransactionStatus.partial.index;
-    final updatedTarget = target.copyWith(balance: Math.add(target.balance, tx.balance), status: newStatus);
+    final utx = target.copyWith(balance: Math.add(target.balance, tx.balance), status: newStatus);
 
-    final closedTx = tx.copyWith(balance: Decimal.zero, status: TransactionStatus.closed.index, closable: false);
+    final ctx = tx.copyWith(balance: Decimal.zero, status: TransactionStatus.closed.index, closable: false);
 
     if (debugLogs) {
       logln(
@@ -331,11 +344,13 @@ class TransactionsRepository extends CoreBaseRepository<TransactionsModel>
       );
     }
 
-    await box.put(closedTx.tid, closedTx);
-    _cache.update(closedTx);
+    await box.put(ctx.tid, ctx);
+    _cache.update(ctx);
 
-    await box.put(updatedTarget.tid, updatedTarget);
-    _cache.update(updatedTarget);
+    await box.put(utx.tid, utx);
+    _cache.update(utx);
+
+    await _updateClosable(utx);
   }
 
   Future<void> refund(TransactionsModel tx) async {
@@ -374,6 +389,8 @@ class TransactionsRepository extends CoreBaseRepository<TransactionsModel>
 
     await box.put(utx.tid, utx);
     _cache.update(utx);
+
+    await _updateClosable(utx);
   }
 
   Future<void> finalize(TransactionsModel tx) async {
@@ -383,7 +400,7 @@ class TransactionsRepository extends CoreBaseRepository<TransactionsModel>
 
     canFinalize(tx);
 
-    final ntx = tx.copyWith(status: TransactionStatus.finalized.index);
+    final utx = tx.copyWith(status: TransactionStatus.finalized.index, closable: false);
 
     if (debugLogs) {
       logln(
@@ -392,8 +409,23 @@ class TransactionsRepository extends CoreBaseRepository<TransactionsModel>
       );
     }
 
-    await box.put(ntx.tid, ntx);
-    _cache.update(ntx);
+    await box.put(utx.tid, utx);
+    _cache.update(utx);
+
+    await _updateClosable(utx);
+  }
+
+  Future<void> _updateClosable(TransactionsModel tx) async {
+    final ctp =
+        tx.isLeaf &&
+        tx.isActive &&
+        TransactionsHelper.getCloseTargetParent(tx, txsMap: getIndexedRootMap()[tx.rid] ?? getIndexedMap()) != null;
+
+    if (tx.closable != ctp) {
+      final ctx = tx.copyWith(closable: ctp);
+      await box.put(ctx.tid, ctx);
+      _cache.update(ctx);
+    }
   }
 
   bool canAdd(TransactionsModel tx, {bool? silent}) {
