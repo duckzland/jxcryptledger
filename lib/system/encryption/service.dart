@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:webcrypto/webcrypto.dart';
 
 import '../../app/constants.dart';
@@ -54,7 +53,8 @@ class SystemEncryptionService {
   }
 
   Future<Uint8List> loadPasswordKey(String password) async {
-    final String saltValue = dotenv.get('APP_SALT', fallback: appSalt);
+    final String saltValue = appSalt;
+
     logln("saltvalue: $saltValue", "SYSTEM");
 
     final pbkdf2Key = await Pbkdf2SecretKey.importRawKey(utf8.encode(password));

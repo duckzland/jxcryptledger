@@ -57,10 +57,7 @@ class AppRouter {
     },
     routes: [
       ShellRoute(
-     pageBuilder: (context, state, child) => NoTransitionPage(
-  key: const ValueKey("shell-page-transition"),
-  child: child,
-),
+        pageBuilder: (context, state, child) => NoTransitionPage(key: const ValueKey("shell-page-transition"), child: child),
         routes: [
           GoRoute(
             path: "/unlock",

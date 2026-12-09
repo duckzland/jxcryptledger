@@ -135,7 +135,7 @@ echo [OK] Using NASM from: %NASM_DIR%
 echo [5/6] Cleaning and Compiling Flutter Windows Binaries...
 call flutter clean
 @REM call flutter build windows --release --build-name=%BUILD_NAME% --build-number=%BUILD_NUMBER% --obfuscate --split-debug-info=./symbols
-call flutter build windows --release --build-name=%BUILD_NAME% --build-number=%BUILD_NUMBER%
+call flutter build windows --release --build-name=%BUILD_NAME% --build-number=%BUILD_NUMBER% --tree-shake-icons
 
 :SKIP_VERSION_BUMP
 if %SKIP_FLUTTER%==1 (

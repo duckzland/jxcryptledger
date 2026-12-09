@@ -1,11 +1,13 @@
 #include "my_application.h"
+#include <cstring>
 #include <filesystem>
 #include <flutter_linux/flutter_linux.h>
+#include <malloc.h>
 #ifdef GDK_WINDOWING_X11
 #include <gdk/gdkx.h>
 #include <libgen.h>
-#include <unistd.h>
 #include <linux/limits.h>
+#include <unistd.h>
 #endif
 
 #include "flutter/generated_plugin_registrant.h"
@@ -31,25 +33,36 @@ static void first_frame_cb(MyApplication *self, FlView *view)
 static void my_application_activate(GApplication *application)
 {
   MyApplication *self = MY_APPLICATION(application);
+
+  // Detect "--server" in command-line arguments
+  bool is_server_mode = false;
+  if (self->dart_entrypoint_arguments != nullptr)
+  {
+    for (int i = 0; self->dart_entrypoint_arguments[i] != nullptr; i++)
+    {
+      if (std::strcmp(self->dart_entrypoint_arguments[i], "--server") == 0)
+      {
+        is_server_mode = true;
+        break;
+      }
+    }
+  }
+
   GtkWindow *window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
 
-  char result[PATH_MAX];
-  ssize_t count = readlink("/proc/self/exe", result, PATH_MAX);
-  if (count != -1)
+  if (!is_server_mode)
   {
-    string executable_dir = dirname(result);
-    string icon_path = executable_dir + "/data/flutter_assets/assets/icon.png";
-    gtk_window_set_icon_from_file(window, icon_path.c_str(), NULL);
+    char result[PATH_MAX];
+    ssize_t count = readlink("/proc/self/exe", result, PATH_MAX);
+    if (count != -1)
+    {
+      string executable_dir = dirname(result);
+      string icon_path = executable_dir + "/data/flutter_assets/assets/icon.png";
+      gtk_window_set_icon_from_file(window, icon_path.c_str(), NULL);
+    }
   }
 
-  // Use a header bar when running in GNOME as this is the common style used
-  // by applications and is the setup most users will be using (e.g. Ubuntu
-  // desktop).
-  // If running on X and not using GNOME then just use a traditional title bar
-  // in case the window manager does more exotic layout, e.g. tiling.
-  // If running on Wayland assume the header bar will work (may need changing
-  // if future cases occur).
   gboolean use_header_bar = TRUE;
 #ifdef GDK_WINDOWING_X11
   GdkScreen *screen = gtk_window_get_screen(window);
@@ -62,7 +75,7 @@ static void my_application_activate(GApplication *application)
     }
   }
 #endif
-  if (use_header_bar)
+  if (use_header_bar && !is_server_mode)
   {
     GtkHeaderBar *header_bar = GTK_HEADER_BAR(gtk_header_bar_new());
     gtk_widget_show(GTK_WIDGET(header_bar));
@@ -75,7 +88,15 @@ static void my_application_activate(GApplication *application)
     gtk_window_set_title(window, "JXLedger");
   }
 
-  gtk_window_set_default_size(window, 1600, 900);
+  // 1x1 window in server mode avoids allocating a 1600x900 OpenGL/Mesa buffer
+  if (is_server_mode)
+  {
+    gtk_window_set_default_size(window, 1, 1);
+  }
+  else
+  {
+    gtk_window_set_default_size(window, 1600, 900);
+  }
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_enable_impeller(project, FALSE);
@@ -83,25 +104,34 @@ static void my_application_activate(GApplication *application)
       project, self->dart_entrypoint_arguments);
 
   FlView *view = fl_view_new(project);
-  gtk_widget_set_size_request(GTK_WIDGET(view), 360, 500);
 
-  GdkRGBA background_color;
-  // Background defaults to black, override it here if necessary, e.g. #00000000
-  // for transparent.
-  gdk_rgba_parse(&background_color, "#000000");
-  fl_view_set_background_color(view, &background_color);
-  gtk_widget_show(GTK_WIDGET(view));
-  gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
+  if (is_server_mode)
+  {
+    gtk_widget_set_size_request(GTK_WIDGET(view), 1, 1);
+    gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
+    gtk_widget_realize(GTK_WIDGET(view));
+    fl_register_plugins(FL_PLUGIN_REGISTRY(view));
+    gtk_widget_hide(GTK_WIDGET(window));
+    malloc_trim(0);
+  }
+  else
+  {
+    gtk_widget_set_size_request(GTK_WIDGET(view), 360, 500);
 
-  // Show the window when Flutter renders.
-  // Requires the view to be realized so we can start rendering.
-  g_signal_connect_swapped(view, "first-frame", G_CALLBACK(first_frame_cb),
-                           self);
-  gtk_widget_realize(GTK_WIDGET(view));
+    GdkRGBA background_color;
+    gdk_rgba_parse(&background_color, "#000000");
+    fl_view_set_background_color(view, &background_color);
+    gtk_widget_show(GTK_WIDGET(view));
+    gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
 
-  fl_register_plugins(FL_PLUGIN_REGISTRY(view));
+    // Show the window when Flutter renders.
+    g_signal_connect_swapped(view, "first-frame", G_CALLBACK(first_frame_cb),
+                             self);
+    gtk_widget_realize(GTK_WIDGET(view));
 
-  gtk_widget_grab_focus(GTK_WIDGET(view));
+    fl_register_plugins(FL_PLUGIN_REGISTRY(view));
+    gtk_widget_grab_focus(GTK_WIDGET(view));
+  }
 }
 
 // Implements GApplication::local_command_line.
@@ -130,20 +160,12 @@ static gboolean my_application_local_command_line(GApplication *application,
 // Implements GApplication::startup.
 static void my_application_startup(GApplication *application)
 {
-  // MyApplication* self = MY_APPLICATION(object);
-
-  // Perform any actions required at application startup.
-
   G_APPLICATION_CLASS(my_application_parent_class)->startup(application);
 }
 
 // Implements GApplication::shutdown.
 static void my_application_shutdown(GApplication *application)
 {
-  // MyApplication* self = MY_APPLICATION(object);
-
-  // Perform any actions required at application shutdown.
-
   G_APPLICATION_CLASS(my_application_parent_class)->shutdown(application);
 }
 
@@ -169,10 +191,6 @@ static void my_application_init(MyApplication *self) {}
 
 MyApplication *my_application_new()
 {
-  // Set the program name to the application ID, which helps various systems
-  // like GTK and desktop environments map this running application to its
-  // corresponding .desktop file. This ensures better integration by allowing
-  // the application to be recognized beyond its binary name.
   g_set_prgname(APPLICATION_ID);
 
   return MY_APPLICATION(g_object_new(my_application_get_type(),

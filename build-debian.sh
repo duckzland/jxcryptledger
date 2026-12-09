@@ -83,7 +83,7 @@ if ! command -v nasm >/dev/null 2>&1; then
 fi
 
 echo "[5/7] Building Version: $FULL_VERSION (Name: $BUILD_NAME, Number: $BUILD_NUMBER)"
-flutter build linux --release --build-name=$BUILD_NAME --build-number=$BUILD_NUMBER
+flutter build linux --release --build-name=$BUILD_NAME --build-number=$BUILD_NUMBER --tree-shake-icons
 
 echo "[6/7] Bundling to deb package..."
 

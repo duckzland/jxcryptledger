@@ -220,7 +220,7 @@ echo Done! Version %FULL_VERSION% is in: build\
 echo ---------------------------------------
 
 echo [5/7] Building Version: %FULL_VERSION% (Name: %BUILD_NAME%, Number: %BUILD_NUMBER%)
-call flutter build windows --release --build-name=%BUILD_NAME% --build-number=%BUILD_NUMBER%
+call flutter build windows --release --build-name=%BUILD_NAME% --build-number=%BUILD_NUMBER% --tree-shake-icons
 
 echo [6/7] Bundling to msix...
 call dart run msix:create --version %FULL_VERSION% --install-certificate false
