@@ -115,9 +115,8 @@ class RatesControllerFaker extends ChangeNotifier implements RatesController {
 
   RatesControllerFaker({
     Map<(int sourceId, int targetId), Decimal> storedRates = const {},
-    Decimal? defaultRate,
-  }) : storedRates = Map.of(storedRates),
-       _defaultRate = defaultRate;
+    this._defaultRate,
+  }) : storedRates = Map.of(storedRates);
 
   int get queueRequests => queuedPairs.length;
 

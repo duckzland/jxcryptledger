@@ -8,4 +8,4 @@ if "%~1"=="--profile" (
 [Environment]::SetEnvironmentVariable("CMAKE_BUILD_PARALLEL_LEVEL", "$env:NUMBER_OF_PROCESSORS", "User")
 
 echo Launching Flutter App on Windows with Development Configuration...
-flutter run -d windows %RUN_MODE% --no-pub --dart-entrypoint-args "--development"
+flutter run -d windows %RUN_MODE% --no-pub --no-enable-impeller --dart-entrypoint-args "--development"

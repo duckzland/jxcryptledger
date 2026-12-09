@@ -4,7 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:decimal/decimal.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jxledger/ipc/status/op.dart';
 import 'package:jxledger/ipc/abstracts/box.dart';
 import 'package:jxledger/ipc/abstracts/database.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class WidgetsTableColumn {
   const WidgetsTableColumn({required this.label, this.numeric = false, this.onSort, this.headingRowAlignment, this.fixedWidth});

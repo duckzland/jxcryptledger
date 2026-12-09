@@ -4,8 +4,8 @@ publish_to: "none"
 version: 1.3.19
 
 environment:
-  sdk: ^3.11.0
-  flutter: 3.44.8
+  sdk: ^3.14.0
+  flutter: ">=3.50.2"
 
 dependencies:
   flutter:
@@ -13,7 +13,7 @@ dependencies:
 
   vm_service: ^15.4.0
   cupertino_icons: ^2.0.0
-  go_router: ^17.1.0
+  go_router: ^18.2.0
   hive_ce: ^2.19.3
   hive_ce_flutter: ^2.3.4
   path_provider: ^2.1.5
@@ -33,6 +33,7 @@ dependencies:
   async: ^2.13.1
   webcrypto: ^0.6.2
 
+  material_ui: ^1.13.0
 dev_dependencies:
   dotenv: ^4.2.0
   flutter_launcher_icons: ^0.14.4

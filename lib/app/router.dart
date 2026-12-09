@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../app/layout.dart';
@@ -57,7 +57,10 @@ class AppRouter {
     },
     routes: [
       ShellRoute(
-        pageBuilder: (context, state, child) => NoTransitionPage(key: const ValueKey("main-page-transition"), child: child),
+     pageBuilder: (context, state, child) => NoTransitionPage(
+  key: const ValueKey("shell-page-transition"),
+  child: child,
+),
         routes: [
           GoRoute(
             path: "/unlock",

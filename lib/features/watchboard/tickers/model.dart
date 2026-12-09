@@ -55,10 +55,9 @@ class TickersModel implements CoreModelWithId {
     required this.format,
     required this.title,
     required this.order,
-    String value = "",
+    this._value = "",
     Map<String, dynamic>? meta,
-  }) : _value = value,
-       meta = meta ?? {} {
+  }) : meta = meta ?? {} {
     if (tid.isEmpty) {
       throw ValidationException(AppErrorCode.tickerBasicInvalidTid, "tid cannot be empty.", "Please enter a ticker ID.");
     }

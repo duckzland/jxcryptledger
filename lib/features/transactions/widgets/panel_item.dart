@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jxledger/app/theme.dart';
 
 import '../../../widgets/text/balance.dart';
