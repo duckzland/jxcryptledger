@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:cryptography/cryptography.dart';
+import 'package:webcrypto/webcrypto.dart';
 import 'package:decimal/decimal.dart';
 import 'package:dotenv/dotenv.dart';
 import 'package:hive_ce/hive_ce.dart';
@@ -29,7 +29,7 @@ import 'package:jxledger/features/watchers/adapter.dart';
 import 'package:jxledger/features/watchers/model.dart';
 
 final env = DotEnv()..load();
-final AesGcm aes = AesGcm.with256bits();
+final Random _secureRandom = Random.secure();
 final String latestDB = "v1.2.0";
 const int defaultTransactionCount = 40;
 const int defaultTransactionDepth = 8;
@@ -95,14 +95,10 @@ Future<bool> fetchCryptos({required String endpoint, required Box<CryptosModel> 
   }
 }
 
-Future<String> encryptValue(String plainText, Uint8List keyBytes) async {
-  final secretKey = SecretKey(keyBytes);
-  final nonce = aes.newNonce();
-  final secretBox = await aes.encrypt(utf8.encode(plainText), secretKey: secretKey, nonce: nonce);
+Future<Uint8List> derivePasswordKey(String password, String salt) async {
+  final pbkdf2Key = await Pbkdf2SecretKey.importRawKey(utf8.encode(password));
 
-  final combined = <int>[...nonce, ...secretBox.cipherText, ...secretBox.mac.bytes];
-
-  return base64Encode(combined);
+  return await pbkdf2Key.deriveBits(256, Hash.sha256, utf8.encode(salt), 100000);
 }
 
 String requireEnv(String key) {
@@ -113,12 +109,18 @@ String requireEnv(String key) {
   return v.replaceAll('\uFEFF', '').trim();
 }
 
-Future<Uint8List> derivePasswordKey(String password, String salt) async {
-  final pbkdf2 = Pbkdf2(macAlgorithm: Hmac.sha256(), iterations: 100000, bits: 256);
+Future<String> encryptValue(String plainText, Uint8List keyBytes) async {
+  final aesKey = await AesGcmSecretKey.importRawKey(keyBytes);
+  final nonce = Uint8List.fromList(List<int>.generate(12, (_) => _secureRandom.nextInt(256)));
 
-  final secretKey = await pbkdf2.deriveKey(secretKey: SecretKey(utf8.encode(password)), nonce: utf8.encode(salt));
+  // BoringSSL appends the 16-byte GCM tag directly after the ciphertext
+  final cipherWithTag = await aesKey.encryptBytes(utf8.encode(plainText), nonce);
 
-  return Uint8List.fromList(await secretKey.extractBytes());
+  final combined = Uint8List(nonce.length + cipherWithTag.length)
+    ..setAll(0, nonce)
+    ..setAll(nonce.length, cipherWithTag);
+
+  return base64Encode(combined);
 }
 
 String generateId() {

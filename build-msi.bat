@@ -103,6 +103,35 @@ if %SKIP_ICON%==1 (
     echo [4/6] Skipping Icon generation steps.
 )
 
+:: --- ENSURE NASM IS AVAILABLE FOR WEBCRYPTO BORINGSSL BUILD ---
+set "NASM_DIR="
+for /f "delims=" %%i in ('where nasm 2^>nul') do (
+    set "NASM_DIR=%%~dpi"
+    goto :nasm_found
+)
+
+for %%d in ("%LOCALAPPDATA%\bin\NASM" "C:\Program Files\NASM" "C:\Program Files (x86)\NASM") do (
+    if exist "%%~d\nasm.exe" (
+        set "NASM_DIR=%%~d"
+        set "PATH=%PATH%;%%~d"
+        goto :nasm_found
+    )
+)
+
+echo NASM not found. Installing via winget...
+call winget install -e --id NASM.NASM --accept-source-agreements --accept-package-agreements
+for %%d in ("%LOCALAPPDATA%\bin\NASM" "C:\Program Files\NASM" "C:\Program Files (x86)\NASM") do (
+    if exist "%%~d\nasm.exe" (
+        set "NASM_DIR=%%~d"
+        set "PATH=%PATH%;%%~d"
+        goto :nasm_found
+    )
+)
+
+:nasm_found
+echo [OK] Using NASM from: %NASM_DIR%
+
+
 echo [5/6] Cleaning and Compiling Flutter Windows Binaries...
 call flutter clean
 @REM call flutter build windows --release --build-name=%BUILD_NAME% --build-number=%BUILD_NUMBER% --obfuscate --split-debug-info=./symbols

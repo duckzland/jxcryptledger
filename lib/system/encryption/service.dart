@@ -1,8 +1,9 @@
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:cryptography/cryptography.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:webcrypto/webcrypto.dart';
 
 import '../../app/constants.dart';
 import '../../core/log.dart';
@@ -12,44 +13,45 @@ class SystemEncryptionService {
 
   static final SystemEncryptionService instance = SystemEncryptionService._();
 
-  final AesGcm _cipher = AesGcm.with256bits();
-  SecretKey? _secretKey;
+  AesGcmSecretKey? _aesKey;
+  Uint8List? _rawKeyBytes;
+  final Random _secureRandom = Random.secure();
 
   Future<void> loadKey(List<int> keyBytes) async {
-    _secretKey = SecretKey(keyBytes);
+    final bytes = Uint8List.fromList(keyBytes);
+    _aesKey = await AesGcmSecretKey.importRawKey(bytes);
+    _rawKeyBytes = bytes;
   }
 
   Future<String> encrypt(String plainText) async {
-    if (_secretKey == null) {
+    if (_aesKey == null) {
       throw Exception('Encryption key not initialized');
     }
 
-    final nonce = _cipher.newNonce();
-    final secretBox = await _cipher.encrypt(utf8.encode(plainText), secretKey: _secretKey!, nonce: nonce);
+    final iv = Uint8List.fromList(List<int>.generate(12, (_) => _secureRandom.nextInt(256)));
 
-    final combined = <int>[...nonce, ...secretBox.cipherText, ...secretBox.mac.bytes];
+    // BoringSSL returns ciphertext + 16-byte GCM tag appended at the end
+    final cipherWithTag = await _aesKey!.encryptBytes(utf8.encode(plainText), iv);
+
+    final combined = Uint8List(iv.length + cipherWithTag.length)
+      ..setAll(0, iv)
+      ..setAll(iv.length, cipherWithTag);
 
     return base64Encode(combined);
   }
 
   Future<String> decrypt(String encryptedBase64) async {
-    if (_secretKey == null) {
+    if (_aesKey == null) {
       throw Exception('Encryption key not initialized');
     }
 
     final data = base64Decode(encryptedBase64);
+    const ivLength = 12;
 
-    final nonceLength = 12;
-    final macLength = 16;
+    final iv = data.sublist(0, ivLength);
+    final cipherWithTag = data.sublist(ivLength);
 
-    final nonce = data.sublist(0, nonceLength);
-    final mac = Mac(data.sublist(data.length - macLength));
-    final cipherText = data.sublist(nonceLength, data.length - macLength);
-
-    final secretBox = SecretBox(cipherText, nonce: nonce, mac: mac);
-
-    final decrypted = await _cipher.decrypt(secretBox, secretKey: _secretKey!);
-
+    final decrypted = await _aesKey!.decryptBytes(cipherWithTag, iv);
     return utf8.decode(decrypted);
   }
 
@@ -57,25 +59,22 @@ class SystemEncryptionService {
     final String saltValue = dotenv.get('APP_SALT', fallback: appSalt);
     logln("saltvalue: $saltValue", "SYSTEM");
 
-    final pbkdf2 = Pbkdf2(macAlgorithm: Hmac.sha256(), iterations: 100000, bits: 256);
+    final pbkdf2Key = await Pbkdf2SecretKey.importRawKey(utf8.encode(password));
 
-    final secretKey = await pbkdf2.deriveKey(secretKey: SecretKey(utf8.encode(password)), nonce: utf8.encode(saltValue));
+    final derivedBytes = await pbkdf2Key.deriveBits(256, Hash.sha256, utf8.encode(saltValue), 100000);
 
-    _secretKey = secretKey;
-
-    final bytes = await secretKey.extractBytes();
-    return Uint8List.fromList(bytes);
+    await loadKey(derivedBytes);
+    return derivedBytes;
   }
 
   Future<Uint8List> getRawKeyBytes() async {
-    if (_secretKey == null) {
+    if (_rawKeyBytes == null) {
       throw Exception('Encryption key not initialized in memory.');
     }
-    final bytes = await _secretKey!.extractBytes();
-    return Uint8List.fromList(bytes);
+    return Uint8List.fromList(_rawKeyBytes!);
   }
 
   bool isUnlocked() {
-    return _secretKey != null;
+    return _aesKey != null;
   }
 }

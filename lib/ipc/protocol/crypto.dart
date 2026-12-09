@@ -2,24 +2,17 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:sodium/sodium.dart';
+import 'package:webcrypto/webcrypto.dart';
 
 class IpcCrypto {
-  static Future<Sodium>? _sodiumFuture;
-  static Sodium? _sodium;
+  static const int _keyLength = 32; // 256 bits
+  static const int _nonceLength = 12; // 96-bit GCM IV
+  static const int _macLength = 16; // 128-bit GCM tag
 
   Uint8List? _rawKeyBytes;
-  SecureKey? _secretKey;
+  AesGcmSecretKey? _aesKey;
   bool _keyDirty = false;
-
-  static Future<Sodium> _getSodium() {
-    final s = _sodium;
-    if (s != null) return Future.value(s);
-    return _sodiumFuture ??= Future.sync(() => SodiumInit.init()).then((instance) {
-      _sodium = instance;
-      return instance;
-    });
-  }
+  final Random _secureRandom = Random.secure();
 
   IpcCrypto({dynamic key}) {
     if (key != null) {
@@ -39,9 +32,9 @@ class IpcCrypto {
 
   void setSessionKey(dynamic key) {
     if (key is Uint8List) {
-      _rawKeyBytes = key;
+      _rawKeyBytes = Uint8List.fromList(key);
     } else if (key is String) {
-      _rawKeyBytes = utf8.encode(key);
+      _rawKeyBytes = Uint8List.fromList(utf8.encode(key));
     } else {
       throw ArgumentError("Session key must be a String or a Uint8List.");
     }
@@ -49,29 +42,28 @@ class IpcCrypto {
   }
 
   void clearSessionKey() {
+    _rawKeyBytes?.fillRange(0, _rawKeyBytes!.length, 0);
     _rawKeyBytes = null;
-    _secretKey?.dispose();
-    _secretKey = null;
+    _aesKey = null;
     _keyDirty = false;
   }
 
   bool get hasActiveKey => _rawKeyBytes != null;
 
-  SecureKey _resolveKey(Sodium sodium) {
+  Future<AesGcmSecretKey> _resolveKey() async {
     final rawBytes = _rawKeyBytes;
     if (rawBytes == null) {
       throw StateError("[Crypto] Cannot process data payload without an active session key context.");
     }
-    if (!_keyDirty && _secretKey != null) {
-      return _secretKey!;
+    if (!_keyDirty && _aesKey != null) {
+      return _aesKey!;
     }
 
-    final keyLen = sodium.crypto.secretBox.keyBytes; // 32 bytes
-    final normalized = rawBytes.length == keyLen ? rawBytes : sodium.crypto.genericHash(message: rawBytes, outLen: keyLen);
+    // Normalize non-32-byte keys with BoringSSL SHA-256 (32 bytes)
+    final normalized = rawBytes.length == _keyLength ? rawBytes : await Hash.sha256.digestBytes(rawBytes);
 
-    _secretKey?.dispose();
-    final key = SecureKey.fromList(sodium, normalized);
-    _secretKey = key;
+    final key = await AesGcmSecretKey.importRawKey(normalized);
+    _aesKey = key;
     _keyDirty = false;
     return key;
   }
@@ -81,16 +73,14 @@ class IpcCrypto {
       throw StateError("[Crypto] Cannot encrypt data payload without an active session key context.");
     }
 
-    final sodium = _sodium ?? await _getSodium();
-    final secretKey = _resolveKey(sodium);
-    final nonceLen = sodium.crypto.secretBox.nonceBytes;
-    final nonce = sodium.randombytes.buf(nonceLen);
+    final key = await _resolveKey();
+    final nonce = Uint8List.fromList(List<int>.generate(_nonceLength, (_) => _secureRandom.nextInt(256)));
 
-    final cipherText = sodium.crypto.secretBox.easy(message: plainBytes, nonce: nonce, key: secretKey);
+    final cipherWithTag = await key.encryptBytes(plainBytes, nonce);
 
-    final out = Uint8List(nonceLen + cipherText.length);
+    final out = Uint8List(_nonceLength + cipherWithTag.length);
     out.setAll(0, nonce);
-    out.setAll(nonceLen, cipherText);
+    out.setAll(_nonceLength, cipherWithTag);
     return out;
   }
 
@@ -99,18 +89,16 @@ class IpcCrypto {
       throw StateError("[Crypto] Cannot decrypt data payload without an active session key context.");
     }
 
-    final sodium = _sodium ?? await _getSodium();
-    final secretKey = _resolveKey(sodium);
-    final nonceLen = sodium.crypto.secretBox.nonceBytes;
-    if (encryptedBytes.length < nonceLen + sodium.crypto.secretBox.macBytes) {
+    final key = await _resolveKey();
+    if (encryptedBytes.length < _nonceLength + _macLength) {
       throw ArgumentError("[Crypto] Decryption validation failed. Payload too short.");
     }
 
     try {
-      final nonce = Uint8List.sublistView(encryptedBytes, 0, nonceLen);
-      final cipherText = Uint8List.sublistView(encryptedBytes, nonceLen);
+      final nonce = Uint8List.sublistView(encryptedBytes, 0, _nonceLength);
+      final cipherWithTag = Uint8List.sublistView(encryptedBytes, _nonceLength);
 
-      return sodium.crypto.secretBox.openEasy(cipherText: cipherText, nonce: nonce, key: secretKey);
+      return await key.decryptBytes(cipherWithTag, nonce);
     } catch (e) {
       throw ArgumentError("[Crypto] Decryption validation failed. Data payload has been tampered with or corrupted: $e");
     }

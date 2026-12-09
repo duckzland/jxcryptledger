@@ -76,6 +76,12 @@ fi
 echo "[4/7] Cleaning and Fetching..."
 flutter clean
 
+# Ensure native build tools for webcrypto (BoringSSL) are available
+if ! command -v nasm >/dev/null 2>&1; then
+    echo "Installing nasm for BoringSSL assembly build..."
+    sudo apt install -y nasm
+fi
+
 echo "[5/7] Building Version: $FULL_VERSION (Name: $BUILD_NAME, Number: $BUILD_NUMBER)"
 flutter build linux --release --build-name=$BUILD_NAME --build-number=$BUILD_NUMBER
 
