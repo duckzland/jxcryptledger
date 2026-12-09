@@ -5,9 +5,9 @@ import 'dart:typed_data';
 import 'package:webcrypto/webcrypto.dart';
 
 class IpcCrypto {
-  static const int _keyLength = 32; // 256 bits
-  static const int _nonceLength = 12; // 96-bit GCM IV
-  static const int _macLength = 16; // 128-bit GCM tag
+  static const int _keyLength = 32;
+  static const int _nonceLength = 12;
+  static const int _macLength = 16;
 
   Uint8List? _rawKeyBytes;
   AesGcmSecretKey? _aesKey;
@@ -59,7 +59,6 @@ class IpcCrypto {
       return _aesKey!;
     }
 
-    // Normalize non-32-byte keys with BoringSSL SHA-256 (32 bytes)
     final normalized = rawBytes.length == _keyLength ? rawBytes : await Hash.sha256.digestBytes(rawBytes);
 
     final key = await AesGcmSecretKey.importRawKey(normalized);

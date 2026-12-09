@@ -29,8 +29,6 @@ class SystemEncryptionService {
     }
 
     final iv = Uint8List.fromList(List<int>.generate(12, (_) => _secureRandom.nextInt(256)));
-
-    // BoringSSL returns ciphertext + 16-byte GCM tag appended at the end
     final cipherWithTag = await _aesKey!.encryptBytes(utf8.encode(plainText), iv);
 
     final combined = Uint8List(iv.length + cipherWithTag.length)
