@@ -71,6 +71,11 @@ flutter:
         - asset: assets/fonts/Inter-Black.ttf
           weight: 900
 
+hooks:
+  user_defines:
+    boring:
+      buildMode: checkout
+
 flutter_launcher_icons:
   image_path: "assets/icon.png"
   windows:

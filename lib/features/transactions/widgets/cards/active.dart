@@ -555,7 +555,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
 
           showCheckbox: true,
           hController: hController,
-          sortColumnIndex: (isCapital && sortableColumnIndex > 4) ? null : sortableColumnIndex,
+          sortColumnIndex: sortableColumnIndex,
           sortAscending: sortableAscending,
           columns: tableColumns,
           rows: rows,
