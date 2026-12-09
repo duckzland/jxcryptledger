@@ -63,7 +63,6 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   if (is_server_mode)
   {
-    // Hide the 1x1 server window from desktop/taskbar focus and trim unused pages
     ::ShowWindow(window.GetHandle(), SW_HIDE);
     ::SetProcessWorkingSetSize(::GetCurrentProcess(),
                                static_cast<SIZE_T>(-1),
