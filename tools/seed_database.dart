@@ -3,13 +3,14 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:webcrypto/webcrypto.dart';
+import 'package:cryptography/cryptography.dart';
 import 'package:decimal/decimal.dart';
-import 'package:dotenv/dotenv.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:jxledger/core/abstracts/models/exportable.dart';
 import 'package:jxledger/core/log.dart';
 import 'package:jxledger/core/math.dart';
+import 'package:jxledger/core/env.dart';
+import 'package:jxledger/app/constants.dart';
 import 'package:jxledger/features/archives/adapter.dart';
 import 'package:jxledger/features/archives/model.dart';
 import 'package:jxledger/features/cryptos/adapter.dart';
@@ -28,7 +29,6 @@ import 'package:jxledger/features/watchboard/tickers/adapter.dart';
 import 'package:jxledger/features/watchers/adapter.dart';
 import 'package:jxledger/features/watchers/model.dart';
 
-final env = DotEnv()..load();
 final Random _secureRandom = Random.secure();
 final String latestDB = "v1.2.0";
 const int defaultTransactionCount = 40;
@@ -95,32 +95,50 @@ Future<bool> fetchCryptos({required String endpoint, required Box<CryptosModel> 
   }
 }
 
-Future<Uint8List> derivePasswordKey(String password, String salt) async {
-  final pbkdf2Key = await Pbkdf2SecretKey.importRawKey(utf8.encode(password));
-
-  return await pbkdf2Key.deriveBits(256, Hash.sha256, utf8.encode(salt), 100000);
-}
-
 String requireEnv(String key) {
-  final v = env[key];
-  if (v == null || v.isEmpty) {
-    throw Exception("$key not set in .env");
+  final v = CoreEnv.get(key);
+  if (v.isEmpty) {
+    throw Exception("$key $v not set in .env");
   }
   return v.replaceAll('\uFEFF', '').trim();
 }
 
 Future<String> encryptValue(String plainText, Uint8List keyBytes) async {
-  final aesKey = await AesGcmSecretKey.importRawKey(keyBytes);
-  final nonce = Uint8List.fromList(List<int>.generate(12, (_) => _secureRandom.nextInt(256)));
+  final algorithm = AesGcm.with256bits();
+  final secretKey = SecretKey(keyBytes);
+  final nonce = Uint8List.fromList(
+    List<int>.generate(12, (_) => _secureRandom.nextInt(256)),
+  );
 
-  // BoringSSL appends the 16-byte GCM tag directly after the ciphertext
-  final cipherWithTag = await aesKey.encryptBytes(utf8.encode(plainText), nonce);
+  final secretBox = await algorithm.encrypt(
+    utf8.encode(plainText),
+    secretKey: secretKey,
+    nonce: nonce,
+  );
 
-  final combined = Uint8List(nonce.length + cipherWithTag.length)
+  final combined = Uint8List(
+    nonce.length + secretBox.cipherText.length + secretBox.mac.bytes.length,
+  )
     ..setAll(0, nonce)
-    ..setAll(nonce.length, cipherWithTag);
+    ..setAll(nonce.length, secretBox.cipherText)
+    ..setAll(nonce.length + secretBox.cipherText.length, secretBox.mac.bytes);
 
   return base64Encode(combined);
+}
+
+Future<Uint8List> derivePasswordKey(String password, String salt) async {
+  final pbkdf2 = Pbkdf2(
+    macAlgorithm: Hmac.sha256(),
+    iterations: 100000,
+    bits: 256,
+  );
+
+  final secretKey = await pbkdf2.deriveKey(
+    secretKey: SecretKey(utf8.encode(password)),
+    nonce: utf8.encode(salt),
+  );
+
+  return Uint8List.fromList(await secretKey.extractBytes());
 }
 
 String generateId() {
@@ -225,6 +243,9 @@ Future<void> generateTransactions(Box<TransactionsModel> txRepo, int count, int 
 }
 
 Future<void> main(List<String> args) async {
+  final rootEnvPath = Platform.script.resolve('../.env').toFilePath();
+  CoreEnv.load(path: rootEnvPath);
+
   final bool noArgs = args.isEmpty;
   final transactionCount = parseOption(args, '--transaction-count') ?? defaultTransactionCount;
   final transactionDepth = parseOption(args, '--transaction-depth') ?? defaultTransactionDepth;
@@ -294,9 +315,9 @@ Future<void> main(List<String> args) async {
     }
   }
 
-  String salt = '7f8a2c1e9d3b4f5a6b8b9c0d1e2f3a4b5c6d7e8f9a7c8d9e0f1a2b3c4d5e6f7a';
-  if (useEnvSalt && env['APP_SALT'] != null) {
-    final maybeSalt = env['APP_SALT'] ?? "";
+  String salt = appSalt;
+  if (useEnvSalt) {
+    final maybeSalt = CoreEnv.get('APP_SALT', fallback: appSalt);
     if (maybeSalt.isNotEmpty) {
       salt = maybeSalt;
     }
@@ -316,11 +337,15 @@ Future<void> main(List<String> args) async {
     SettingsModel(keyId: SettingKey.vaultInitialized.id, type: SettingKey.vaultInitialized.type, value: encryptedMarker),
   );
 
-  logln("Marking dbversion to ${env['DB_VERSION'] ?? latestDB}", "TOOLS");
+  logln("Marking dbversion to ${CoreEnv.get('DB_VERSION', fallback: latestDB)}", "TOOLS");
 
   await settingsBox.put(
     SettingKey.migrateVersion.id,
-    SettingsModel(keyId: SettingKey.migrateVersion.id, type: SettingKey.migrateVersion.type, value: env['DB_VERSION'] ?? latestDB),
+    SettingsModel(
+      keyId: SettingKey.migrateVersion.id,
+      type: SettingKey.migrateVersion.type,
+      value: CoreEnv.get('DB_VERSION', fallback: latestDB),
+    ),
   );
 
   final cryptosBox = await Hive.openBox<CryptosModel>('cryptos_box');
