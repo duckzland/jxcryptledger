@@ -28,20 +28,8 @@ jobs:
         with:
           sdk: "10.0.26100.0"
 
-      - name: Ensure NASM is in PATH
-        shell: pwsh
-        run: |
-          $nasm = Get-Command nasm -ErrorAction SilentlyContinue
-          if (-not $nasm) {
-            $found = Get-ChildItem -Path "C:\Program Files", "C:\Program Files (x86)", "$env:LOCALAPPDATA" -Filter "nasm.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-            if ($found) {
-              $dir = $found.DirectoryName
-            } else {
-              winget install -e --id NASM.NASM --accept-source-agreements --accept-package-arguments
-              $dir = (Get-ChildItem -Path "C:\Program Files", "$env:LOCALAPPDATA" -Filter "nasm.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1).DirectoryName
-            }
-            if ($dir) { echo "$dir" >> $env:GITHUB_PATH }
-          }
+      - name: Install NASM
+        run: choco install nasm -y --no-progress
 
       - name: Build Windows MSI
         shell: cmd
