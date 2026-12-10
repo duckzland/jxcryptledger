@@ -63,21 +63,26 @@ class WidgetsTextBalance extends StatelessWidget {
     final color = _colorForMode(mode);
     final prefix = _prefixForMode(mode);
 
+    String cleanText = text;
+    if (hidePrefix == true) {
+      cleanText = text.replaceFirstMapped('-', (m) => '');
+    }
+
     if (animated == null || !animated!) {
       return selectable == true
           ? WidgetsTextSelectable(
-              "$prefix$text",
+              "$prefix$cleanText",
               style: TextStyle(color: color, fontSize: fontSize, fontWeight: fontWeight),
             )
           : Text(
-              "$prefix$text",
+              "$prefix$cleanText",
               style: TextStyle(color: color, fontSize: fontSize, fontWeight: fontWeight),
             );
     }
 
     return WidgetsNumbersFlow(
       begin: "",
-      end: text,
+      end: cleanText,
       prefix: prefix,
       selectable: selectable!,
       style: TextStyle(color: color, fontSize: fontSize, fontWeight: fontWeight),

@@ -402,7 +402,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
           ),
 
           WidgetsTableColumn(
-            fixedWidth: 100,
+            fixedWidth: 80,
             label: WidgetsHeader(title: 'P/L ', subtitle: "%"),
             onSort: sortableSorters["profitPercentage"],
           ),
@@ -466,13 +466,15 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
         WidgetsTextBalance(
           text: row['profitLoss'] ??= row['profitLossRaw'] == null ? '-' : Utils.formatSmartDecimal(row['profitLossRaw']),
           value: row['profitLevel'],
+          hidePrefix: true,
         ),
 
         WidgetsTextBalance(
           text: row['profitLossPercentage'] ??= row['profitLossPercentageRaw'] == null
               ? '-'
-              : Utils.formatSmartDecimal(row['profitLossPercentageRaw'], maxDecimals: 2),
+              : Utils.formatSmartDecimal(row['profitLossPercentageRaw'], maxDecimals: 2, limitDecimals: 4),
           value: row['profitLevel'],
+          hidePrefix: true,
         ),
 
         if (_isCompound)
