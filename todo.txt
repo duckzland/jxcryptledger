@@ -14,6 +14,7 @@ Todo list
 - [DONE] Mini pager for virtualized list
 
 - [PARTIAL] Improve rates ops by using batch ops - only group per call not the whole worker run
+- Wrong Capital used when we take profit and trade. Capital used should be 0?
 
 Test list
 - Test the new virtual list and table widget

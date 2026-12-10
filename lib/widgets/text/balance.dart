@@ -65,7 +65,7 @@ class WidgetsTextBalance extends StatelessWidget {
 
     String cleanText = text;
     if (hidePrefix == true) {
-      cleanText = text.replaceFirstMapped('-', (m) => '');
+      cleanText = text.replaceFirst(RegExp(r'-(?=\d)'), '');
     }
 
     if (animated == null || !animated!) {
