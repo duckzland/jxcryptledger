@@ -282,7 +282,7 @@ void main() {
     });
 
     test('toBytes with put serializes TransactionsModel using adapter', () async {
-      final bytes = converter.toBytes(IpcStatusOp.getCode("put"), 'transactions_box', txA);
+      final bytes = await converter.toBytes(IpcStatusOp.getCode("put"), 'transactions_box', txA);
       expect(bytes, isNotNull);
 
       final decoded = await converter.fromBytes(IpcStatusOp.getCode("put"), 'transactions_box', bytes);
@@ -293,7 +293,7 @@ void main() {
 
     test('toBytes with multiPut serializes multiple TransactionsModel payloads', () async {
       final payloads = [txB, txC];
-      final bytes = converter.toBytes(IpcStatusOp.getCode("multiPut"), 'transactions_box', payloads);
+      final bytes = await converter.toBytes(IpcStatusOp.getCode("multiPut"), 'transactions_box', payloads);
       expect(bytes, isNotNull);
 
       final decoded = await converter.fromBytes(IpcStatusOp.getCode("multiPut"), 'transactions_box', bytes);
@@ -309,21 +309,21 @@ void main() {
       expect(decodedTx2.balance, equals(Decimal.fromInt(20)));
     });
 
-    test('toBytes with unlock returns raw payload', () {
+    test('toBytes with unlock returns raw payload', () async {
       final raw = Uint8List.fromList([1, 2, 3]);
-      final bytes = converter.toBytes(IpcStatusOp.getCode("unlock"), 'auth', raw);
+      final bytes = await converter.toBytes(IpcStatusOp.getCode("unlock"), 'auth', raw);
       expect(bytes, equals(raw));
     });
 
-    test('toBytes with notification encodes string to UTF8', () {
+    test('toBytes with notification encodes string to UTF8', () async {
       final msg = 'notify';
-      final bytes = converter.toBytes(IpcStatusOp.getCode("notification"), 'note', msg);
+      final bytes = await converter.toBytes(IpcStatusOp.getCode("notification"), 'note', msg);
       expect(utf8.decode(bytes!), equals(msg));
     });
 
     test('fromSenderBytes with extract decodes list of items', () async {
       final payloads = [txA];
-      final bytes = converter.toBytes(IpcStatusOp.getCode("multiPut"), 'transactions_box', payloads);
+      final bytes = await converter.toBytes(IpcStatusOp.getCode("multiPut"), 'transactions_box', payloads);
       final decoded = await converter.fromBytes(IpcStatusOp.getCode("extract"), 'transactions_box', bytes);
 
       expect(decoded, isA<List>());
@@ -343,8 +343,8 @@ void main() {
     });
 
     test('fromSenderBytes with unlock returns decoded tx or null', () async {
-      final txBytes = converter.toBytes(IpcStatusOp.getCode("put"), 'transactions_box', txD)!;
-      final good = Uint8List.fromList([1, ...txBytes]);
+      final txBytes = await converter.toBytes(IpcStatusOp.getCode("put"), 'transactions_box', txD);
+      final good = Uint8List.fromList([1, ...txBytes!]);
       final bad = Uint8List.fromList([0, ...txBytes]);
 
       final decodedGood = await converter.fromBytes(IpcStatusOp.getCode("unlock"), 'transactions_box', good);
@@ -360,7 +360,7 @@ void main() {
     });
 
     test('fromBytes with put decodes single TransactionsModel', () async {
-      final bytes = converter.toBytes(IpcStatusOp.getCode("put"), 'transactions_box', txA);
+      final bytes = await converter.toBytes(IpcStatusOp.getCode("put"), 'transactions_box', txA);
       final decoded = await converter.fromBytes(IpcStatusOp.getCode("put"), 'transactions_box', bytes);
 
       expect(decoded, isA<TransactionsModel>());
@@ -370,7 +370,7 @@ void main() {
 
     test('fromBytes with multiPut decodes multiple TransactionsModel items', () async {
       final payloads = [txB, txC];
-      final bytes = converter.toBytes(IpcStatusOp.getCode("multiPut"), 'transactions_box', payloads);
+      final bytes = await converter.toBytes(IpcStatusOp.getCode("multiPut"), 'transactions_box', payloads);
       final decoded = await converter.fromBytes(IpcStatusOp.getCode("multiPut"), 'transactions_box', bytes);
 
       expect(decoded, isA<List>());
@@ -387,7 +387,7 @@ void main() {
 
     test('toBytes and fromBytes with multiDelete serializes and restores dynamic uuid list', () async {
       final payloads = <dynamic>['uuid-1', 'uuid-2', 123];
-      final bytes = converter.toBytes(IpcStatusOp.getCode("multiDelete"), 'transactions_box', payloads);
+      final bytes = await converter.toBytes(IpcStatusOp.getCode("multiDelete"), 'transactions_box', payloads);
       expect(bytes, isNotNull);
 
       final decoded = await converter.fromBytes(IpcStatusOp.getCode("multiDelete"), 'transactions_box', bytes);
@@ -1078,14 +1078,18 @@ void main() {
       final encryptedPayload = await crypto.encrypt(serverPayload);
       final decryptedPayload = await IpcCrypto(key: server.sessionKey).decrypt(encryptedPayload);
 
-      final sw = Stopwatch()..start();
-      unpacked = await IpcConverter(adapters).fromBytes(IpcStatusOp.getCode("extract"), 'transactions_box', decryptedPayload) as List;
-      sw.stop();
+      final unpackResult = await measureAsync(
+        'Client unpack models',
+        () async =>
+            unpacked = await IpcConverter(adapters).fromBytes(IpcStatusOp.getCode("extract"), 'transactions_box', decryptedPayload) as List,
+        warmups: 0,
+        repetitions: 1,
+      );
 
       reportPerformance('IPC extract pipeline ($itemCount transactions)', [
         genResult,
         buildBytesResult,
-        measure('Client unpack models (${sw.elapsedMilliseconds}ms)', () => null, warmups: 0, repetitions: 1),
+        unpackResult,
         measure(
           'Client load to memory',
           () =>

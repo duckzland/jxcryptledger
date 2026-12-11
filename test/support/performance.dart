@@ -32,6 +32,24 @@ PerformanceResult measure(String name, Object? Function() operation, {int warmup
   return (name: name, elapsedMicroseconds: stopwatch.elapsedMicroseconds, warmups: warmups, repetitions: repetitions, details: null);
 }
 
+Future<PerformanceResult> measureAsync(
+  String name,
+  Future<Object?> Function() operation, {
+  int warmups = 200,
+  int repetitions = 1000,
+}) async {
+  for (var i = 0; i < warmups; i++) {
+    await operation();
+  }
+
+  final stopwatch = Stopwatch()..start();
+  for (var iteration = 0; iteration < repetitions; iteration++) {
+    await operation();
+  }
+  stopwatch.stop();
+  return (name: name, elapsedMicroseconds: stopwatch.elapsedMicroseconds, warmups: warmups, repetitions: repetitions, details: null);
+}
+
 PerformanceResult performanceResult(String name, Duration elapsed, {int warmups = 0, int repetitions = 1, String? details}) {
   return (name: name, elapsedMicroseconds: elapsed.inMicroseconds, warmups: warmups, repetitions: repetitions, details: details);
 }
