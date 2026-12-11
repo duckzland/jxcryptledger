@@ -103,6 +103,7 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
                         switch (_displayMode) {
                           case TransactionsWidgetsBalanceBarDisplayType.capital:
                             used = _populateCapital(txIds);
+                            if (used.isEmpty) used.add("No Capital used");
                             tooltipText = "Show capital used";
                             iconUsed = Icons.payments;
                             break;
@@ -113,6 +114,7 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
                             break;
                           case TransactionsWidgetsBalanceBarDisplayType.profit:
                             used = _populateAmount(txIds);
+                            if (used.isEmpty) used.add("No Profit available");
                             tooltipText = "Show profit used";
                             iconUsed = Icons.account_box;
                             break;
@@ -239,6 +241,7 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
 
     List<String> cptUsed = [];
     for (final entry in capitalUsed.entries) {
+      if (entry.value <= Decimal.zero) continue;
       final symbol = cryptosController.getSymbol(entry.key) ?? 'Unknown Coin';
       cptUsed.add("${Utils.formatSmartDecimal(entry.value)} $symbol");
     }
