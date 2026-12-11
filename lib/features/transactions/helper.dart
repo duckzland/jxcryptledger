@@ -7,13 +7,13 @@ class TransactionsHelper {
   TransactionsHelper._();
 
   static List<TransactionsModel> collectAllRoots({
-    Map<String, Map<String, TransactionsModel>>? rootMap,
+    Map<String, Map<String, TransactionsModel>>? rtxsMap,
     Iterable<TransactionsModel>? txs,
     Map<String, TransactionsModel>? txsMap,
   }) {
-    if (rootMap != null) {
+    if (rtxsMap != null) {
       final roots = <TransactionsModel>[];
-      for (final entry in rootMap.entries) {
+      for (final entry in rtxsMap.entries) {
         final root = entry.value[entry.key];
         if (root != null && root.isRoot) {
           roots.add(root);
@@ -29,112 +29,112 @@ class TransactionsHelper {
   }
 
   static List<TransactionsModel> collectAllLeaves(
-    TransactionsModel parent, {
-    Map<String, List<TransactionsModel>>? childrenMap,
+    TransactionsModel ptx, {
+    Map<String, List<TransactionsModel>>? ctxsMap,
     Iterable<TransactionsModel>? txs,
     Map<String, TransactionsModel>? txsMap,
   }) {
-    if (childrenMap == null) {
+    if (ctxsMap == null) {
       final values = txsMap?.values ?? txs;
       if (values == null) return const <TransactionsModel>[];
 
-      childrenMap = <String, List<TransactionsModel>>{};
+      ctxsMap = <String, List<TransactionsModel>>{};
       for (final item in values) {
         if (item.pid.isNotEmpty && item.pid != '0') {
-          (childrenMap[item.pid] ??= <TransactionsModel>[]).add(item);
+          (ctxsMap[item.pid] ??= <TransactionsModel>[]).add(item);
         }
       }
     }
 
-    final descendants = <TransactionsModel>[];
+    final dtxs = <TransactionsModel>[];
 
-    void dfs(TransactionsModel node) {
-      final children = childrenMap![node.tid];
-      if (children == null || children.isEmpty) return;
+    void dfs(TransactionsModel tx) {
+      final ctx = ctxsMap![tx.tid];
+      if (ctx == null || ctx.isEmpty) return;
 
-      for (final child in children) {
-        descendants.add(child);
+      for (final child in ctx) {
+        dtxs.add(child);
         dfs(child);
       }
     }
 
-    dfs(parent);
-    return descendants;
+    dfs(ptx);
+    return dtxs;
   }
 
   static List<TransactionsModel> collectRootTreeLeaves(
-    TransactionsModel parent, {
+    TransactionsModel ptx, {
     Iterable<TransactionsModel>? txs,
     Map<String, TransactionsModel>? txsMap,
   }) {
-    final values = txsMap?.values ?? txs;
-    if (values == null) return const <TransactionsModel>[];
+    final val = txsMap?.values ?? txs;
+    if (val == null) return const <TransactionsModel>[];
 
-    return values.where((tx) => !tx.isRoot && tx.rid == parent.tid).toList();
+    return val.where((tx) => !tx.isRoot && tx.rid == ptx.tid).toList();
   }
 
   static List<TransactionsModel> collectTerminalLeaves(
-    TransactionsModel parent, {
-    Map<String, List<TransactionsModel>>? childrenMap,
+    TransactionsModel ptx, {
+    Map<String, List<TransactionsModel>>? ctxsMap,
     Iterable<TransactionsModel>? txs,
     Map<String, TransactionsModel>? txsMap,
   }) {
-    if (childrenMap == null) {
+    if (ctxsMap == null) {
       final values = txsMap?.values ?? txs;
       if (values == null) return const <TransactionsModel>[];
 
-      childrenMap = <String, List<TransactionsModel>>{};
+      ctxsMap = <String, List<TransactionsModel>>{};
       for (final item in values) {
         if (item.pid.isNotEmpty && item.pid != '0') {
-          (childrenMap[item.pid] ??= <TransactionsModel>[]).add(item);
+          (ctxsMap[item.pid] ??= <TransactionsModel>[]).add(item);
         }
       }
     }
 
-    final leaves = <TransactionsModel>[];
+    final dtxs = <TransactionsModel>[];
 
-    void dfs(TransactionsModel node) {
-      final children = childrenMap![node.tid];
-      if (children == null || children.isEmpty) {
-        if (node.tid != parent.tid && !node.isRoot) {
-          leaves.add(node);
+    void dfs(TransactionsModel tx) {
+      final ctx = ctxsMap![tx.tid];
+      if (ctx == null || ctx.isEmpty) {
+        if (tx.tid != ptx.tid && !tx.isRoot) {
+          dtxs.add(tx);
         }
         return;
       }
 
-      for (final child in children) {
+      for (final child in ctx) {
         dfs(child);
       }
     }
 
-    dfs(parent);
-    return leaves;
+    dfs(ptx);
+    return dtxs;
   }
 
   static List<TransactionsModel> collectAllTerminalLeaves({
     Iterable<TransactionsModel>? txs,
     Map<String, TransactionsModel>? txsMap,
-    Map<String, List<TransactionsModel>>? childrenMap,
+    Map<String, List<TransactionsModel>>? ctxsMap,
   }) {
-    final values = txsMap?.values ?? txs;
-    if (values == null) return const <TransactionsModel>[];
+    final val = txsMap?.values ?? txs;
+    if (val == null) return const <TransactionsModel>[];
 
-    if (childrenMap == null) {
-      final parentIds = <String>{};
-      for (final item in values) {
+    if (ctxsMap == null) {
+      final pids = <String>{};
+      for (final item in val) {
         if (item.pid.isNotEmpty && item.pid != '0') {
-          parentIds.add(item.pid);
+          pids.add(item.pid);
         }
       }
       return [
-        for (final tx in values)
-          if (!tx.isRoot && !parentIds.contains(tx.tid)) tx,
+        for (final tx in val)
+          if (!tx.isRoot && !pids.contains(tx.tid)) tx,
       ];
     }
 
     return [
-      for (final tx in values)
-        if (!tx.isRoot && (childrenMap[tx.tid]?.isEmpty ?? true)) tx,
+      for (final tx in val)
+        if (!tx.isRoot && (ctxsMap[tx.tid]?.isEmpty ?? true)) tx,
     ];
   }
 
@@ -148,40 +148,40 @@ class TransactionsHelper {
 
     txsMap ??= {for (final item in txs!) item.tid: item};
 
-    final ascendants = <TransactionsModel>[];
-    TransactionsModel? current = start;
+    final atxs = <TransactionsModel>[];
+    TransactionsModel? ntx = start;
 
-    while (current != null && !current.isRoot) {
-      if (current.pid.isEmpty || current.pid == '0') break;
-      final parent = txsMap[current.pid];
-      if (parent == null) break;
+    while (ntx != null && !ntx.isRoot) {
+      if (ntx.pid.isEmpty || ntx.pid == '0') break;
+      final ptx = txsMap[ntx.pid];
+      if (ptx == null) break;
 
-      ascendants.add(parent);
+      atxs.add(ptx);
 
-      if (parent.tid == end.tid) break;
+      if (ptx.tid == end.tid) break;
 
-      current = parent;
+      ntx = ptx;
     }
 
-    return ascendants;
+    return atxs;
   }
 
   static List<TransactionsModel> getLeaf(
     TransactionsModel tx, {
-    Map<String, List<TransactionsModel>>? childrenMap,
+    Map<String, List<TransactionsModel>>? ctxsMap,
     Iterable<TransactionsModel>? txs,
     Map<String, TransactionsModel>? txsMap,
   }) {
-    if (childrenMap != null) {
-      return childrenMap[tx.tid] ?? const <TransactionsModel>[];
+    if (ctxsMap != null) {
+      return ctxsMap[tx.tid] ?? const <TransactionsModel>[];
     }
 
-    final values = txsMap?.values ?? txs;
-    if (values == null) return const <TransactionsModel>[];
+    final val = txsMap?.values ?? txs;
+    if (val == null) return const <TransactionsModel>[];
 
     return [
-      for (final item in values)
-        if (item.pid == tx.tid) item,
+      for (final ntx in val)
+        if (ntx.pid == tx.tid) ntx,
     ];
   }
 
@@ -206,9 +206,9 @@ class TransactionsHelper {
       final stx = txsMap[ctx.pid];
       if (stx == null) break;
 
-      final Decimal effectiveSrAmount = Math.multiply(ctx.srAmount, rt);
+      final Decimal efa = Math.multiply(ctx.srAmount, rt);
 
-      if (ctx.srId == tx.rrId && effectiveSrAmount <= tx.balance && (!stx.isRoot || stx.rrId == tx.rrId)) {
+      if (ctx.srId == tx.rrId && efa <= tx.balance && (!stx.isRoot || stx.rrId == tx.rrId)) {
         ptx = stx;
       }
 
@@ -225,28 +225,28 @@ class TransactionsHelper {
   }
 
   static void debugPrintTree(
-    TransactionsModel failingTx,
-    Map<String, TransactionsModel> map,
-    Map<String, List<TransactionsModel>>? children,
-    Map<String, Decimal>? returnedBalances,
+    TransactionsModel tx,
+    Map<String, TransactionsModel> txsMap,
+    Map<String, List<TransactionsModel>>? ctxMap,
+    Map<String, Decimal>? rb,
   ) {
-    final rootId = failingTx.isRoot ? failingTx.tid : failingTx.rid;
-    final root = map[rootId] ?? failingTx;
+    final rid = tx.isRoot ? tx.tid : tx.rid;
+    final root = txsMap[rid] ?? tx;
 
-    final pathTids = <String>{};
-    TransactionsModel? curr = failingTx;
+    final tid = <String>{};
+    TransactionsModel? curr = tx;
     while (curr != null) {
-      pathTids.add(curr.tid);
+      tid.add(curr.tid);
       if (curr.isRoot) break;
-      curr = map[curr.pid];
+      curr = txsMap[curr.pid];
     }
 
-    final buf = StringBuffer()..writeln('=== FAILING PATH DEBUG (failing tid: ${failingTx.tid}, root: ${root.tid}) ===');
+    final buf = StringBuffer()..writeln('=== FAILING PATH DEBUG (failing tid: ${tx.tid}, root: ${root.tid}) ===');
 
     void walk(TransactionsModel node, String prefix, bool isLast) {
       final connector = node.isRoot ? '' : (isLast ? '└── ' : '├── ');
-      final marker = node.tid == failingTx.tid ? '  <-- FAILING TX' : '';
-      final ret = returnedBalances?[node.tid] ?? Decimal.zero;
+      final marker = node.tid == tx.tid ? '  <-- FAILING TX' : '';
+      final ret = rb?[node.tid] ?? Decimal.zero;
 
       buf.writeln(
         '$prefix$connector${node.tid} '
@@ -257,7 +257,7 @@ class TransactionsHelper {
       );
 
       // Only keep children that lead to failingTx
-      final kids = (children?[node.tid] ?? const <TransactionsModel>[]).where((k) => pathTids.contains(k.tid)).toList();
+      final kids = (ctxMap?[node.tid] ?? const <TransactionsModel>[]).where((k) => tid.contains(k.tid)).toList();
 
       final nextPrefix = node.isRoot ? '' : '$prefix${isLast ? '    ' : '│   '}';
       for (var i = 0; i < kids.length; i++) {

@@ -31,15 +31,15 @@ abstract class TransactionsRulesBase {
   TransactionsModel? get rootTx => _rtxCache ??= txsMap[tx.rid];
 
   List<TransactionsModel> get terminalLeaves =>
-      _terminalLeavesCache ??= TransactionsHelper.collectTerminalLeaves(tx, childrenMap: childrenMap, txsMap: txsMap);
+      _terminalLeavesCache ??= TransactionsHelper.collectTerminalLeaves(tx, ctxsMap: childrenMap, txsMap: txsMap);
 
   TransactionsModel? get targetParentCloser =>
       _targetCloserCache ??= TransactionsHelper.getCloseTargetParent(tx, txsMap: rootMap?[tx.rid] ?? txsMap);
 
-  List<TransactionsModel> get leafChildren => _childrenCache ??= TransactionsHelper.getLeaf(tx, childrenMap: childrenMap, txsMap: txsMap);
+  List<TransactionsModel> get leafChildren => _childrenCache ??= TransactionsHelper.getLeaf(tx, ctxsMap: childrenMap, txsMap: txsMap);
 
   List<TransactionsModel> get allLeaves =>
-      _allLeavesCache ??= TransactionsHelper.collectTerminalLeaves(tx, childrenMap: childrenMap, txsMap: txsMap);
+      _allLeavesCache ??= TransactionsHelper.collectTerminalLeaves(tx, ctxsMap: childrenMap, txsMap: txsMap);
 
   List<TransactionsModel> get allRootLeaves =>
       _allRootLeavesCache ??= TransactionsHelper.collectRootTreeLeaves(tx, txsMap: rootMap?[tx.tid] ?? txsMap);

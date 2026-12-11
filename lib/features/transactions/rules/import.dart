@@ -72,7 +72,7 @@ class TransactionsRulesImport {
       }
     }
 
-    final returnedBalances = _calc.totalReturnedBalances(txs, txsMap: map, childrenMap: children);
+    final returnedBalances = _calc.totalReturnedBalances(txs, txsMap: map, ctxsMap: children);
 
     for (final tx in txs) {
       if (!tx.isLeaf) continue;
@@ -94,7 +94,7 @@ class TransactionsRulesImport {
     }
 
     for (final tx in txs) {
-      final list = TransactionsHelper.getLeaf(tx, childrenMap: children);
+      final list = TransactionsHelper.getLeaf(tx, ctxsMap: children);
       if (list.isNotEmpty) {
         final sum = list.fold<Decimal>(Decimal.zero, (a, b) => Math.add(a, b.srAmount));
         final available = Math.add(tx.rrAmount, returnedBalances[tx.tid] ?? Decimal.zero);
@@ -110,7 +110,7 @@ class TransactionsRulesImport {
     }
 
     for (final tx in txs) {
-      final list = TransactionsHelper.getLeaf(tx, childrenMap: children);
+      final list = TransactionsHelper.getLeaf(tx, ctxsMap: children);
 
       if (tx.balance == Decimal.zero) {
         if (tx.status != TransactionStatus.inactive.index && tx.status != TransactionStatus.closed.index) {

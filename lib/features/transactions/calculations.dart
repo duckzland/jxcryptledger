@@ -7,8 +7,8 @@ import 'model.dart';
 class TransactionCalculation {
   const TransactionCalculation();
 
-  Map<String, Decimal> spreadByWeights(Decimal amount, Iterable<TransactionsModel> transactions, Map<String, Decimal> weights) {
-    final txList = transactions.toList();
+  Map<String, Decimal> spreadByWeights(Decimal amount, Iterable<TransactionsModel> txs, Map<String, Decimal> weights) {
+    final txList = txs.toList();
     final totalWeight = txList.fold<Decimal>(Decimal.zero, (total, tx) {
       final w = weights[tx.uuid] ?? Decimal.zero;
       return w > Decimal.zero ? Math.add(total, w) : total;
@@ -40,13 +40,13 @@ class TransactionCalculation {
     return allocations;
   }
 
-  Map<String, Decimal> spreadAmount(Decimal amount, Iterable<TransactionsModel> transactions) {
-    final txList = transactions.toList();
+  Map<String, Decimal> spreadAmount(Decimal amount, Iterable<TransactionsModel> txs) {
+    final txList = txs.toList();
     return spreadByWeights(amount, txList, {for (final tx in txList) tx.uuid: tx.balance});
   }
 
   Decimal averageExchangedRate(List<TransactionsModel> txs, {bool reverse = false}) {
-    Decimal totalRate = Decimal.zero;
+    Decimal tr = Decimal.zero;
     int count = 0;
 
     for (int i = 0; i < txs.length; i++) {
@@ -55,12 +55,12 @@ class TransactionCalculation {
 
       final rate = reverse ? tx.reverseRate : tx.rate;
       if (rate != Decimal.zero) {
-        totalRate = Math.add(totalRate, rate);
+        tr = Math.add(tr, rate);
       }
       count++;
     }
 
-    return count > 0 ? Math.divide(totalRate, count.toDecimal()) : Decimal.zero;
+    return count > 0 ? Math.divide(tr, count.toDecimal()) : Decimal.zero;
   }
 
   Decimal totalSourceBalance(List<TransactionsModel> txs, {bool shrinkPartial = false}) {
@@ -96,9 +96,9 @@ class TransactionCalculation {
   }
 
   Decimal totalProfitLoss(List<TransactionsModel> txs, Decimal currentRate, {bool reverse = false, bool shrinkPartial = false}) {
-    Decimal finalizedBalanceSum = Decimal.zero;
-    Decimal unfinalizedBalanceSum = Decimal.zero;
-    Decimal totalSrSum = Decimal.zero;
+    Decimal fl = Decimal.zero;
+    Decimal ubs = Decimal.zero;
+    Decimal trs = Decimal.zero;
 
     for (int i = 0; i < txs.length; i++) {
       final tx = txs[i];
@@ -106,25 +106,23 @@ class TransactionCalculation {
 
       final srAmount = (shrinkPartial && tx.isPartial) ? Math.multiply(Math.divide(tx.balance, tx.rrAmount), tx.srAmount) : tx.srAmount;
 
-      totalSrSum = Math.add(totalSrSum, srAmount);
+      trs = Math.add(trs, srAmount);
 
       if (tx.isFinalized) {
-        finalizedBalanceSum = Math.add(finalizedBalanceSum, tx.balance);
+        fl = Math.add(fl, tx.balance);
       } else {
-        unfinalizedBalanceSum = Math.add(unfinalizedBalanceSum, tx.balance);
+        ubs = Math.add(ubs, tx.balance);
       }
     }
 
-    final unfinalizedValue = unfinalizedBalanceSum == Decimal.zero
-        ? Decimal.zero
-        : (reverse ? Math.multiply(unfinalizedBalanceSum, currentRate) : Math.divide(unfinalizedBalanceSum, currentRate));
-
-    final totalValue = Math.add(finalizedBalanceSum, unfinalizedValue);
-    return Math.subtract(totalValue, totalSrSum);
+    return Math.subtract(
+      Math.add(fl, ubs == Decimal.zero ? Decimal.zero : (reverse ? Math.multiply(ubs, currentRate) : Math.divide(ubs, currentRate))),
+      trs,
+    );
   }
 
   Decimal totalProfit(List<TransactionsModel> txs, Decimal currentRate, {bool reverse = false, bool shrinkPartial = false}) {
-    Decimal totalPL = Decimal.zero;
+    Decimal tpl = Decimal.zero;
 
     for (int i = 0; i < txs.length; i++) {
       final tx = txs[i];
@@ -134,32 +132,31 @@ class TransactionCalculation {
 
       if (tx.isFinalized) {
         if (tx.balance > srAmount) {
-          totalPL = Math.add(totalPL, Math.subtract(tx.balance, srAmount));
+          tpl = Math.add(tpl, Math.subtract(tx.balance, srAmount));
         }
         continue;
       }
 
       if (reverse) {
-        final currentValue = Math.multiply(tx.balance, currentRate);
-        if (currentValue > srAmount) {
-          totalPL = Math.add(totalPL, Math.subtract(currentValue, srAmount));
+        final cv = Math.multiply(tx.balance, currentRate);
+        if (cv > srAmount) {
+          tpl = Math.add(tpl, Math.subtract(cv, srAmount));
         }
         continue;
       }
 
       if (tx.balance > Math.multiply(srAmount, currentRate)) {
-        final currentValue = Math.divide(tx.balance, currentRate);
-        totalPL = Math.add(totalPL, Math.subtract(currentValue, srAmount));
+        tpl = Math.add(tpl, Math.subtract(Math.divide(tx.balance, currentRate), srAmount));
       }
     }
 
-    return totalPL;
+    return tpl;
   }
 
   Decimal totalLoss(List<TransactionsModel> txs, Decimal currentRate, {bool reverse = false, bool shrinkPartial = false}) {
-    Decimal finalizedLoss = Decimal.zero;
-    Decimal unfinalizedBalanceSum = Decimal.zero;
-    Decimal unfinalizedSrSum = Decimal.zero;
+    Decimal fl = Decimal.zero;
+    Decimal ubs = Decimal.zero;
+    Decimal urs = Decimal.zero;
 
     for (int i = 0; i < txs.length; i++) {
       final tx = txs[i];
@@ -169,32 +166,30 @@ class TransactionCalculation {
 
       if (tx.isFinalized) {
         if (tx.balance < srAmount) {
-          finalizedLoss = Math.add(finalizedLoss, Math.subtract(tx.balance, srAmount));
+          fl = Math.add(fl, Math.subtract(tx.balance, srAmount));
         }
         continue;
       }
 
       if (reverse) {
         if (Math.multiply(tx.balance, currentRate) < srAmount) {
-          unfinalizedBalanceSum = Math.add(unfinalizedBalanceSum, tx.balance);
-          unfinalizedSrSum = Math.add(unfinalizedSrSum, srAmount);
+          ubs = Math.add(ubs, tx.balance);
+          urs = Math.add(urs, srAmount);
         }
         continue;
       }
 
       if (tx.balance < Math.multiply(srAmount, currentRate)) {
-        unfinalizedBalanceSum = Math.add(unfinalizedBalanceSum, tx.balance);
-        unfinalizedSrSum = Math.add(unfinalizedSrSum, srAmount);
+        ubs = Math.add(ubs, tx.balance);
+        urs = Math.add(urs, srAmount);
       }
     }
 
-    if (unfinalizedBalanceSum == Decimal.zero && unfinalizedSrSum == Decimal.zero) {
-      return finalizedLoss;
+    if (ubs == Decimal.zero && urs == Decimal.zero) {
+      return fl;
     }
 
-    final unfinalizedValue = reverse ? Math.multiply(unfinalizedBalanceSum, currentRate) : Math.divide(unfinalizedBalanceSum, currentRate);
-
-    return Math.add(finalizedLoss, Math.subtract(unfinalizedValue, unfinalizedSrSum));
+    return Math.add(fl, Math.subtract(reverse ? Math.multiply(ubs, currentRate) : Math.divide(ubs, currentRate), urs));
   }
 
   Decimal profitLossPercentage(List<TransactionsModel> txs, Decimal currentRate, {bool reverse = false, bool shrinkPartial = false}) {
@@ -218,7 +213,7 @@ class TransactionCalculation {
     txsMap ??= {for (final tx in txs!) tx.tid: tx};
 
     if (leaf.isRoot) {
-      final children = TransactionsHelper.getLeaf(leaf, childrenMap: txsByParent, txsMap: txsMap);
+      final children = TransactionsHelper.getLeaf(leaf, ctxsMap: txsByParent, txsMap: txsMap);
       return children
           .where((tx) => tx.tid != leaf.tid)
           .fold(Decimal.zero, (sum, tx) => Math.add(sum, totalCapitalUsed(tx, txsMap: txsMap, txsByParent: txsByParent)));
@@ -227,55 +222,52 @@ class TransactionCalculation {
     final root = txsMap[leaf.rid];
     if (root == null || !root.isRoot || root.rrAmount <= Decimal.zero) return Decimal.zero;
 
-    final ancestors = TransactionsHelper.collectInBetweenLeaves(leaf, root, txsMap: txsMap);
-    if (ancestors.isEmpty || ancestors.last.tid != root.tid) return Decimal.zero;
+    final atxs = TransactionsHelper.collectInBetweenLeaves(leaf, root, txsMap: txsMap);
+    if (atxs.isEmpty || atxs.last.tid != root.tid) return Decimal.zero;
 
-    final chain = <TransactionsModel>[...ancestors.take(ancestors.length - 1).toList().reversed, leaf];
-    for (int i = 0; i < chain.length; i++) {
-      final parent = i == 0 ? root : chain[i - 1];
-      if (parent.rrId != chain[i].srId) return Decimal.zero;
-    }
+    final ctxs = <TransactionsModel>[...atxs.take(atxs.length - 1).toList().reversed, leaf];
 
-    final first = chain.first;
-    Decimal baseCap = Math.divide(Math.multiply(root.srAmount, first.srAmount), root.rrAmount);
-    Decimal treeCap = first.srAmount;
-    Decimal outPrin = first.rrId == root.rrId ? treeCap : (first.rrId == root.srId ? baseCap : first.rrAmount);
+    final ftx = ctxs.first;
+    final ftp = txsMap[ftx.pid];
+    if (ftp == null || ftp.tid != root.tid || ftp.rrId != ftx.srId) return Decimal.zero;
 
-    for (int i = 1; i < chain.length; i++) {
-      final parent = chain[i - 1];
-      final node = chain[i];
-      if (parent.balance >= parent.rrAmount || parent.rrAmount <= Decimal.zero || outPrin <= Decimal.zero) {
+    Decimal bc = Math.divide(Math.multiply(root.srAmount, ftx.srAmount), root.rrAmount);
+    Decimal tc = ftx.srAmount;
+    Decimal op = ftx.rrId == root.rrId ? tc : (ftx.rrId == root.srId ? bc : ftx.rrAmount);
+
+    for (int i = 1; i < ctxs.length; i++) {
+      final ntx = ctxs[i];
+      final ptx = txsMap[ntx.pid];
+      if (ptx == null || ptx.rrId != ntx.srId || ptx.balance >= ptx.rrAmount || ptx.rrAmount <= Decimal.zero || op <= Decimal.zero) {
         return Decimal.zero;
       }
 
-      final impliedProfit = Math.subtract(parent.rrAmount, outPrin);
-      var profit = parent.profitAmount > impliedProfit ? parent.profitAmount : impliedProfit;
-      var consumed = node.srAmount;
+      final impliedProfit = Math.subtract(ptx.rrAmount, op);
+      var pf = ptx.profitAmount > impliedProfit ? ptx.profitAmount : impliedProfit;
+      var cs = ntx.srAmount;
 
-      final siblings = TransactionsHelper.getLeaf(parent, childrenMap: txsByParent, txsMap: txsMap);
-      for (final sib in siblings) {
-        if (sib.tid == parent.tid || sib.srId != parent.rrId) continue;
-        if (sib.tid == node.tid) {
-          if (profit > Decimal.zero) {
-            if (consumed <= profit) return Decimal.zero;
-            consumed = Math.subtract(consumed, profit);
+      final stxs = TransactionsHelper.getLeaf(ptx, ctxsMap: txsByParent, txsMap: txsMap);
+      for (final stx in stxs) {
+        if (stx.tid == ptx.tid || stx.srId != ptx.rrId) continue;
+        if (stx.tid == ntx.tid) {
+          if (pf > Decimal.zero) {
+            if (cs <= pf) return Decimal.zero;
+            cs = Math.subtract(cs, pf);
           }
           break;
         }
-        if (profit > Decimal.zero) {
-          profit = sib.srAmount >= profit ? Decimal.zero : Math.subtract(profit, sib.srAmount);
+        if (pf > Decimal.zero) {
+          pf = stx.srAmount >= pf ? Decimal.zero : Math.subtract(pf, stx.srAmount);
         }
       }
 
-      if (consumed > outPrin) consumed = outPrin;
-      baseCap = Math.divide(Math.multiply(baseCap, consumed), outPrin);
-      treeCap = Math.divide(Math.multiply(treeCap, consumed), outPrin);
-      outPrin = node.rrId == root.rrId
-          ? treeCap
-          : (node.rrId == root.srId ? baseCap : Math.divide(Math.multiply(node.rrAmount, consumed), node.srAmount));
+      if (cs > op) cs = op;
+      bc = Math.divide(Math.multiply(bc, cs), op);
+      tc = Math.divide(Math.multiply(tc, cs), op);
+      op = ntx.rrId == root.rrId ? tc : (ntx.rrId == root.srId ? bc : Math.divide(Math.multiply(ntx.rrAmount, cs), ntx.srAmount));
     }
 
-    return baseCap;
+    return bc;
   }
 
   Decimal totalCompoundedProfitLoss(TransactionsModel tx, {List<TransactionsModel>? txs, Map<String, TransactionsModel>? txsMap}) {
@@ -285,13 +277,13 @@ class TransactionCalculation {
     final ptx = TransactionsHelper.getCloseTargetParent(tx, txsMap: txsMap);
     if (ptx == null) return tx.profitAmount;
 
-    final ascendants = TransactionsHelper.collectInBetweenLeaves(tx, ptx, txsMap: txsMap);
-    if (ascendants.isEmpty || ascendants.last.tid != ptx.tid) return Decimal.zero;
+    final atxs = TransactionsHelper.collectInBetweenLeaves(tx, ptx, txsMap: txsMap);
+    if (atxs.isEmpty || atxs.last.tid != ptx.tid) return Decimal.zero;
 
     Decimal rt = Decimal.one;
     TransactionsModel ctx = tx;
 
-    for (final stx in ascendants) {
+    for (final stx in atxs) {
       if (stx.isRoot) {
         if (stx.rrId == tx.rrId && ctx.srId == tx.rrId) {
           return Math.subtract(tx.balance, Math.multiply(ctx.srAmount, rt));
@@ -316,58 +308,59 @@ class TransactionCalculation {
   Map<String, Decimal> totalReturnedBalances(
     List<TransactionsModel> txs, {
     Map<String, TransactionsModel>? txsMap,
-    Map<String, List<TransactionsModel>>? childrenMap,
+    Map<String, List<TransactionsModel>>? ctxsMap,
   }) {
     txsMap ??= {for (final tx in txs) tx.tid: tx};
 
-    if (childrenMap == null) {
-      childrenMap = <String, List<TransactionsModel>>{};
+    if (ctxsMap == null) {
+      ctxsMap = <String, List<TransactionsModel>>{};
       for (final tx in txs) {
-        if (tx.pid.isNotEmpty && tx.pid != '0') {
-          (childrenMap[tx.pid] ??= <TransactionsModel>[]).add(tx);
+        if (tx.isLeaf) {
+          (ctxsMap[tx.pid] ??= <TransactionsModel>[]).add(tx);
         }
       }
     }
 
+    final dc = <String, int>{};
     int depthOf(TransactionsModel tx) {
       final root = txsMap![tx.rid];
       if (root == null || tx.isRoot) return 0;
-      return TransactionsHelper.collectInBetweenLeaves(tx, root, txsMap: txsMap).length;
+      return dc[tx.tid] ??= TransactionsHelper.collectInBetweenLeaves(tx, root, txsMap: txsMap).length;
     }
 
-    final ordered = [...txs]..sort((a, b) => depthOf(b).compareTo(depthOf(a)));
-    final returnedBalances = <String, Decimal>{};
+    final otxs = [...txs]..sort((a, b) => depthOf(b).compareTo(depthOf(a)));
+    final out = <String, Decimal>{};
 
-    for (final tx in ordered) {
+    for (final tx in otxs) {
       if (!tx.isClosed) continue;
 
-      final spent = totalSourceBalance(TransactionsHelper.getLeaf(tx, childrenMap: childrenMap));
-      final available = Math.add(tx.rrAmount, returnedBalances[tx.tid] ?? Decimal.zero);
-      final returned = Math.subtract(available, spent);
+      final rt = Math.subtract(
+        Math.add(tx.rrAmount, out[tx.tid] ?? Decimal.zero),
+        totalSourceBalance(TransactionsHelper.getLeaf(tx, ctxsMap: ctxsMap)),
+      );
 
-      if (returned > Decimal.zero) {
+      if (rt > Decimal.zero) {
         final root = txsMap[tx.rid];
-        final ascendants = root != null ? TransactionsHelper.collectInBetweenLeaves(tx, root, txsMap: txsMap) : const <TransactionsModel>[];
+        final atxs = root != null ? TransactionsHelper.collectInBetweenLeaves(tx, root, txsMap: txsMap) : const <TransactionsModel>[];
 
-        final candidates = ascendants.where((p) => p.rrId == tx.rrId).toList();
-        if (candidates.isNotEmpty) {
-          TransactionsModel target = candidates.last;
-          for (final candidate in candidates) {
-            final candidateSpent = totalSourceBalance(TransactionsHelper.getLeaf(candidate, childrenMap: childrenMap));
-            final candidateTotalOut = Math.add(candidateSpent, candidate.balance);
-            final candidateCurrentIn = Math.add(candidate.rrAmount, returnedBalances[candidate.tid] ?? Decimal.zero);
+        final ntxs = atxs.where((p) => p.rrId == tx.rrId).toList();
+        if (ntxs.isNotEmpty) {
+          TransactionsModel ttx = ntxs.last;
+          for (final ntx in ntxs) {
+            final cto = Math.add(totalSourceBalance(TransactionsHelper.getLeaf(ntx, ctxsMap: ctxsMap)), ntx.balance);
+            final cci = Math.add(ntx.rrAmount, out[ntx.tid] ?? Decimal.zero);
 
-            if (candidateTotalOut > candidateCurrentIn) {
-              target = candidate;
+            if (cto > cci) {
+              ttx = ntx;
               break;
             }
           }
 
-          returnedBalances[target.tid] = Math.add(returnedBalances[target.tid] ?? Decimal.zero, returned);
+          out[ttx.tid] = Math.add(out[ttx.tid] ?? Decimal.zero, rt);
         }
       }
     }
 
-    return returnedBalances;
+    return out;
   }
 }

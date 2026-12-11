@@ -207,7 +207,7 @@ class TransactionsRepository extends CoreBaseRepository<TransactionsModel>
   Future<void> remove(TransactionsModel tx) async {
     canDelete(tx);
 
-    final descendants = TransactionsHelper.collectAllLeaves(tx, childrenMap: getIndexedParentMap());
+    final descendants = TransactionsHelper.collectAllLeaves(tx, ctxsMap: getIndexedParentMap());
     final payload = [...descendants, tx];
 
     await box.deleteAll(payload);
@@ -305,7 +305,7 @@ class TransactionsRepository extends CoreBaseRepository<TransactionsModel>
       return;
     }
 
-    leaves = TransactionsHelper.collectTerminalLeaves(target, childrenMap: getIndexedParentMap());
+    leaves = TransactionsHelper.collectTerminalLeaves(target, ctxsMap: getIndexedParentMap());
 
     allClosed =
         leaves.isNotEmpty &&
@@ -354,7 +354,7 @@ class TransactionsRepository extends CoreBaseRepository<TransactionsModel>
       return;
     }
 
-    final leaves = TransactionsHelper.collectTerminalLeaves(ptx, childrenMap: getIndexedParentMap());
+    final leaves = TransactionsHelper.collectTerminalLeaves(ptx, ctxsMap: getIndexedParentMap());
     final allClosed =
         leaves.isNotEmpty &&
         leaves

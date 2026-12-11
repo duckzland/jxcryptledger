@@ -91,12 +91,12 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
   }
 
   bool hasLeaf(TransactionsModel tx) {
-    final leaf = TransactionsHelper.getLeaf(tx, childrenMap: repo.getIndexedParentMap());
+    final leaf = TransactionsHelper.getLeaf(tx, ctxsMap: repo.getIndexedParentMap());
     return leaf.isNotEmpty;
   }
 
   bool hasTradeableLeaf(TransactionsModel tx) {
-    final leaves = TransactionsHelper.collectAllLeaves(tx, childrenMap: repo.getIndexedParentMap());
+    final leaves = TransactionsHelper.collectAllLeaves(tx, ctxsMap: repo.getIndexedParentMap());
 
     if (leaves.isEmpty) {
       return false;
@@ -112,7 +112,7 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
   }
 
   bool hasClosableLeaf() {
-    final leaves = TransactionsHelper.collectAllTerminalLeaves(txsMap: repo.getIndexedMap(), childrenMap: repo.getIndexedParentMap());
+    final leaves = TransactionsHelper.collectAllTerminalLeaves(txsMap: repo.getIndexedMap(), ctxsMap: repo.getIndexedParentMap());
 
     if (leaves.isEmpty) {
       return false;
@@ -150,7 +150,7 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
   }
 
   bool hasDeletableRoot() {
-    final roots = TransactionsHelper.collectAllRoots(rootMap: repo.getIndexedRootMap());
+    final roots = TransactionsHelper.collectAllRoots(rtxsMap: repo.getIndexedRootMap());
 
     if (roots.isEmpty) {
       return false;
@@ -234,7 +234,7 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
   }
 
   bool isClosedTerminals(TransactionsModel tx) {
-    final leaves = TransactionsHelper.collectTerminalLeaves(tx, childrenMap: repo.getIndexedParentMap());
+    final leaves = TransactionsHelper.collectTerminalLeaves(tx, ctxsMap: repo.getIndexedParentMap());
 
     for (final ltx in leaves) {
       if (!ltx.isClosed) {
@@ -284,11 +284,11 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
   }
 
   List<TransactionsModel> collectAllRoots() {
-    return TransactionsHelper.collectAllRoots(rootMap: repo.getIndexedRootMap());
+    return TransactionsHelper.collectAllRoots(rtxsMap: repo.getIndexedRootMap());
   }
 
   Map<int, Decimal> collectBranchActiveAmount(TransactionsModel tx) {
-    final txs = TransactionsHelper.collectAllLeaves(tx, childrenMap: repo.getIndexedParentMap());
+    final txs = TransactionsHelper.collectAllLeaves(tx, ctxsMap: repo.getIndexedParentMap());
 
     final Map<int, Decimal> branchAmounts = {};
 
@@ -303,7 +303,7 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
   }
 
   Map<int, Decimal> collectBranchFinalizedAmount(TransactionsModel tx) {
-    final txs = TransactionsHelper.collectAllLeaves(tx, childrenMap: repo.getIndexedParentMap());
+    final txs = TransactionsHelper.collectAllLeaves(tx, ctxsMap: repo.getIndexedParentMap());
 
     final Map<int, Decimal> branchAmounts = {};
 
@@ -318,7 +318,7 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
   }
 
   List<TransactionsModel> collectTradableLeaves(TransactionsModel tx) {
-    final leaves = TransactionsHelper.collectAllLeaves(tx, childrenMap: repo.getIndexedParentMap());
+    final leaves = TransactionsHelper.collectAllLeaves(tx, ctxsMap: repo.getIndexedParentMap());
 
     if (leaves.isEmpty) {
       return [];

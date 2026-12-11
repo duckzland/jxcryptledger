@@ -67,7 +67,7 @@ void main() {
     });
 
     test('collects roots, descendants, and terminal leaves from repository indexes', () {
-      expect(TransactionsHelper.collectAllRoots(rootMap: context.repository.getIndexedRootMap()).map((tx) => tx.tid), [
+      expect(TransactionsHelper.collectAllRoots(rtxsMap: context.repository.getIndexedRootMap()).map((tx) => tx.tid), [
         tree.root.tid,
         tree.maxRoot.tid,
         tree.tx10.tid,
@@ -81,22 +81,21 @@ void main() {
         tree.transactions.where((tx) => tx.rid == tree.root.tid).map((tx) => tx.tid),
       );
       expect(
-        TransactionsHelper.collectAllLeaves(tree.root, childrenMap: context.repository.getIndexedParentMap()).map((tx) => tx.tid),
+        TransactionsHelper.collectAllLeaves(tree.root, ctxsMap: context.repository.getIndexedParentMap()).map((tx) => tx.tid),
         tree.transactions.where((tx) => tx.rid == tree.root.tid).map((tx) => tx.tid),
       );
-      expect(
-        TransactionsHelper.collectTerminalLeaves(tree.root, childrenMap: context.repository.getIndexedParentMap()).map((tx) => tx.tid),
-        [tree.leaf.tid],
-      );
+      expect(TransactionsHelper.collectTerminalLeaves(tree.root, ctxsMap: context.repository.getIndexedParentMap()).map((tx) => tx.tid), [
+        tree.leaf.tid,
+      ]);
       expect(
         TransactionsHelper.collectAllTerminalLeaves(
           txsMap: context.repository.getIndexedMap(),
-          childrenMap: context.repository.getIndexedParentMap(),
+          ctxsMap: context.repository.getIndexedParentMap(),
         ).map((tx) => tx.tid),
         [tree.leaf.tid, tree.tx16.tid, tree.tx20.tid, tree.tx24.tid, tree.tx27.tid, tree.tx29.tid],
       );
 
-      report.add(measure('collectAllRoots', () => TransactionsHelper.collectAllRoots(rootMap: context.repository.getIndexedRootMap())));
+      report.add(measure('collectAllRoots', () => TransactionsHelper.collectAllRoots(rtxsMap: context.repository.getIndexedRootMap())));
       report.add(
         measure(
           'collectRootTreeLeaves',
@@ -106,13 +105,13 @@ void main() {
       report.add(
         measure(
           'collectAllLeaves',
-          () => TransactionsHelper.collectAllLeaves(tree.root, childrenMap: context.repository.getIndexedParentMap()),
+          () => TransactionsHelper.collectAllLeaves(tree.root, ctxsMap: context.repository.getIndexedParentMap()),
         ),
       );
       report.add(
         measure(
           'collectTerminalLeaves',
-          () => TransactionsHelper.collectTerminalLeaves(tree.root, childrenMap: context.repository.getIndexedParentMap()),
+          () => TransactionsHelper.collectTerminalLeaves(tree.root, ctxsMap: context.repository.getIndexedParentMap()),
         ),
       );
 
@@ -121,7 +120,7 @@ void main() {
           'collectAllTerminalLeaves',
           () => TransactionsHelper.collectAllTerminalLeaves(
             txsMap: context.repository.getIndexedMap(),
-            childrenMap: context.repository.getIndexedParentMap(),
+            ctxsMap: context.repository.getIndexedParentMap(),
           ),
         ),
       );
@@ -174,27 +173,22 @@ void main() {
 
   group('getLeaf', () {
     test('returns direct children and handles terminal nodes', () {
-      expect(TransactionsHelper.getLeaf(tree.root, childrenMap: context.repository.getIndexedParentMap()).map((tx) => tx.tid), [
-        tree.tx1.tid,
-      ]);
+      expect(TransactionsHelper.getLeaf(tree.root, ctxsMap: context.repository.getIndexedParentMap()).map((tx) => tx.tid), [tree.tx1.tid]);
       expect(TransactionsHelper.getLeaf(tree.tx3, txsMap: context.repository.getIndexedMap()).map((tx) => tx.tid), [tree.tx4.tid]);
-      expect(TransactionsHelper.getLeaf(tree.leaf, childrenMap: context.repository.getIndexedParentMap()), isEmpty);
+      expect(TransactionsHelper.getLeaf(tree.leaf, ctxsMap: context.repository.getIndexedParentMap()), isEmpty);
 
-      report.add(measure('getLeaf', () => TransactionsHelper.getLeaf(tree.root, childrenMap: context.repository.getIndexedParentMap())));
+      report.add(measure('getLeaf', () => TransactionsHelper.getLeaf(tree.root, ctxsMap: context.repository.getIndexedParentMap())));
     });
   });
 
   test('profiles descendant collection from repository indexes', () {
     final expectedDescendantsCount = tree.transactions.where((tx) => tx.rid == tree.root.tid).length;
     expect(
-      TransactionsHelper.collectAllLeaves(tree.root, childrenMap: context.repository.getIndexedParentMap()),
+      TransactionsHelper.collectAllLeaves(tree.root, ctxsMap: context.repository.getIndexedParentMap()),
       hasLength(expectedDescendantsCount),
     );
     report.add(
-      measure(
-        'collectAllLeaves',
-        () => TransactionsHelper.collectAllLeaves(tree.root, childrenMap: context.repository.getIndexedParentMap()),
-      ),
+      measure('collectAllLeaves', () => TransactionsHelper.collectAllLeaves(tree.root, ctxsMap: context.repository.getIndexedParentMap())),
     );
   });
 }

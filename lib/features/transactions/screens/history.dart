@@ -179,7 +179,7 @@ class _TransactionHistoryState extends State<TransactionHistory>
       for (final root in roots) ...[
         root,
         if (!_collapsedIds.contains(root.tid))
-          ...TransactionsHelper.collectAllLeaves(root, childrenMap: txsByParent).where((leaf) {
+          ...TransactionsHelper.collectAllLeaves(root, ctxsMap: txsByParent).where((leaf) {
             final ancestors = TransactionsHelper.collectInBetweenLeaves(leaf, root, txsMap: txsMap);
             return !ancestors.any((a) => _collapsedIds.contains(a.tid));
           }),
