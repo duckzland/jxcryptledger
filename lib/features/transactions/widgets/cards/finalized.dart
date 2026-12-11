@@ -219,7 +219,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
 
         WidgetsTextSelectable(row['rate'] ??= '${tx.rateText} ${row['_sourceSymbol']}/${row['_resultSymbol']}'),
 
-        WidgetsTextSelectable(row['capital'] ??= _populateCapital([tx.uuid]).first),
+        WidgetsTextSelectable(row['capital'] ??= _populateCapital([tx.uuid]).firstOrNull ?? '-'),
 
         TransactionsWidgetsButtonsAction(
           parentContext: context,
@@ -404,6 +404,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
 
     List<String> result = [];
     for (final entry in data.entries) {
+      if (entry.value <= Decimal.zero) continue;
       final symbol = _cryptosController.getSymbol(entry.key) ?? 'Unknown Coin';
       result.add("${Utils.formatSmartDecimal(entry.value)} $symbol");
     }
