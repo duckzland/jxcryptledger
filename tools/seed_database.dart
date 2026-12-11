@@ -106,19 +106,11 @@ String requireEnv(String key) {
 Future<String> encryptValue(String plainText, Uint8List keyBytes) async {
   final algorithm = AesGcm.with256bits();
   final secretKey = SecretKey(keyBytes);
-  final nonce = Uint8List.fromList(
-    List<int>.generate(12, (_) => _secureRandom.nextInt(256)),
-  );
+  final nonce = Uint8List.fromList(List<int>.generate(12, (_) => _secureRandom.nextInt(256)));
 
-  final secretBox = await algorithm.encrypt(
-    utf8.encode(plainText),
-    secretKey: secretKey,
-    nonce: nonce,
-  );
+  final secretBox = await algorithm.encrypt(utf8.encode(plainText), secretKey: secretKey, nonce: nonce);
 
-  final combined = Uint8List(
-    nonce.length + secretBox.cipherText.length + secretBox.mac.bytes.length,
-  )
+  final combined = Uint8List(nonce.length + secretBox.cipherText.length + secretBox.mac.bytes.length)
     ..setAll(0, nonce)
     ..setAll(nonce.length, secretBox.cipherText)
     ..setAll(nonce.length + secretBox.cipherText.length, secretBox.mac.bytes);
@@ -127,16 +119,9 @@ Future<String> encryptValue(String plainText, Uint8List keyBytes) async {
 }
 
 Future<Uint8List> derivePasswordKey(String password, String salt) async {
-  final pbkdf2 = Pbkdf2(
-    macAlgorithm: Hmac.sha256(),
-    iterations: 100000,
-    bits: 256,
-  );
+  final pbkdf2 = Pbkdf2(macAlgorithm: Hmac.sha256(), iterations: 100000, bits: 256);
 
-  final secretKey = await pbkdf2.deriveKey(
-    secretKey: SecretKey(utf8.encode(password)),
-    nonce: utf8.encode(salt),
-  );
+  final secretKey = await pbkdf2.deriveKey(secretKey: SecretKey(utf8.encode(password)), nonce: utf8.encode(salt));
 
   return Uint8List.fromList(await secretKey.extractBytes());
 }
@@ -186,47 +171,84 @@ Future<void> generateTransactions(Box<TransactionsModel> txRepo, int count, int 
     batch = <String, TransactionsModel>{};
   }
 
+  int nextCmcId(int currentId) {
+    final idx = staticCmcIds.indexOf(currentId);
+    if (idx == -1 || idx + 1 >= staticCmcIds.length) {
+      return staticCmcIds.first;
+    }
+    return staticCmcIds[idx + 1];
+  }
+
   while (index < count) {
     final rootIndex = index;
     final rootId = 'edge${rootIndex.toString().padLeft(8, '0')}';
-    final rootRrId = pickCmcId(rootIndex + 1);
+    final rootSrId = pickCmcId(rootIndex);
+    final rootRrId = nextCmcId(rootSrId);
+
+    // Give the root a large enough balance so it can either be partially spent or fully drained
+    final initialRootRr = Decimal.fromInt(100000);
+
     var parent = TransactionsModel(
       tid: rootId,
       pid: '0',
       rid: '0',
       srAmount: Decimal.fromInt(1000),
-      srId: pickCmcId(rootIndex),
-      rrAmount: Decimal.fromInt(100000),
+      srId: rootSrId,
+      rrAmount: initialRootRr,
       rrId: rootRrId,
-      balance: Decimal.fromInt(100000),
-      status: TransactionStatus.active.index,
+      balance: initialRootRr,
+      status: TransactionStatus.active.index, // 1: untouched
       closable: true,
-      timestamp: timestamp - rootIndex * Duration(minutes: 1).inMicroseconds,
+      timestamp: timestamp - rootIndex * const Duration(minutes: 1).inMicroseconds,
       meta: {'stressIndex': rootIndex, 'stressDepth': 0},
     );
+
     batch[parent.tid] = parent;
     index++;
 
     for (var level = 1; level <= depth && index < count; level++) {
       final tid = 'edge${index.toString().padLeft(8, '0')}';
-      final rrId = pickCmcId(parent.rrId == staticCmcIds.last ? 0 : staticCmcIds.indexOf(parent.rrId) + 1);
+      final childRrId = nextCmcId(parent.rrId);
+
+      // Spend either the full parent balance (to mirror your tx1->tx2->tx3 chains)
+      // or a partial amount on the first hop so the root remains Partial (status: 2).
+      final spendAmount = (level == 1 && parent.balance > Decimal.fromInt(10))
+          ? Decimal.fromInt(10) // Leaves root with status 2 (partial)
+          : parent.balance; // Fully consumes intermediate nodes -> status 0 (closed)
+
+      // Simulate a conversion rate (e.g., 1.15x) so numbers evolve realistically across 50 hops
+      final receivedAmount = (spendAmount * Decimal.parse('1.15')).round(scale: 8);
+
       final child = TransactionsModel(
         tid: tid,
         pid: parent.tid,
         rid: rootId,
-        srAmount: Decimal.one,
+        srAmount: spendAmount,
         srId: parent.rrId,
-        rrAmount: Decimal.fromInt(2),
-        rrId: rrId,
-        balance: Decimal.fromInt(2),
-        status: TransactionStatus.active.index,
-        closable: false,
-        timestamp: timestamp - index * Duration(minutes: 1).inMicroseconds,
+        rrAmount: receivedAmount,
+        rrId: childRrId,
+        balance: receivedAmount,
+        status: TransactionStatus.active.index, // 1: leaf starts fully active
+        closable: level % 2 == 0,
+        timestamp: timestamp - index * const Duration(minutes: 1).inMicroseconds,
         meta: {'stressIndex': index, 'stressDepth': level},
       );
-      parent = parent.copyWith(balance: parent.balance - Decimal.one, status: TransactionStatus.partial.index);
-      batch[parent.tid] = parent;
+
+      // Update parent balance and status based on remaining funds
+      final remainingBalance = parent.balance - spendAmount;
+      final updatedParentStatus = remainingBalance == Decimal.zero
+          ? TransactionStatus
+                .closed
+                .index // 0: fully spent
+          : TransactionStatus.partial.index; // 2: partially spent
+
+      final updatedParent = parent.copyWith(balance: remainingBalance, status: updatedParentStatus);
+
+      batch[updatedParent.tid] = updatedParent;
       batch[child.tid] = child;
+
+      // Advance parent pointer so the next iteration nests under this child
+      parent = child;
       index++;
 
       if (batch.length >= batchSize) {

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import '../abstracts/adapters.dart';
@@ -46,7 +47,7 @@ class IpcConverter {
     }
   }
 
-  dynamic fromBytes(int op, String action, dynamic bytes) {
+  Future<dynamic> fromBytes(int op, String action, dynamic bytes) async {
     final opName = IpcStatusOp.getName(op);
     switch (opName) {
       case "put":
@@ -64,7 +65,8 @@ class IpcConverter {
       case "replace":
       case "extract":
         if (bytes.isNotEmpty) {
-          return _bytesToBatchModels(action, bytes);
+          // return _bytesToBatchModels(action, bytes);
+          return Isolate.run(() => _bytesToBatchModels(action, bytes));
         }
 
       case "clear":

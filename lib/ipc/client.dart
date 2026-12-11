@@ -138,7 +138,7 @@ class IpcClient {
       logger?.call("$e", "IPC");
     }
 
-    return converter.fromBytes(op, action, resultBytes);
+    return await converter.fromBytes(op, action, resultBytes);
   }
 
   Future<dynamic> _send({required int op, required String action, dynamic key, Uint8List? payload}) async {
@@ -216,7 +216,7 @@ class IpcClient {
         case "shutdown":
         case "unlock":
           if (currentPacket.reqId == -1) {
-            _broadcastPacket(currentPacket, responseBytes);
+            await _broadcastPacket(currentPacket, responseBytes);
           }
           break;
 
@@ -234,7 +234,7 @@ class IpcClient {
           }
 
           if (currentPacket.reqId == -1) {
-            _broadcastPacket(currentPacket, responseBytes);
+            await _broadcastPacket(currentPacket, responseBytes);
           }
 
           break;
@@ -252,14 +252,14 @@ class IpcClient {
     }
   }
 
-  void _broadcastPacket(IpcPacket packet, dynamic bytes) {
+  Future<void> _broadcastPacket(IpcPacket packet, dynamic bytes) async {
     try {
       _broadcastController.add(
         IpcBroadcastEvent(
           op: packet.op,
           action: packet.action,
           key: packet.key,
-          payload: converter.fromBytes(packet.op, packet.action, bytes),
+          payload: await converter.fromBytes(packet.op, packet.action, bytes),
         ),
       );
     } catch (e) {
