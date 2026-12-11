@@ -42,9 +42,6 @@ mixin TransactionsMixinsFlags {
 
   void fxsRebuild() {
     fxs.clear();
-    for (final tx in txs) {
-      fxs[tx.uuid] = _compute(tx);
-    }
   }
 
   Map<TransactionsFlagsType, bool> _compute(TransactionsModel tx) {
@@ -61,15 +58,10 @@ mixin TransactionsMixinsFlags {
   }
 
   bool _pick(TransactionsModel tx, TransactionsFlagsType flag) {
-    final flags = _get(tx);
-    if (flags == null) return false;
-    return flags[flag] ?? false;
+    return _get(tx)[flag] ?? false;
   }
 
-  Map<TransactionsFlagsType, bool>? _get(TransactionsModel tx) {
-    if (!fxs.containsKey(tx.uuid)) {
-      fxs[tx.uuid] = _compute(tx);
-    }
-    return fxs[tx.uuid];
+  Map<TransactionsFlagsType, bool> _get(TransactionsModel tx) {
+    return fxs[tx.uuid] ??= _compute(tx);
   }
 }
