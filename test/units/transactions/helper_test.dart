@@ -61,13 +61,20 @@ void main() {
       expect(context.repository.getIndexedMap(), hasLength(tree.transactions.length));
       expect(context.repository.getIndexedParentMap()[tree.root.tid]?.map((tx) => tx.tid), [tree.tx1.tid]);
       expect(context.repository.getIndexedRootMap()[tree.root.tid]?[tree.root.tid], same(tree.root));
-      expect(context.repository.getIndexedRootMap()[tree.root.tid]?.length, tree.transactions.length - 1);
+
+      final expectedRootTreeCount = tree.transactions.where((tx) => tx.tid == tree.root.tid || tx.rid == tree.root.tid).length;
+      expect(context.repository.getIndexedRootMap()[tree.root.tid]?.length, expectedRootTreeCount);
     });
 
     test('collects roots, descendants, and terminal leaves from repository indexes', () {
       expect(TransactionsHelper.collectAllRoots(rootMap: context.repository.getIndexedRootMap()).map((tx) => tx.tid), [
         tree.root.tid,
         tree.maxRoot.tid,
+        tree.tx10.tid,
+        tree.tx17.tid,
+        tree.tx21.tid,
+        tree.tx25.tid,
+        tree.tx28.tid,
       ]);
       expect(
         TransactionsHelper.collectRootTreeLeaves(tree.root, txsMap: context.repository.getIndexedMap()).map((tx) => tx.tid),
@@ -86,7 +93,7 @@ void main() {
           txsMap: context.repository.getIndexedMap(),
           childrenMap: context.repository.getIndexedParentMap(),
         ).map((tx) => tx.tid),
-        [tree.leaf.tid],
+        [tree.leaf.tid, tree.tx16.tid, tree.tx20.tid, tree.tx24.tid, tree.tx27.tid, tree.tx29.tid],
       );
 
       report.add(measure('collectAllRoots', () => TransactionsHelper.collectAllRoots(rootMap: context.repository.getIndexedRootMap())));
@@ -121,7 +128,15 @@ void main() {
     });
 
     test('supports raw transaction lists and empty inputs', () {
-      expect(TransactionsHelper.collectAllRoots(txs: tree.transactions).map((tx) => tx.tid), [tree.root.tid, tree.maxRoot.tid]);
+      expect(TransactionsHelper.collectAllRoots(txs: tree.transactions).map((tx) => tx.tid), [
+        tree.root.tid,
+        tree.maxRoot.tid,
+        tree.tx10.tid,
+        tree.tx17.tid,
+        tree.tx21.tid,
+        tree.tx25.tid,
+        tree.tx28.tid,
+      ]);
       expect(TransactionsHelper.collectTerminalLeaves(tree.root, txs: tree.transactions).map((tx) => tx.tid), [tree.leaf.tid]);
       expect(TransactionsHelper.collectAllRoots(), isEmpty);
       expect(TransactionsHelper.collectRootTreeLeaves(tree.root), isEmpty);
@@ -170,9 +185,10 @@ void main() {
   });
 
   test('profiles descendant collection from repository indexes', () {
+    final expectedDescendantsCount = tree.transactions.where((tx) => tx.rid == tree.root.tid).length;
     expect(
       TransactionsHelper.collectAllLeaves(tree.root, childrenMap: context.repository.getIndexedParentMap()),
-      hasLength(tree.transactions.length - 2),
+      hasLength(expectedDescendantsCount),
     );
     report.add(
       measure(

@@ -218,66 +218,80 @@ class TransactionCalculation {
     txsMap ??= {for (final tx in txs!) tx.tid: tx};
 
     if (leaf.isRoot) {
-      Decimal used = Decimal.zero;
-      final children = txsByParent?[leaf.tid] ?? txsMap.values.where((tx) => tx.pid == leaf.tid);
-      for (final tx in children) {
-        if (tx.tid == leaf.tid) continue;
-        used = Math.add(used, totalCapitalUsed(tx, txsMap: txsMap, txsByParent: txsByParent));
-      }
-      return used;
+      final children = TransactionsHelper.getLeaf(leaf, childrenMap: txsByParent, txsMap: txsMap);
+      return children
+          .where((tx) => tx.tid != leaf.tid)
+          .fold(Decimal.zero, (sum, tx) => Math.add(sum, totalCapitalUsed(tx, txsMap: txsMap, txsByParent: txsByParent)));
     }
 
-    TransactionsModel? current = leaf;
-    Decimal? num;
-    Decimal? den;
+    final root = txsMap[leaf.rid];
+    if (root == null || !root.isRoot || root.rrAmount <= Decimal.zero) return Decimal.zero;
 
-    while (current != null) {
-      if (current.isRoot) {
-        if (num == null) return current.srAmount;
-        return Math.divide(Math.multiply(current.srAmount, num), den!);
-      }
+    final ancestors = TransactionsHelper.collectInBetweenLeaves(leaf, root, txsMap: txsMap);
+    if (ancestors.isEmpty || ancestors.last.tid != root.tid) return Decimal.zero;
 
-      final parent = txsMap[current.pid];
-      if (parent == null || parent.rrId != current.srId) {
+    final chain = <TransactionsModel>[...ancestors.take(ancestors.length - 1).toList().reversed, leaf];
+    for (int i = 0; i < chain.length; i++) {
+      final parent = i == 0 ? root : chain[i - 1];
+      if (parent.rrId != chain[i].srId) return Decimal.zero;
+    }
+
+    final first = chain.first;
+    Decimal baseCap = Math.divide(Math.multiply(root.srAmount, first.srAmount), root.rrAmount);
+    Decimal treeCap = first.srAmount;
+    Decimal outPrin = first.rrId == root.rrId ? treeCap : (first.rrId == root.srId ? baseCap : first.rrAmount);
+
+    for (int i = 1; i < chain.length; i++) {
+      final parent = chain[i - 1];
+      final node = chain[i];
+      if (parent.balance >= parent.rrAmount || parent.rrAmount <= Decimal.zero || outPrin <= Decimal.zero) {
         return Decimal.zero;
       }
 
-      Decimal capitalAmount = current.srAmount;
-      if (parent.profitAmount > Decimal.zero) {
-        if (capitalAmount <= parent.profitAmount) return Decimal.zero;
-        capitalAmount = Math.subtract(capitalAmount, parent.profitAmount);
+      final impliedProfit = Math.subtract(parent.rrAmount, outPrin);
+      var profit = parent.profitAmount > impliedProfit ? parent.profitAmount : impliedProfit;
+      var consumed = node.srAmount;
+
+      final siblings = TransactionsHelper.getLeaf(parent, childrenMap: txsByParent, txsMap: txsMap);
+      for (final sib in siblings) {
+        if (sib.tid == parent.tid || sib.srId != parent.rrId) continue;
+        if (sib.tid == node.tid) {
+          if (profit > Decimal.zero) {
+            if (consumed <= profit) return Decimal.zero;
+            consumed = Math.subtract(consumed, profit);
+          }
+          break;
+        }
+        if (profit > Decimal.zero) {
+          profit = sib.srAmount >= profit ? Decimal.zero : Math.subtract(profit, sib.srAmount);
+        }
       }
 
-      if (num == null) {
-        num = capitalAmount;
-        den = parent.rrAmount;
-      } else {
-        num = Math.multiply(num, capitalAmount);
-        den = Math.multiply(den!, parent.rrAmount);
-      }
-
-      current = parent;
+      if (consumed > outPrin) consumed = outPrin;
+      baseCap = Math.divide(Math.multiply(baseCap, consumed), outPrin);
+      treeCap = Math.divide(Math.multiply(treeCap, consumed), outPrin);
+      outPrin = node.rrId == root.rrId
+          ? treeCap
+          : (node.rrId == root.srId ? baseCap : Math.divide(Math.multiply(node.rrAmount, consumed), node.srAmount));
     }
 
-    return Decimal.zero;
+    return baseCap;
   }
 
   Decimal totalCompoundedProfitLoss(TransactionsModel tx, {List<TransactionsModel>? txs, Map<String, TransactionsModel>? txsMap}) {
     if (txs == null && txsMap == null) return tx.profitAmount;
     txsMap ??= {for (final item in txs!) item.tid: item};
 
-    TransactionsModel? ptx = TransactionsHelper.getCloseTargetParent(tx, txsMap: txsMap);
-    if (ptx == null) {
-      return tx.profitAmount;
-    }
+    final ptx = TransactionsHelper.getCloseTargetParent(tx, txsMap: txsMap);
+    if (ptx == null) return tx.profitAmount;
+
+    final ascendants = TransactionsHelper.collectInBetweenLeaves(tx, ptx, txsMap: txsMap);
+    if (ascendants.isEmpty || ascendants.last.tid != ptx.tid) return Decimal.zero;
 
     Decimal rt = Decimal.one;
     TransactionsModel ctx = tx;
 
-    while (ctx.isLeaf) {
-      final stx = txsMap[ctx.pid];
-      if (stx == null) break;
-
+    for (final stx in ascendants) {
       if (stx.isRoot) {
         if (stx.rrId == tx.rrId && ctx.srId == tx.rrId) {
           return Math.subtract(tx.balance, Math.multiply(ctx.srAmount, rt));
