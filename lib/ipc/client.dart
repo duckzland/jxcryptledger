@@ -130,7 +130,7 @@ class IpcClient {
   }
 
   Future<dynamic> send({required int op, required String action, dynamic key, dynamic payload}) async {
-    Uint8List? bytes = converter.toBytes(op, action, payload);
+    Uint8List? bytes = await converter.toBytes(op, action, payload);
     dynamic resultBytes;
     try {
       resultBytes = await _send(op: op, action: action, key: key, payload: bytes);

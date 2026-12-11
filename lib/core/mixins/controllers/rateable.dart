@@ -34,9 +34,17 @@ mixin CoreMixinsControllersRateable<T extends CoreModelWithId, R extends CoreBas
 
   void scheduleRates() {
     load();
+    final seen = <(int, int)>{};
+
     for (final tx in items) {
       final rx = tx as CoreModelRateable;
-      rateableController.addQueue(rx.srId, rx.rrId);
+      if (rx.srId == rx.rrId) continue;
+
+      final pair = (rx.srId, rx.rrId);
+      if (!seen.contains(pair) && !seen.contains((rx.rrId, rx.srId))) {
+        seen.add(pair);
+        rateableController.addQueue(rx.srId, rx.rrId);
+      }
     }
   }
 

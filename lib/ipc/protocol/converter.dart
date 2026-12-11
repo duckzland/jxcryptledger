@@ -14,25 +14,15 @@ class IpcConverter {
 
   IpcConverter(this.adapters);
 
-  Uint8List? toBytes(int op, String action, dynamic payload) {
+  Future<Uint8List?> toBytes(int op, String action, dynamic payload) async {
     final opName = IpcStatusOp.getName(op);
     switch (opName) {
       case "put":
-        final writer = IpcWriter();
-        final adapter = adapters.get(action);
-        adapter.write(writer, payload);
-        return writer.toBytes();
+        return _modelToBytes(action, payload);
 
       case "replace":
       case "multiPut":
-        final writer = IpcWriter();
-        final adapter = adapters.get(action);
-        writer.writeInt(payload.length);
-        for (final value in payload) {
-          adapter.write(writer, value);
-        }
-
-        return writer.toBytes();
+        return (payload.length > 5000) ? Isolate.run(() => _modelToBatchBytes(action, payload)) : _modelToBatchBytes(action, payload);
 
       case "unlock":
         return payload;
@@ -65,8 +55,7 @@ class IpcConverter {
       case "replace":
       case "extract":
         if (bytes.isNotEmpty) {
-          // return _bytesToBatchModels(action, bytes);
-          return Isolate.run(() => _bytesToBatchModels(action, bytes));
+          return (bytes.length > 524288) ? Isolate.run(() => _bytesToBatchModels(action, bytes)) : _bytesToBatchModels(action, bytes);
         }
 
       case "clear":
@@ -91,6 +80,23 @@ class IpcConverter {
       default:
         return null;
     }
+  }
+
+  Uint8List _modelToBytes(String action, dynamic payload) {
+    final writer = IpcWriter();
+    final adapter = adapters.get(action);
+    adapter.write(writer, payload);
+    return writer.toBytes();
+  }
+
+  Uint8List _modelToBatchBytes(String action, dynamic payload) {
+    final writer = IpcWriter();
+    final adapter = adapters.get(action);
+    writer.writeInt(payload.length);
+    for (final value in payload) {
+      adapter.write(writer, value);
+    }
+    return writer.toBytes();
   }
 
   dynamic _bytesToModel(String action, dynamic bytes) {

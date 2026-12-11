@@ -1,5 +1,6 @@
 import 'package:decimal/decimal.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../../app/exceptions.dart';
 import '../../core/abstracts/controller.dart';
@@ -23,7 +24,9 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
   @override
   Future<void> init() async {
     await super.init();
-    scheduleRates();
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      scheduleRates();
+    });
   }
 
   Future<void> close(TransactionsModel tx) async {
