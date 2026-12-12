@@ -1,3 +1,4 @@
+import 'package:jxledger/core/log.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:jxledger/app/content.dart';
 
@@ -66,6 +67,10 @@ class TransactionsPageState extends State<TransactionsPage>
     _setFilterAndSortDefault();
 
     actionbarRegister("Transactions");
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      logln("Transaction page rendered", "UX");
+    });
   }
 
   @override

@@ -1,4 +1,5 @@
 import 'package:decimal/decimal.dart';
+
 import '../../app/exceptions.dart';
 import '../../core/abstracts/models/exportable.dart';
 import '../../core/abstracts/models/with_id.dart';
@@ -317,6 +318,7 @@ class TransactionsModel implements CoreModelWithId, CoreModelExportable, CoreMod
   late final String rateReversedTextRaw = reverseRate.toString();
 
   late final String timestampAsFormattedDate = Utils.timestampToFormattedDate(timestamp);
+  late final int sanitizedTimestamp = Utils.sanitizeTimestamp(timestamp);
 
   late final Decimal rate = (srAmount <= Decimal.zero || rrAmount <= Decimal.zero)
       ? Decimal.zero
@@ -328,22 +330,14 @@ class TransactionsModel implements CoreModelWithId, CoreModelExportable, CoreMod
 
   late final Decimal profitAmount = balance > rrAmount ? Utils.sanitizeFractalDecimal(Math.subtract(balance, rrAmount)) : Decimal.zero;
 
-  TransactionStatus get statusEnum {
-    switch (status) {
-      case 0:
-        return TransactionStatus.inactive;
-      case 1:
-        return TransactionStatus.active;
-      case 2:
-        return TransactionStatus.partial;
-      case 3:
-        return TransactionStatus.closed;
-      case 4:
-        return TransactionStatus.finalized;
-      default:
-        return TransactionStatus.unknown;
-    }
-  }
+  late final TransactionStatus statusEnum = switch (status) {
+    0 => TransactionStatus.inactive,
+    1 => TransactionStatus.active,
+    2 => TransactionStatus.partial,
+    3 => TransactionStatus.closed,
+    4 => TransactionStatus.finalized,
+    _ => TransactionStatus.unknown,
+  };
 
   String get statusText {
     switch (statusEnum) {
@@ -360,10 +354,6 @@ class TransactionsModel implements CoreModelWithId, CoreModelExportable, CoreMod
       case TransactionStatus.unknown:
         return 'Unknown';
     }
-  }
-
-  int get sanitizedTimestamp {
-    return Utils.sanitizeTimestamp(timestamp);
   }
 
   String? get noteText {

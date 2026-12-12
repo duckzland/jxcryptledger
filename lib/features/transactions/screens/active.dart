@@ -45,6 +45,7 @@ class _TransactionsActiveViewState extends State<TransactionsActiveView>
 
   Map<String, List<TransactionsModel>> groups = {};
   List<String> groupKeys = [];
+  List<({String key, String symbol, int minDate, int maxDate, List<TransactionsModel> txs})> sortKeys = [];
 
   int _filterMode = 0;
   int _sortMode = 0;
@@ -70,7 +71,6 @@ class _TransactionsActiveViewState extends State<TransactionsActiveView>
 
     groups = _processTx();
     groupKeys = groups.keys.toList();
-    _registerRates();
 
     if (widget.panelsAction.isNotEmpty) {
       final open = widget.panelsAction == 'show' ? true : false;
@@ -78,6 +78,10 @@ class _TransactionsActiveViewState extends State<TransactionsActiveView>
         states.set("tx-group-active-open-$key", open);
       }
     }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _registerRates();
+    });
   }
 
   @override
@@ -101,41 +105,47 @@ class _TransactionsActiveViewState extends State<TransactionsActiveView>
       for (final key in groups.keys) {
         states.set("tx-group-active-open-$key", open);
       }
-      setState(() {});
       return;
     }
 
+    if (widget.filterMode != oldWidget.filterMode) {
+      sortKeys.clear();
+    }
+
     if (widget.filterMode != oldWidget.filterMode || widget.sortMode != oldWidget.sortMode) {
-      setState(() {
-        _filterMode = widget.filterMode;
-        _sortMode = widget.sortMode;
-        groups = _processTx();
-        groupKeys = groups.keys.toList();
+      _filterMode = widget.filterMode;
+      _sortMode = widget.sortMode;
+      groups = _processTx();
+      groupKeys = groups.keys.toList();
+
+      WidgetsBinding.instance.addPostFrameCallback((_) {
         _registerRates();
       });
+
       return;
     }
 
     if (!txController.isEqualToItems(txs)) {
-      setState(() {
-        final tx = txController.findNew(txs);
-        txs = widget.transactions;
+      final tx = txController.findNew(txs);
+      txs = widget.transactions;
 
-        String key = "";
-        Map<String, List<TransactionsModel>> oldGroups = groups;
+      String key = "";
+      Map<String, List<TransactionsModel>> oldGroups = groups;
+      sortKeys.clear();
+      groups = _processTx();
+      groupKeys = groups.keys.toList();
+      key = (tx != null) ? "${tx.srId}-${tx.rrId}" : scrollToGroupGetDifferenceKey(groups, oldGroups) ?? "";
 
-        groups = _processTx();
-        groupKeys = groups.keys.toList();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
         _registerRates();
-        key = (tx != null) ? "${tx.srId}-${tx.rrId}" : scrollToGroupGetDifferenceKey(groups, oldGroups) ?? "";
-
-        if (key != "") {
-          states.set("tx-group-active-open-$key", true);
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            scrollToGroup(key, groups, context);
-          });
-        }
       });
+
+      if (key != "") {
+        states.set("tx-group-active-open-$key", true);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          scrollToGroup(key, groups, context);
+        });
+      }
     }
   }
 
@@ -226,62 +236,69 @@ class _TransactionsActiveViewState extends State<TransactionsActiveView>
   }
 
   Map<String, List<TransactionsModel>> _processTx() {
-    List<TransactionsModel> filtered;
+    final selectedSet = selectableGroup.value.toSet();
+    final filtered = <TransactionsModel>[];
 
     switch (_filterMode) {
       case 0:
-        filtered = txs.where((t) => t.status == TransactionStatus.active.index || t.status == TransactionStatus.partial.index).toList();
+        final active = TransactionStatus.active.index;
+        final partial = TransactionStatus.partial.index;
+        for (final t in txs) {
+          final isMatch = t.status == active || t.status == partial;
+          if (isMatch) filtered.add(t);
+          if (!isMatch) selectedSet.remove(t.uuid);
+        }
         break;
 
       default:
-        filtered = txs;
+        filtered.addAll(txs);
     }
 
-    final selected = selectableGroup.value;
-    final filteredUuids = filtered.map((tx) => tx.uuid).toSet();
-    final validSelected = selected.where(filteredUuids.contains).toList();
-    if (validSelected.length != selected.length) {
-      selectableGroup.value = validSelected;
+    if (selectedSet.length != selectableGroup.value.length) {
+      selectableGroup.value = selectedSet.toList();
     }
 
-    final grouped = <String, List<TransactionsModel>>{};
+    final groupedByPair = <(int, int), List<TransactionsModel>>{};
     for (final tx in filtered) {
-      final pairKey = "${tx.srId}-${tx.rrId}";
-      grouped.putIfAbsent(pairKey, () => []);
-      grouped[pairKey]!.add(tx);
+      (groupedByPair[(tx.srId, tx.rrId)] ??= []).add(tx);
     }
 
-    final entries = grouped.entries.toList();
+    if (sortKeys.isEmpty) {
+      for (final entry in groupedByPair.entries) {
+        final list = entry.value;
+        final srId = entry.key.$1;
+        var minDate = list.first.sanitizedTimestamp;
+        var maxDate = minDate;
+
+        for (var i = 1; i < list.length; i++) {
+          final ts = list[i].sanitizedTimestamp;
+          if (ts < minDate) minDate = ts;
+          if (ts > maxDate) maxDate = ts;
+        }
+
+        sortKeys.add((
+          key: '$srId-${entry.key.$2}',
+          symbol: _cryptosController.getSymbol(srId) ?? '$srId',
+          minDate: minDate,
+          maxDate: maxDate,
+          txs: list,
+        ));
+      }
+    }
+
     switch (_sortMode) {
       case 0:
-        entries.sort((a, b) {
-          final aParts = a.key.split('-');
-          final bParts = b.key.split('-');
-
-          final aSr = _cryptosController.getSymbol(int.parse(aParts[0])) ?? aParts[0];
-          final bSr = _cryptosController.getSymbol(int.parse(bParts[0])) ?? bParts[0];
-          return aSr.compareTo(bSr);
-        });
+        sortKeys.sort((a, b) => a.symbol.compareTo(b.symbol));
         break;
-
       case 1:
-        entries.sort((a, b) {
-          final aDate = a.value.map((tx) => tx.sanitizedTimestamp).reduce((x, y) => x < y ? x : y);
-          final bDate = b.value.map((tx) => tx.sanitizedTimestamp).reduce((x, y) => x < y ? x : y);
-          return aDate.compareTo(bDate);
-        });
+        sortKeys.sort((a, b) => a.minDate.compareTo(b.minDate));
         break;
-
       case 2:
-        entries.sort((a, b) {
-          final aDate = a.value.map((tx) => tx.sanitizedTimestamp).reduce((x, y) => x > y ? x : y);
-          final bDate = b.value.map((tx) => tx.sanitizedTimestamp).reduce((x, y) => x > y ? x : y);
-          return bDate.compareTo(aDate);
-        });
+        sortKeys.sort((a, b) => b.maxDate.compareTo(a.maxDate));
         break;
     }
 
-    return Map<String, List<TransactionsModel>>.fromEntries(entries);
+    return {for (final k in sortKeys) k.key: k.txs};
   }
 
   void _toggleAction() {
@@ -289,9 +306,12 @@ class _TransactionsActiveViewState extends State<TransactionsActiveView>
   }
 
   void _registerRates() {
+    final seen = <int>{};
     for (final key in groupKeys) {
-      final parts = key.split('-');
-      rateableAddToQueue(825, int.parse(parts[1]), true);
+      final rrId = groups[key]!.first.rrId;
+      if (seen.add(rrId)) {
+        rateableAddToQueue(825, rrId, true);
+      }
     }
   }
 
