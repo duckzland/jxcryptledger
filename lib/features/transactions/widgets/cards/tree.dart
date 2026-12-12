@@ -54,7 +54,7 @@ class TransactionsWidgetsCardsTree extends StatefulWidget {
 
 class _TransactionsWidgetsCardsTreeState extends State<TransactionsWidgetsCardsTree> {
   CryptosController get _cryptosController => CoreLocator.getit<CryptosController>();
-  TransactionsController get _txController => CoreLocator.getit<TransactionsController>();
+  TransactionsController get txController => CoreLocator.getit<TransactionsController>();
 
   final ScrollController _leftScrollController = ScrollController();
 
@@ -64,12 +64,15 @@ class _TransactionsWidgetsCardsTreeState extends State<TransactionsWidgetsCardsT
   Color _bgColor = AppTheme.tableRowBg;
   Color _fgColor = AppTheme.text;
 
+  int _txsVersion = 0;
+
   @override
   void initState() {
     super.initState();
 
     _tx = widget.tx;
     _expanded = widget.isExpanded;
+    _txsVersion = txController.version;
     _calculateColor();
   }
 
@@ -79,11 +82,13 @@ class _TransactionsWidgetsCardsTreeState extends State<TransactionsWidgetsCardsT
 
     if (!mounted) return;
 
-    final txChanged = !_txController.isBothEqual(oldWidget.tx, widget.tx);
+    final txChanged = _txsVersion == txController.version;
     final expandChanged = oldWidget.isExpanded != widget.isExpanded;
     final activeChanged = oldWidget.isActive != widget.isActive;
 
     if (!txChanged && !expandChanged && !activeChanged) return;
+
+    _txsVersion = txController.version;
 
     setState(() {
       if (txChanged) {
@@ -191,7 +196,7 @@ class _TransactionsWidgetsCardsTreeState extends State<TransactionsWidgetsCardsT
                   key: Key("action-${_tx.uuid}"),
                   tx: _tx,
                   cryptosController: _cryptosController,
-                  txController: _txController,
+                  txController: txController,
                   isTradable: widget.isTradable,
                   isClosable: widget.isClosable,
                   isDeletable: widget.isDeletable,

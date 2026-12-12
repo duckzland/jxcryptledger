@@ -91,6 +91,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
   List<String> _finalizedCapital = [];
 
   bool _isOpen = true;
+  int _txsVersion = 0;
 
   @override
   String get sortableKey => "tx-group-finalized-${widget.id}";
@@ -111,6 +112,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
     super.initState();
 
     txController = CoreLocator.getit<TransactionsController>();
+    _txsVersion = txController.version;
 
     txs = widget.transactions;
     fxs = widget.txsFlags;
@@ -146,12 +148,14 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
       return;
     }
 
-    if (txController.isBothEqualGroup(oldWidget.transactions, widget.transactions)) {
+    if (_txsVersion == txController.version || identical(oldWidget.transactions, widget.transactions)) {
       return;
     }
 
     txs = widget.transactions;
     fxs = widget.txsFlags;
+
+    _txsVersion = txController.version;
 
     checkForClosable();
     checkForDeletable();

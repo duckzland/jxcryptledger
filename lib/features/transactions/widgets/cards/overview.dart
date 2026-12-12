@@ -103,6 +103,8 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
   bool _isOpen = true;
   bool _isCompound = false;
 
+  int _txsVersion = 0;
+
   CryptosController get _cryptosController => CoreLocator.getit<CryptosController>();
 
   @override
@@ -124,7 +126,7 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
     super.initState();
 
     txController = CoreLocator.getit<TransactionsController>();
-
+    _txsVersion = txController.version;
     _isOpen = widget.isOpen;
 
     txs = widget.transactions;
@@ -171,12 +173,14 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
       return;
     }
 
-    if (txController.isBothEqualGroup(oldWidget.transactions, widget.transactions)) {
+    if (_txsVersion == txController.version || identical(oldWidget.transactions, widget.transactions)) {
       return;
     }
 
     txs = widget.transactions;
     fxs = widget.txsFlags;
+
+    _txsVersion = txController.version;
 
     checkForClosable();
     checkForDeletable();

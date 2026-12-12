@@ -52,6 +52,7 @@ class _TransactionsJournalViewState extends State<TransactionsJournalView>
   CryptosController get _cryptosController => CoreLocator.getit<CryptosController>();
 
   int _filterMode = 0;
+  int _txsVersion = 0;
 
   bool _shouldKeepAlive = true;
 
@@ -71,6 +72,8 @@ class _TransactionsJournalViewState extends State<TransactionsJournalView>
     _filterMode = widget.filterMode;
 
     txController = CoreLocator.getit<TransactionsController>();
+
+    _txsVersion = txController.version;
 
     txs = widget.transactions;
     fxs = widget.txsFlags;
@@ -113,20 +116,24 @@ class _TransactionsJournalViewState extends State<TransactionsJournalView>
       return;
     }
 
-    if (txController.isBothEqualGroup(oldWidget.transactions, widget.transactions)) {
+    if (_txsVersion == txController.version) {
       return;
     }
 
-    final ntx = txController.findNew(txs);
     txs = widget.transactions;
     fxs = widget.txsFlags;
+
+    _txsVersion = txController.version;
 
     tablePopulateData();
     sortableApplySorting();
 
-    if (ntx != null) {
-      scrollToTableNewRow(ntx);
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ntx = txController.findNew(txs);
+      if (ntx != null) {
+        scrollToTableNewRow(ntx);
+      }
+    });
   }
 
   List<Map<String, dynamic>> tablePopulateData() {

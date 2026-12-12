@@ -49,20 +49,23 @@ mixin MixinsScrollToGroup<T extends StatefulWidget, K extends CoreModelWithId> {
       return null;
     }
 
-    final keysA = a.keys.toList();
-    final keysB = b.keys.toList();
+    for (final entry in a.entries) {
+      final key = entry.key;
+      final listA = entry.value;
+      final listB = b[key];
 
-    for (int i = 0; i < keysA.length; i++) {
-      if (i >= keysB.length) {
-        return keysA[i];
-      }
-      
-      if (keysA[i] != keysB[i] && !keysB.contains(keysA[i])) {
-        return keysA[i];
+      if (listB == null) {
+        return key;
       }
 
-      if (keysA[i] != keysB[i] && keysB.contains(keysA[i]) && a[keysA[i]]?.length != b[keysB[i]]?.length) {
-        return keysA[i];
+      if (listA.length != listB.length) {
+        return key;
+      }
+
+      for (int j = 0; j < listA.length; j++) {
+        if (!identical(listA[j], listB[j])) {
+          return key;
+        }
       }
     }
 

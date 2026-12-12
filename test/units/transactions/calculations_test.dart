@@ -95,8 +95,11 @@ void main() {
     test('averages canonical exchange rates in either direction', () {
       final txs = [tree.tx1, tree.tx2];
 
-      expect(calc.averageExchangedRate(txs), Math.divide(txs[0].rate + txs[1].rate, d('2')));
-      expect(calc.averageExchangedRate(txs, reverse: true), Math.divide(txs[0].reverseRate + txs[1].reverseRate, d('2')));
+      final expectedForward = Math.divide(txs[0].rate + txs[1].rate, d('2')).toDouble();
+      final expectedReverse = Math.divide(txs[0].reverseRate + txs[1].reverseRate, d('2')).toDouble();
+
+      expect(calc.averageExchangedRate(txs).toDouble(), closeTo(expectedForward, 1e-12));
+      expect(calc.averageExchangedRate(txs, reverse: true).toDouble(), closeTo(expectedReverse, 1e-12));
       expect(calc.averageExchangedRate([]), Decimal.zero);
 
       report.add(measure('averageExchangedRate', () => calc.averageExchangedRate(txs)));

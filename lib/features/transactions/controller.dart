@@ -21,12 +21,20 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
         CoreMixinsControllersRateable<TransactionsModel, TransactionsRepository> {
   TransactionsController(super.repo);
 
+  int version = 0;
+
   @override
   Future<void> init() async {
     await super.init();
     SchedulerBinding.instance.addPostFrameCallback((_) {
       scheduleRates();
     });
+  }
+
+  @override
+  void load() {
+    version++;
+    super.load();
   }
 
   Future<void> close(TransactionsModel tx) async {
@@ -249,6 +257,7 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
   }
 
   bool isBothEqual(TransactionsModel txA, TransactionsModel txB) {
+    if (identical(txA, txB)) return true;
     if (txA.tid != txB.tid ||
         txA.rid != txB.rid ||
         txA.pid != txB.pid ||
@@ -271,10 +280,8 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
     if (a.length != b.length) return false;
 
     for (int i = 0; i < a.length; i++) {
-      final txA = a[i];
-      final txB = b[i];
-
-      if (!isBothEqual(txA, txB)) {
+      if (identical(a[i], b[i])) continue;
+      if (!isBothEqual(a[i], b[i])) {
         return false;
       }
     }

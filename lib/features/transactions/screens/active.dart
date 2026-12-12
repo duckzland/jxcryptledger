@@ -39,7 +39,7 @@ class TransactionsActiveView extends StatefulWidget {
 class _TransactionsActiveViewState extends State<TransactionsActiveView>
     with MixinsState, MixinsRateable<TransactionsActiveView>, MixinsScrollToGroup<TransactionsActiveView, TransactionsModel> {
   late final TransactionsController txController;
-  late final CryptosController _cryptosController;
+  late final CryptosController cryptosController;
   late List<TransactionsModel> txs;
   late ValueNotifier<List<String>> selectableGroup;
 
@@ -51,6 +51,7 @@ class _TransactionsActiveViewState extends State<TransactionsActiveView>
 
   int _filterMode = 0;
   int _sortMode = 0;
+  int _txsVersion = 0;
 
   @override
   final scrollToUtil = ScrollTo('tx-group-offset-active');
@@ -59,7 +60,7 @@ class _TransactionsActiveViewState extends State<TransactionsActiveView>
   void initState() {
     super.initState();
     txController = CoreLocator.getit<TransactionsController>();
-    _cryptosController = CoreLocator.getit<CryptosController>();
+    cryptosController = CoreLocator.getit<CryptosController>();
 
     txs = widget.transactions;
 
@@ -70,6 +71,7 @@ class _TransactionsActiveViewState extends State<TransactionsActiveView>
 
     _filterMode = widget.filterMode;
     _sortMode = widget.sortMode;
+    _txsVersion = txController.version;
 
     groups = _processTx();
     groupKeys = groups.keys.toList();
@@ -128,28 +130,29 @@ class _TransactionsActiveViewState extends State<TransactionsActiveView>
       return;
     }
 
-    if (!txController.isEqualToItems(txs)) {
-      final tx = txController.findNew(txs);
-      txs = widget.transactions;
+    if (_txsVersion != txController.version) {
+      final oldGroups = groups;
 
-      String key = "";
-      Map<String, List<TransactionsModel>> oldGroups = groups;
+      txs = widget.transactions;
+      _txsVersion = txController.version;
+
       sortKeys.clear();
       filteredTxs.clear();
       groups = _processTx();
       groupKeys = groups.keys.toList();
-      key = (tx != null) ? "${tx.srId}-${tx.rrId}" : scrollToGroupGetDifferenceKey(groups, oldGroups) ?? "";
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _registerRates();
-      });
-
-      if (key != "") {
-        states.set("tx-group-active-open-$key", true);
-        WidgetsBinding.instance.addPostFrameCallback((_) {
+        final tx = txController.findNew(txs);
+        final key = (tx != null) ? "${tx.srId}-${tx.rrId}" : scrollToGroupGetDifferenceKey(groups, oldGroups) ?? "";
+        if (key != "") {
+          states.set("tx-group-active-open-$key", true);
           scrollToGroup(key, groups, context);
+        }
+
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _registerRates();
         });
-      }
+      });
     }
   }
 
@@ -282,7 +285,7 @@ class _TransactionsActiveViewState extends State<TransactionsActiveView>
 
         sortKeys.add((
           key: '$srId-${entry.key.$2}',
-          symbol: _cryptosController.getSymbol(srId) ?? '$srId',
+          symbol: cryptosController.getSymbol(srId) ?? '$srId',
           minDate: minDate,
           maxDate: maxDate,
           txs: list,

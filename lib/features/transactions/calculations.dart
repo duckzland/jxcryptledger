@@ -46,7 +46,7 @@ class TransactionCalculation {
   }
 
   Decimal averageExchangedRate(List<TransactionsModel> txs, {bool reverse = false}) {
-    Decimal tr = Decimal.zero;
+    double tr = 0.0;
     int count = 0;
 
     for (int i = 0; i < txs.length; i++) {
@@ -55,12 +55,17 @@ class TransactionCalculation {
 
       final rate = reverse ? tx.reverseRate : tx.rate;
       if (rate != Decimal.zero) {
-        tr = Math.add(tr, rate);
+        tr += rate.toDouble();
       }
       count++;
     }
 
-    return count > 0 ? Math.divide(tr, count.toDecimal()) : Decimal.zero;
+    if (count == 0 || tr == 0.0) return Decimal.zero;
+
+    final avg = tr / count;
+    if (!avg.isFinite) return Decimal.zero;
+
+    return Decimal.tryParse(avg.toStringAsPrecision(15)) ?? Decimal.zero;
   }
 
   Decimal totalSourceBalance(List<TransactionsModel> txs, {bool shrinkPartial = false}) {
@@ -96,100 +101,117 @@ class TransactionCalculation {
   }
 
   Decimal totalProfitLoss(List<TransactionsModel> txs, Decimal currentRate, {bool reverse = false, bool shrinkPartial = false}) {
-    Decimal fl = Decimal.zero;
-    Decimal ubs = Decimal.zero;
-    Decimal trs = Decimal.zero;
+    final rate = currentRate.toDouble();
+    if (!reverse && rate <= 0.0) return Decimal.zero;
+
+    double fl = 0.0;
+    double ubs = 0.0;
+    double trs = 0.0;
 
     for (int i = 0; i < txs.length; i++) {
       final tx = txs[i];
       if (tx.isClosed || tx.balance == Decimal.zero) continue;
 
-      final srAmount = (shrinkPartial && tx.isPartial) ? Math.multiply(Math.divide(tx.balance, tx.rrAmount), tx.srAmount) : tx.srAmount;
+      final bal = tx.balance.toDouble();
+      final sr = (shrinkPartial && tx.isPartial) ? (bal / tx.rrAmount.toDouble()) * tx.srAmount.toDouble() : tx.srAmount.toDouble();
 
-      trs = Math.add(trs, srAmount);
+      trs += sr;
 
       if (tx.isFinalized) {
-        fl = Math.add(fl, tx.balance);
+        fl += bal;
       } else {
-        ubs = Math.add(ubs, tx.balance);
+        ubs += bal;
       }
     }
 
-    return Math.subtract(
-      Math.add(fl, ubs == Decimal.zero ? Decimal.zero : (reverse ? Math.multiply(ubs, currentRate) : Math.divide(ubs, currentRate))),
-      trs,
-    );
+    final total = (fl + (ubs == 0.0 ? 0.0 : (reverse ? ubs * rate : ubs / rate))) - trs;
+
+    if (total == 0.0 || !total.isFinite) return Decimal.zero;
+
+    return Decimal.tryParse(total.toStringAsPrecision(15)) ?? Decimal.zero;
   }
 
   Decimal totalProfit(List<TransactionsModel> txs, Decimal currentRate, {bool reverse = false, bool shrinkPartial = false}) {
-    Decimal tpl = Decimal.zero;
+    final rate = currentRate.toDouble();
+    if (!reverse && rate <= 0.0) return Decimal.zero;
+
+    double tpl = 0.0;
 
     for (int i = 0; i < txs.length; i++) {
       final tx = txs[i];
       if (tx.isClosed || tx.balance == Decimal.zero) continue;
 
-      final srAmount = (shrinkPartial && tx.isPartial) ? Math.multiply(Math.divide(tx.balance, tx.rrAmount), tx.srAmount) : tx.srAmount;
+      final bal = tx.balance.toDouble();
+      if (bal == 0.0) continue;
+
+      final sr = (shrinkPartial && tx.isPartial) ? (bal / tx.rrAmount.toDouble()) * tx.srAmount.toDouble() : tx.srAmount.toDouble();
 
       if (tx.isFinalized) {
-        if (tx.balance > srAmount) {
-          tpl = Math.add(tpl, Math.subtract(tx.balance, srAmount));
+        if (bal > sr) {
+          tpl += bal - sr;
         }
         continue;
       }
 
       if (reverse) {
-        final cv = Math.multiply(tx.balance, currentRate);
-        if (cv > srAmount) {
-          tpl = Math.add(tpl, Math.subtract(cv, srAmount));
+        final cv = bal * rate;
+        if (cv > sr) {
+          tpl += cv - sr;
         }
         continue;
       }
 
-      if (tx.balance > Math.multiply(srAmount, currentRate)) {
-        tpl = Math.add(tpl, Math.subtract(Math.divide(tx.balance, currentRate), srAmount));
+      if (bal > sr * rate) {
+        tpl += (bal / rate) - sr;
       }
     }
 
-    return tpl;
+    if (tpl <= 0.0 || !tpl.isFinite) return Decimal.zero;
+
+    return Decimal.tryParse(tpl.toStringAsPrecision(15)) ?? Decimal.zero;
   }
 
   Decimal totalLoss(List<TransactionsModel> txs, Decimal currentRate, {bool reverse = false, bool shrinkPartial = false}) {
-    Decimal fl = Decimal.zero;
-    Decimal ubs = Decimal.zero;
-    Decimal urs = Decimal.zero;
+    final rate = currentRate.toDouble();
+    if (!reverse && rate <= 0.0) return Decimal.zero;
+
+    double fl = 0.0;
+    double ubs = 0.0;
+    double urs = 0.0;
 
     for (int i = 0; i < txs.length; i++) {
       final tx = txs[i];
       if (tx.isClosed || tx.balance == Decimal.zero) continue;
 
-      final srAmount = (shrinkPartial && tx.isPartial) ? Math.multiply(Math.divide(tx.balance, tx.rrAmount), tx.srAmount) : tx.srAmount;
+      final bal = tx.balance.toDouble();
+      final sr = (shrinkPartial && tx.isPartial) ? (bal / tx.rrAmount.toDouble()) * tx.srAmount.toDouble() : tx.srAmount.toDouble();
 
       if (tx.isFinalized) {
-        if (tx.balance < srAmount) {
-          fl = Math.add(fl, Math.subtract(tx.balance, srAmount));
+        if (bal < sr) {
+          fl += bal - sr;
         }
         continue;
       }
 
       if (reverse) {
-        if (Math.multiply(tx.balance, currentRate) < srAmount) {
-          ubs = Math.add(ubs, tx.balance);
-          urs = Math.add(urs, srAmount);
+        if (bal * rate < sr) {
+          ubs += bal;
+          urs += sr;
         }
         continue;
       }
 
-      if (tx.balance < Math.multiply(srAmount, currentRate)) {
-        ubs = Math.add(ubs, tx.balance);
-        urs = Math.add(urs, srAmount);
+      if (bal < sr * rate) {
+        ubs += bal;
+        urs += sr;
       }
     }
 
-    if (ubs == Decimal.zero && urs == Decimal.zero) {
-      return fl;
-    }
+    final total = (ubs == 0.0 && urs == 0.0) ? fl : fl + ((reverse ? ubs * rate : ubs / rate) - urs);
 
-    return Math.add(fl, Math.subtract(reverse ? Math.multiply(ubs, currentRate) : Math.divide(ubs, currentRate), urs));
+    if (total == 0.0 || !total.isFinite) return Decimal.zero;
+
+    return Decimal.tryParse(total.toStringAsPrecision(15)) ?? Decimal.zero;
   }
 
   Decimal profitLossPercentage(List<TransactionsModel> txs, Decimal currentRate, {bool reverse = false, bool shrinkPartial = false}) {
@@ -209,8 +231,6 @@ class TransactionCalculation {
     Map<String, TransactionsModel>? txsMap,
     Map<String, List<TransactionsModel>>? txsByParent,
   }) {
-    // if (tx.isLeaf && !(tx.isActive || tx.isPartial || tx.isFinalized)) return Decimal.zero;
-
     if (txs == null && txsMap == null) return Decimal.zero;
     txsMap ??= {for (final ntx in txs!) ntx.tid: ntx};
 

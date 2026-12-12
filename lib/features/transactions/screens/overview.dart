@@ -52,6 +52,7 @@ class _TransactionsOverviewViewState extends State<TransactionsOverviewView>
 
   int _filterMode = 0;
   int _sortMode = 0;
+  int _txsVersion = 0;
 
   @override
   final scrollToUtil = ScrollTo('tx-group-offset-overview');
@@ -63,6 +64,7 @@ class _TransactionsOverviewViewState extends State<TransactionsOverviewView>
     txs = widget.transactions;
     _filterMode = widget.filterMode;
     _sortMode = widget.sortMode;
+    _txsVersion = txController.version;
 
     selectableGroup = ValueNotifier(
       (states.get("tx-overview-selectable-group", defaultValue: <String>[]) as List<dynamic>).map((e) => e.toString()).toList(),
@@ -126,28 +128,29 @@ class _TransactionsOverviewViewState extends State<TransactionsOverviewView>
       return;
     }
 
-    if (!txController.isEqualToItems(oldWidget.transactions)) {
-      final tx = txController.findNew(txs);
-      txs = widget.transactions;
+    if (_txsVersion != txController.version) {
+      final oldGroups = groups;
 
-      String key = "";
-      Map<String, List<TransactionsModel>> oldGroups = groups;
+      txs = widget.transactions;
+      _txsVersion = txController.version;
+
       filteredTxs.clear();
       sortKeys.clear();
       groups = _processTx();
       groupKeys = groups.keys.toList();
-      key = (tx != null) ? tx.rrId.toString() : scrollToGroupGetDifferenceKey(groups, oldGroups) ?? "";
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _registerRates();
-      });
-
-      if (key != "") {
-        states.set("tx-group-overview-open-$key", true);
-        WidgetsBinding.instance.addPostFrameCallback((_) {
+        final tx = txController.findNew(txs);
+        final key = (tx != null) ? tx.rrId.toString() : scrollToGroupGetDifferenceKey(groups, oldGroups) ?? "";
+        if (key != "") {
+          states.set("tx-group-overview-open-$key", true);
           scrollToGroup(key, groups, context);
+        }
+
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _registerRates();
         });
-      }
+      });
     }
   }
 

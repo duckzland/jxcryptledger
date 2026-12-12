@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../ipc/client.dart';
@@ -65,14 +66,22 @@ abstract class CoreBaseController<T extends CoreModelWithId, R extends CoreBaseR
   }
 
   T? findNew(List<T> oldItems) {
-    final oldIds = oldItems.map((t) => t.uuid).toSet();
-    final addedIds = items.map((t) => t.uuid).where((id) => !oldIds.contains(id));
+    if (items.isEmpty) return null;
+    if (oldItems.isEmpty) return items.first;
 
-    if (addedIds.isEmpty) {
-      return null;
+    final oldIds = <String>{};
+    for (int i = 0; i < oldItems.length; i++) {
+      oldIds.add(oldItems[i].uuid);
     }
 
-    return items.firstWhere((el) => el.uuid == addedIds.first);
+    for (int i = 0; i < items.length; i++) {
+      final item = items[i];
+      if (!oldIds.contains(item.uuid)) {
+        return item;
+      }
+    }
+
+    return null;
   }
 
   @override

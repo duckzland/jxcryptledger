@@ -44,6 +44,7 @@ class _TransactionsFinalizedViewState extends State<TransactionsFinalizedView>
   List<String> groupKeys = [];
 
   int _filterMode = 0;
+  int _txsVersion = 0;
 
   @override
   final scrollToUtil = ScrollTo('tx-group-offset-finalized');
@@ -59,6 +60,7 @@ class _TransactionsFinalizedViewState extends State<TransactionsFinalizedView>
     selectableGroup.addListener(_selectableGroupOnChange);
 
     _filterMode = widget.filterMode;
+    _txsVersion = txController.version;
 
     groups = _processTx();
     groupKeys = groups.keys.toList();
@@ -92,36 +94,32 @@ class _TransactionsFinalizedViewState extends State<TransactionsFinalizedView>
       for (final key in groups.keys) {
         states.set("tx-group-finalized-open-$key", open);
       }
-      setState(() {});
       return;
     }
 
     if (widget.filterMode != oldWidget.filterMode) {
-      setState(() {
-        _filterMode = widget.filterMode;
-        groups = _processTx();
-        groupKeys = groups.keys.toList();
-      });
+      _filterMode = widget.filterMode;
+      groups = _processTx();
+      groupKeys = groups.keys.toList();
+
       return;
     }
 
-    if (!txController.isEqualToItems(oldWidget.transactions)) {
-      setState(() {
+    if (_txsVersion != txController.version) {
+      final oldGroups = groups;
+
+      txs = widget.transactions;
+      _txsVersion = txController.version;
+
+      groups = _processTx();
+      groupKeys = groups.keys.toList();
+
+      WidgetsBinding.instance.addPostFrameCallback((_) {
         final tx = txController.findNew(txs);
-        txs = widget.transactions;
-
-        String key = "";
-        Map<String, List<TransactionsModel>> oldGroups = groups;
-
-        groups = _processTx();
-        groupKeys = groups.keys.toList();
-        key = (tx != null) ? tx.rrId.toString() : scrollToGroupGetDifferenceKey(groups, oldGroups) ?? "";
-
+        final key = (tx != null) ? tx.rrId.toString() : scrollToGroupGetDifferenceKey(groups, oldGroups) ?? "";
         if (key != "") {
           states.set("tx-group-finalized-open-$key", true);
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            scrollToGroup(key, groups, context);
-          });
+          scrollToGroup(key, groups, context);
         }
       });
     }

@@ -48,6 +48,7 @@ class TransactionsPageState extends State<TransactionsPage>
 
   int _sortMode = 0;
   int _filterMode = 0;
+  int _txsVersion = 0;
 
   @override
   void initState() {
@@ -58,6 +59,8 @@ class TransactionsPageState extends State<TransactionsPage>
     _cryptosController.addListener(_onCryptoControllerChanged);
 
     _viewMode = TransactionsViewMode.values.byName(states.get('tx-view-mode', defaultValue: "active"));
+
+    _txsVersion = txController.version;
 
     txs = txController.items;
     fxs = {};
@@ -86,10 +89,11 @@ class TransactionsPageState extends State<TransactionsPage>
   }
 
   void _onControllerChanged() {
-    if (!txController.isEqualToItems(txs)) {
+    if (_txsVersion != txController.version) {
       setState(() {
         txs = txController.items;
         fxsRebuild();
+        _txsVersion = txController.version;
       });
     }
 

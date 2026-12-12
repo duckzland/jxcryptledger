@@ -42,6 +42,7 @@ class _TransactionHistoryState extends State<TransactionHistory>
   final Set<String> _collapsedIds = <String>{};
 
   late int _sortMode;
+  int _txsVersion = 0;
 
   @override
   final scrollToUtil = ScrollTo('tx-group-offset-history');
@@ -52,6 +53,7 @@ class _TransactionHistoryState extends State<TransactionHistory>
     txController = CoreLocator.getit<TransactionsController>();
 
     _sortMode = widget.sortMode;
+    _txsVersion = txController.version;
 
     txs = widget.transactions;
     fxs = widget.txsFlags;
@@ -81,7 +83,12 @@ class _TransactionHistoryState extends State<TransactionHistory>
       }
     }
 
+    if (_txsVersion == txController.version && widget.sortMode == oldWidget.sortMode) {
+      return;
+    }
+
     _sortMode = widget.sortMode;
+    _txsVersion = txController.version;
 
     txs = widget.transactions;
     txs = _processTx();

@@ -120,6 +120,8 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
   bool _isOpen = true;
   bool _isCompound = false;
 
+  int _txsVersion = 0;
+
   Timer? _debounce;
 
   Decimal? get effectiveMarketRate {
@@ -178,6 +180,8 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
 
     txController = CoreLocator.getit<TransactionsController>();
 
+    _txsVersion = txController.version;
+
     _cryptosController = CoreLocator.getit<CryptosController>();
     _sourceSymbol = _cryptosController.getSymbol(widget.srid) ?? 'Unknown Coin';
     _resultSymbol = _cryptosController.getSymbol(widget.rrid) ?? 'Unknown Coin';
@@ -222,12 +226,14 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
       return;
     }
 
-    if (txController.isBothEqualGroup(oldWidget.transactions, widget.transactions)) {
+    if (_txsVersion == txController.version || identical(oldWidget.transactions, widget.transactions)) {
       return;
     }
 
     txs = widget.transactions;
     fxs = widget.txsFlags;
+
+    _txsVersion = txController.version;
 
     checkForClosable();
     checkForDeletable();

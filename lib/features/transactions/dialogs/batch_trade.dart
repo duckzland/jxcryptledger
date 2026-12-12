@@ -56,8 +56,8 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
         MixinsTable<TransactionsDialogsBatchTrade>,
         MixinsSelectableTable<TransactionsDialogsBatchTrade>,
         MixinsRateable<TransactionsDialogsBatchTrade> {
-  CryptosController get _cryptoController => CoreLocator.getit<CryptosController>();
-  TransactionsController get _txController => CoreLocator.getit<TransactionsController>();
+  CryptosController get cryptoController => CoreLocator.getit<CryptosController>();
+  TransactionsController get txController => CoreLocator.getit<TransactionsController>();
 
   final _calc = TransactionCalculation();
 
@@ -88,6 +88,8 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
   bool _isProcessing = false;
   bool _isExiting = false;
 
+  int _txsVersion = 0;
+
   Timer? _debounce;
 
   TransactionsDialogBatchTradeMode _mode = TransactionsDialogBatchTradeMode.rate;
@@ -107,6 +109,8 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     super.initState();
     rateableSource = widget.srId;
 
+    _txsVersion = txController.version;
+
     txs = List.from(widget.transactions ?? []);
     txs.retainWhere((tx) => tx.isActive || tx.isPartial);
 
@@ -115,7 +119,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     fromController = TextEditingController();
     toController = TextEditingController();
 
-    _selectedSymbol = _cryptoController.getSymbol(widget.srId) ?? 'Unknown Coin';
+    _selectedSymbol = cryptoController.getSymbol(widget.srId) ?? 'Unknown Coin';
     _sourceAmount = Utils.sanitizeFractalDecimal(_calc.totalActiveBalance(txs));
     _maxAmount = _sourceAmount;
 
@@ -143,7 +147,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
   void didUpdateWidget(covariant TransactionsDialogsBatchTrade oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    if (_txController.isBothEqualGroup(oldWidget.transactions ?? [], widget.transactions ?? [])) {
+    if (_txsVersion == txController.version) {
       return;
     }
 
@@ -207,8 +211,8 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     }
 
     for (final tx in stxs) {
-      final sourceSymbol = _cryptoController.getSymbol(tx.srId) ?? 'Unknown Coin';
-      final resultSymbol = _cryptoController.getSymbol(tx.rrId) ?? 'Unknown Coin';
+      final sourceSymbol = cryptoController.getSymbol(tx.srId) ?? 'Unknown Coin';
+      final resultSymbol = cryptoController.getSymbol(tx.rrId) ?? 'Unknown Coin';
       final bool selected = selectableIsSelected(tx.uuid) && (tx.isActive || tx.isPartial);
 
       final fromAmount = allocations.from[tx.uuid] ?? Decimal.zero;
@@ -294,7 +298,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
         lateRefresh: true,
         childBuilder: (rows, hController) {
           final Decimal rate = rateableAmount == null ? Decimal.zero : rateableParseToDecimal(rateableAmount!, reverse: _isReversed);
-          final String targetSymbol = rateableTarget != null ? _cryptoController.getSymbol(rateableTarget!) ?? "" : "";
+          final String targetSymbol = rateableTarget != null ? cryptoController.getSymbol(rateableTarget!) ?? "" : "";
 
           final bool isRateMode = _mode == TransactionsDialogBatchTradeMode.rate;
           final bool showRate = isRateMode && rate > Decimal.zero && targetSymbol.isNotEmpty;
@@ -643,7 +647,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
       spacing: 10,
       child: WidgetsFieldsAmount(
         title: 'Amount',
-        suffixText: rateableTarget != null ? _cryptoController.getSymbol(rateableTarget!) ?? "" : "",
+        suffixText: rateableTarget != null ? cryptoController.getSymbol(rateableTarget!) ?? "" : "",
         helperText: "",
         controller: resultController,
         disposeController: false,
@@ -786,7 +790,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
   void _updateTableState() {
     final Decimal rate = rateableAmount == null ? Decimal.zero : rateableParseToDecimal(rateableAmount!, reverse: _isReversed);
 
-    _targetSymbol = rateableTarget != null ? _cryptoController.getSymbol(rateableTarget!) ?? "" : "";
+    _targetSymbol = rateableTarget != null ? cryptoController.getSymbol(rateableTarget!) ?? "" : "";
     _showRate = _mode == TransactionsDialogBatchTradeMode.rate && rate > Decimal.zero && _targetSymbol.isNotEmpty;
     _showAmount =
         _mode != TransactionsDialogBatchTradeMode.rate &&
@@ -821,7 +825,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     _compoundedProfits.clear();
     if (txs.isEmpty) return;
 
-    final allTxsMap = _txController.getIndexedMap();
+    final allTxsMap = txController.getIndexedMap();
 
     for (final tx in txs) {
       final profit = _calc.totalCompoundedProfitLoss(tx, txsMap: allTxsMap);
@@ -893,7 +897,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
 
       bool cp = isTakeProfit;
       TransactionsModel? parent = isTakeProfit
-          ? TransactionsHelper.getCloseTargetParent(tx, txsMap: _txController.getIndexedRootMap()[tx.rid] ?? _txController.getIndexedMap())
+          ? TransactionsHelper.getCloseTargetParent(tx, txsMap: txController.getIndexedRootMap()[tx.rid] ?? txController.getIndexedMap())
           : tx;
 
       if (isTakeProfit && tx.profitAmount != Decimal.zero && tx.profitAmount >= sourceAmount) {
@@ -912,7 +916,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
       TransactionsModel? child;
       try {
         child = TransactionsModel(
-          tid: _txController.generateId(),
+          tid: txController.generateId(),
           rid: parent.isRoot ? parent.tid : parent.rid,
           pid: parent.tid,
           srId: parent.rrId,
@@ -945,7 +949,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
       ops.add(child, tag: tx);
     }
 
-    await _txController.batchOperation(ops);
+    await txController.batchOperation(ops);
 
     for (final tx in ops.succeededTags<TransactionsModel>()) {
       txs.remove(tx);
