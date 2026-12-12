@@ -139,6 +139,11 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
 
     if (oldWidget.isOpen != widget.isOpen) {
       _isOpen = widget.isOpen;
+      if (_isOpen && tableData.isEmpty) {
+        tablePopulateData();
+        sortableApplySorting();
+      }
+      return;
     }
 
     if (txController.isBothEqualGroup(oldWidget.transactions, widget.transactions)) {
@@ -164,6 +169,10 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
   List<Map<String, dynamic>> tablePopulateData() {
     tableData = <Map<String, dynamic>>[];
 
+    if (_isOpen == false) {
+      return tableData;
+    }
+
     for (final tx in txs) {
       final sourceCoinSymbol = _cryptosController.getSymbol(tx.srId);
       final resultCoinSymbol = _cryptosController.getSymbol(tx.rrId);
@@ -180,6 +189,10 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
   }
 
   List<WidgetsTableColumn> tableBuildColumns() {
+    if (_isOpen == false) {
+      return tableColumns;
+    }
+
     if (tableColumns.isEmpty) {
       tableColumns = [
         WidgetsTableColumn(label: Text('Date '), fixedWidth: 120, onSort: sortableSorters["timestamp"]),
@@ -277,7 +290,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
   @override
   Widget build(BuildContext context) {
     return WidgetsPanel(
-      child: tableData.isEmpty
+      child: txs.isEmpty
           ? Center(child: CircularProgressIndicator())
           : Column(spacing: 20, children: [_buildHeader(), if (_isOpen) tableBuild()]),
     );
@@ -458,6 +471,10 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
     setState(() {
       _isOpen = !_isOpen;
       states.set("tx-group-finalized-open-${widget.id}", _isOpen);
+      if (_isOpen && tableData.isEmpty) {
+        tablePopulateData();
+        sortableApplySorting();
+      }
     });
 
     widget.onToggleChanged.call();

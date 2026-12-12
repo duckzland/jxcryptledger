@@ -204,28 +204,30 @@ class TransactionCalculation {
   }
 
   Decimal totalCapitalUsed(
-    TransactionsModel leaf, {
+    TransactionsModel tx, {
     List<TransactionsModel>? txs,
     Map<String, TransactionsModel>? txsMap,
     Map<String, List<TransactionsModel>>? txsByParent,
   }) {
-    if (txs == null && txsMap == null) return Decimal.zero;
-    txsMap ??= {for (final tx in txs!) tx.tid: tx};
+    // if (tx.isLeaf && !(tx.isActive || tx.isPartial || tx.isFinalized)) return Decimal.zero;
 
-    if (leaf.isRoot) {
-      final children = TransactionsHelper.getLeaf(leaf, ctxsMap: txsByParent, txsMap: txsMap);
+    if (txs == null && txsMap == null) return Decimal.zero;
+    txsMap ??= {for (final ntx in txs!) ntx.tid: ntx};
+
+    if (tx.isRoot) {
+      final children = TransactionsHelper.getLeaf(tx, ctxsMap: txsByParent, txsMap: txsMap);
       return children
-          .where((tx) => tx.tid != leaf.tid)
-          .fold(Decimal.zero, (sum, tx) => Math.add(sum, totalCapitalUsed(tx, txsMap: txsMap, txsByParent: txsByParent)));
+          .where((ntx) => ntx.tid != tx.tid)
+          .fold(Decimal.zero, (sum, ntx) => Math.add(sum, totalCapitalUsed(ntx, txsMap: txsMap, txsByParent: txsByParent)));
     }
 
-    final root = txsMap[leaf.rid];
+    final root = txsMap[tx.rid];
     if (root == null || !root.isRoot || root.rrAmount <= Decimal.zero) return Decimal.zero;
 
-    final atxs = TransactionsHelper.collectInBetweenLeaves(leaf, root, txsMap: txsMap);
+    final atxs = TransactionsHelper.collectInBetweenLeaves(tx, root, txsMap: txsMap);
     if (atxs.isEmpty || atxs.last.tid != root.tid) return Decimal.zero;
 
-    final ctxs = <TransactionsModel>[...atxs.take(atxs.length - 1).toList().reversed, leaf];
+    final ctxs = <TransactionsModel>[...atxs.take(atxs.length - 1).toList().reversed, tx];
 
     final ftx = ctxs.first;
     final ftp = txsMap[ftx.pid];
@@ -271,6 +273,8 @@ class TransactionCalculation {
   }
 
   Decimal totalCompoundedProfitLoss(TransactionsModel tx, {List<TransactionsModel>? txs, Map<String, TransactionsModel>? txsMap}) {
+    if (!(tx.isActive || tx.isPartial || tx.isFinalized)) return Decimal.zero;
+
     if (txs == null && txsMap == null) return tx.profitAmount;
     txsMap ??= {for (final item in txs!) item.tid: item};
 

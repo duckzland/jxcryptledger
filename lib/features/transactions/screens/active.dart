@@ -45,6 +45,8 @@ class _TransactionsActiveViewState extends State<TransactionsActiveView>
 
   Map<String, List<TransactionsModel>> groups = {};
   List<String> groupKeys = [];
+
+  List<TransactionsModel> filteredTxs = [];
   List<({String key, String symbol, int minDate, int maxDate, List<TransactionsModel> txs})> sortKeys = [];
 
   int _filterMode = 0;
@@ -109,6 +111,7 @@ class _TransactionsActiveViewState extends State<TransactionsActiveView>
     }
 
     if (widget.filterMode != oldWidget.filterMode) {
+      filteredTxs.clear();
       sortKeys.clear();
     }
 
@@ -132,6 +135,7 @@ class _TransactionsActiveViewState extends State<TransactionsActiveView>
       String key = "";
       Map<String, List<TransactionsModel>> oldGroups = groups;
       sortKeys.clear();
+      filteredTxs.clear();
       groups = _processTx();
       groupKeys = groups.keys.toList();
       key = (tx != null) ? "${tx.srId}-${tx.rrId}" : scrollToGroupGetDifferenceKey(groups, oldGroups) ?? "";
@@ -236,34 +240,34 @@ class _TransactionsActiveViewState extends State<TransactionsActiveView>
   }
 
   Map<String, List<TransactionsModel>> _processTx() {
-    final selectedSet = selectableGroup.value.toSet();
-    final filtered = <TransactionsModel>[];
+    if (filteredTxs.isEmpty) {
+      final selectedSet = selectableGroup.value.toSet();
+      switch (_filterMode) {
+        case 0:
+          final active = TransactionStatus.active.index;
+          final partial = TransactionStatus.partial.index;
+          for (final t in txs) {
+            final isMatch = t.status == active || t.status == partial;
+            if (isMatch) filteredTxs.add(t);
+            if (!isMatch) selectedSet.remove(t.uuid);
+          }
+          break;
 
-    switch (_filterMode) {
-      case 0:
-        final active = TransactionStatus.active.index;
-        final partial = TransactionStatus.partial.index;
-        for (final t in txs) {
-          final isMatch = t.status == active || t.status == partial;
-          if (isMatch) filtered.add(t);
-          if (!isMatch) selectedSet.remove(t.uuid);
-        }
-        break;
+        default:
+          filteredTxs.addAll(txs);
+      }
 
-      default:
-        filtered.addAll(txs);
-    }
-
-    if (selectedSet.length != selectableGroup.value.length) {
-      selectableGroup.value = selectedSet.toList();
-    }
-
-    final groupedByPair = <(int, int), List<TransactionsModel>>{};
-    for (final tx in filtered) {
-      (groupedByPair[(tx.srId, tx.rrId)] ??= []).add(tx);
+      if (selectedSet.length != selectableGroup.value.length) {
+        selectableGroup.value = selectedSet.toList();
+      }
     }
 
     if (sortKeys.isEmpty) {
+      final groupedByPair = <(int, int), List<TransactionsModel>>{};
+      for (final tx in filteredTxs) {
+        (groupedByPair[(tx.srId, tx.rrId)] ??= []).add(tx);
+      }
+
       for (final entry in groupedByPair.entries) {
         final list = entry.value;
         final srId = entry.key.$1;

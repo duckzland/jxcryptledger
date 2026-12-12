@@ -164,6 +164,11 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
 
     if (oldWidget.isOpen != widget.isOpen) {
       _isOpen = widget.isOpen;
+      if (_isOpen && tableData.isEmpty) {
+        tablePopulateData();
+        sortableApplySorting();
+      }
+      return;
     }
 
     if (txController.isBothEqualGroup(oldWidget.transactions, widget.transactions)) {
@@ -204,11 +209,15 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
   }
 
   List<Map<String, dynamic>> tablePopulateData() {
+    tableData = <Map<String, dynamic>>[];
+
+    if (_isOpen == false) {
+      return tableData;
+    }
+
     final txsMap = txController.getIndexedMap();
     final txsByParent = txController.getIndexedParentMap();
     final txsByRoot = txController.getIndexedRootMap();
-
-    tableData = <Map<String, dynamic>>[];
 
     for (final tx in txs) {
       final sourceCoinSymbol = _cryptosController.getSymbol(tx.srId);
@@ -375,7 +384,7 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
   @override
   Widget build(BuildContext context) {
     return WidgetsPanel(
-      child: tableData.isEmpty
+      child: txs.isEmpty
           ? Center(child: CircularProgressIndicator())
           : Column(spacing: 20, children: [_buildHeader(), if (_isOpen) tableBuild()]),
     );
@@ -504,30 +513,40 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
       return;
     }
 
-    final stxs = [...txs];
+    final hasSelection = selectableHasSelectedRows();
+    final selectedTxIds = hasSelection ? selectableGetSelectedRows() : null;
+    final txsMap = txController.getIndexedMap();
 
-    if (selectableHasSelectedRows()) {
-      final selectedTxIds = selectableGetSelectedRows();
-      stxs.retainWhere((tx) => selectedTxIds.contains(tx.uuid));
-    }
+    final stxs = txs.where((tx) {
+      if (!(tx.isActive || tx.isPartial || tx.isFinalized)) return false;
+      if (hasSelection && !selectedTxIds!.contains(tx.uuid)) return false;
+      return true;
+    }).toList();
 
     _currentHolding = _calc.totalActiveBalance(stxs);
     _finalizedBalance = _calc.totalFinalizedBalance(stxs);
     _currentUsd = Math.multiply(_currentHolding, rateableValue ?? Decimal.zero);
     _totalGain = Decimal.zero;
+    _isCompound = false;
 
-    final txsMap = txController.getIndexedMap();
     for (final tx in stxs) {
-      _totalGain = Math.add(_totalGain, _compoundCache[tx.tid] ??= _calc.totalCompoundedProfitLoss(tx, txsMap: txsMap));
+      if (tx.isFinalized) continue;
+      final gain = _compoundCache[tx.tid] ??= _calc.totalCompoundedProfitLoss(tx, txsMap: txsMap);
+      if (gain != Decimal.zero) {
+        _totalGain = Math.add(_totalGain, gain);
+        _isCompound = true;
+      }
     }
-
-    _isCompound = _compoundCache.values.fold<Decimal>(Decimal.zero, (sum, co) => Math.add(sum, co)) != Decimal.zero;
   }
 
   void _toggleShowAction(WidgetsButtonsActionState b) {
     setState(() {
       _isOpen = !_isOpen;
       states.set("tx-group-overview-open-${widget.id}", _isOpen);
+      if (_isOpen && tableData.isEmpty) {
+        tablePopulateData();
+        sortableApplySorting();
+      }
     });
 
     widget.onToggleChanged.call();

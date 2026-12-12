@@ -215,6 +215,11 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
 
     if (oldWidget.isOpen != widget.isOpen) {
       _isOpen = widget.isOpen;
+      if (_isOpen && tableData.isEmpty) {
+        tablePopulateData();
+        sortableApplySorting();
+      }
+      return;
     }
 
     if (txController.isBothEqualGroup(oldWidget.transactions, widget.transactions)) {
@@ -265,13 +270,17 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
   }
 
   List<Map<String, dynamic>> tablePopulateData() {
+    tableData = <Map<String, dynamic>>[];
+
+    if (_isOpen == false) {
+      return tableData;
+    }
+
     final currentRate = _customRate ?? effectiveMarketRate ?? Decimal.zero;
     final hasRate = currentRate != Decimal.zero;
     final txsMap = txController.getIndexedMap();
     final txsByParent = txController.getIndexedParentMap();
     final txsByRoot = txController.getIndexedRootMap();
-
-    tableData = <Map<String, dynamic>>[];
 
     for (final tx in txs) {
       final branchMap = txsByRoot[tx.rid] ?? txsMap;
@@ -569,7 +578,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
   @override
   Widget build(BuildContext context) {
     return WidgetsPanel(
-      child: tableData.isEmpty
+      child: txs.isEmpty
           ? Center(child: CircularProgressIndicator())
           : Column(spacing: 20, children: [_buildHeader(), if (_isOpen) tableBuild()]),
     );
@@ -699,12 +708,13 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
                     subtitle: '${Utils.formatSmartDecimal(_totalCapital)} $_sourceSymbol',
                   ),
 
-                TransactionsWidgetsPanelItem(
-                  title: 'Total Balance',
-                  subtitle: isCapital
-                      ? '${Utils.formatSmartDecimal(_totalBalance)} $_sourceSymbol'
-                      : '${Utils.formatSmartDecimal(_totalSourceBalance)} $_sourceSymbol - ${Utils.formatSmartDecimal(_totalBalance)} $_resultSymbol',
-                ),
+                if (_totalBalance != Decimal.zero || _totalSourceBalance != Decimal.zero)
+                  TransactionsWidgetsPanelItem(
+                    title: 'Total Balance',
+                    subtitle: isCapital
+                        ? '${Utils.formatSmartDecimal(_totalBalance)} $_sourceSymbol'
+                        : '${Utils.formatSmartDecimal(_totalSourceBalance)} $_sourceSymbol - ${Utils.formatSmartDecimal(_totalBalance)} $_resultSymbol',
+                  ),
 
                 if (isCapital)
                   TransactionsWidgetsPanelItem(
@@ -712,7 +722,8 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
                     subtitle: '${Utils.formatSmartDecimal(_totalCapitalUsed)} $_sourceSymbol',
                   ),
 
-                if (!isCapital) TransactionsWidgetsPanelItem(title: 'Avg Rate', subtitle: Utils.formatSmartDecimal(_averageRate)),
+                if (!isCapital && _averageRate != Decimal.zero)
+                  TransactionsWidgetsPanelItem(title: 'Avg Rate', subtitle: Utils.formatSmartDecimal(_averageRate)),
 
                 if (_totalProfit != Decimal.zero)
                   TransactionsWidgetsPanelItem(
@@ -724,14 +735,14 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
                 if (_totalLoss != Decimal.zero)
                   TransactionsWidgetsPanelItem(title: 'Loss', subtitle: Utils.formatSmartDecimal(_totalLoss), value: _totalLoss.toDouble()),
 
-                if (isCapital && _totalPL != Decimal.zero || !isCapital)
+                if (_totalPL != Decimal.zero)
                   TransactionsWidgetsPanelItem(
                     title: 'Total P/L',
                     subtitle: "${Utils.formatSmartDecimal(_totalPL)} $_sourceSymbol",
                     value: _plPercentage.toDouble(),
                   ),
 
-                if (isCapital && _plPercentage != Decimal.zero || !isCapital)
+                if (_plPercentage != Decimal.zero)
                   TransactionsWidgetsPanelItem(
                     title: 'P/L %',
                     subtitle: '${Utils.formatSmartDecimal(_plPercentage, maxDecimals: 2)}%',
@@ -753,30 +764,46 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
   }
 
   void _calculateProfitLoss() {
-    final stxs = [...txs];
-
-    if (selectableHasSelectedRows()) {
-      final selectedTxIds = selectableGetSelectedRows();
-      stxs.retainWhere((tx) => selectedTxIds.contains(tx.uuid));
+    if (txs.isEmpty) {
+      return;
     }
 
-    final atxs = stxs.where((tx) => tx.isActive || tx.isPartial).toList();
+    final hasSelection = selectableHasSelectedRows();
+    final selectedTxIds = hasSelection ? selectableGetSelectedRows() : null;
+
+    final ftxs = txs.where((tx) {
+      return (hasSelection && !selectedTxIds!.contains(tx.uuid)) ? false : true;
+    }).toList();
+
+    final stxs = ftxs.where((tx) {
+      return (tx.isActive || tx.isPartial || tx.isFinalized);
+    }).toList();
+
+    final atxs = stxs.where((tx) {
+      return !tx.isFinalized;
+    }).toList();
+
     final txsMap = txController.getIndexedMap();
 
     _totalGain = Decimal.zero;
-    for (final tx in atxs) {
-      _totalGain = Math.add(_totalGain, _compoundCache[tx.tid] ??= _calc.totalCompoundedProfitLoss(tx, txsMap: txsMap));
-    }
+    _isCompound = false;
 
-    _averageRate = _calc.averageExchangedRate(stxs, reverse: _isReversed);
+    for (final tx in atxs) {
+      final gain = _compoundCache[tx.tid] ??= _calc.totalCompoundedProfitLoss(tx, txsMap: txsMap);
+      if (gain != Decimal.zero) {
+        _totalGain = Math.add(_totalGain, gain);
+        _isCompound = true;
+      }
+    }
+    _averageRate = _calc.averageExchangedRate(ftxs, reverse: _isReversed);
     _currentRate = _customRate ?? effectiveMarketRate ?? Decimal.zero;
-    _totalSourceBalance = _calc.totalSourceBalance(stxs, shrinkPartial: true);
+    _totalSourceBalance = _calc.totalSourceBalance(ftxs, shrinkPartial: true);
     _totalBalance = _calc.totalBalance(stxs);
     _totalPL = _calc.totalProfitLoss(atxs, _currentRate, reverse: _isReversed, shrinkPartial: true);
     _totalProfit = _calc.totalProfit(atxs, _currentRate, reverse: _isReversed, shrinkPartial: true);
     _totalLoss = _calc.totalLoss(atxs, _currentRate, reverse: _isReversed, shrinkPartial: true);
     _plPercentage = _calc.profitLossPercentage(atxs, _currentRate, reverse: _isReversed, shrinkPartial: true);
-    _totalCapital = _calc.totalCapitalAmount(stxs);
+    _totalCapital = _calc.totalCapitalAmount(ftxs);
     _totalCapitalUsed = Math.subtract(_totalCapital, _totalBalance);
 
     if (isCapital) {
@@ -784,8 +811,6 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
       _totalPL = _totalProfit;
       _plPercentage = _totalProfit > Decimal.zero ? Math.divide(_totalCapital, _totalProfit) : Decimal.zero;
     }
-
-    _isCompound = _compoundCache.values.fold<Decimal>(Decimal.zero, (sum, co) => Math.add(sum, co)) != Decimal.zero;
   }
 
   void _reverseRateAction(WidgetsButtonsActionState s) {
@@ -837,6 +862,10 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
     setState(() {
       _isOpen = !_isOpen;
       states.set("tx-group-active-open-$rateableSource-$rateableTarget", _isOpen);
+      if (_isOpen && tableData.isEmpty) {
+        tablePopulateData();
+        sortableApplySorting();
+      }
     });
 
     widget.onToggleChanged.call();
