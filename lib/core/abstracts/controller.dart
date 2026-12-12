@@ -19,6 +19,8 @@ abstract class CoreBaseController<T extends CoreModelWithId, R extends CoreBaseR
   List<T> listItems = [];
   List<T> get items => listItems;
 
+  int version = 0;
+
   @override
   IpcClient get ipcClient => CoreLocator.getit<IpcClient>();
 
@@ -52,6 +54,7 @@ abstract class CoreBaseController<T extends CoreModelWithId, R extends CoreBaseR
 
   @override
   void load() {
+    version++;
     start();
     debounceNotify();
   }

@@ -21,20 +21,12 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
         CoreMixinsControllersRateable<TransactionsModel, TransactionsRepository> {
   TransactionsController(super.repo);
 
-  int version = 0;
-
   @override
   Future<void> init() async {
     await super.init();
     SchedulerBinding.instance.addPostFrameCallback((_) {
       scheduleRates();
     });
-  }
-
-  @override
-  void load() {
-    version++;
-    super.load();
   }
 
   Future<void> close(TransactionsModel tx) async {
