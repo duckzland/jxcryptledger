@@ -49,26 +49,34 @@ class TransactionsIndex {
   void removeByTid(String tid) {
     if (!isInitialized) return;
 
-    final orphanedTids = <String>{...?_byRid![tid]?.keys, ...?_byPid![tid]?.map((tx) => tx.tid)};
+    final tx = _byTid!.remove(tid);
+    final ridGroup = _byRid!.remove(tid);
+    final pidChildren = _byPid!.remove(tid);
 
-    _byTid!.remove(tid);
-    for (final childTid in orphanedTids) {
-      _byTid!.remove(childTid);
+    final toClean = <TransactionsModel>[?tx, ...?ridGroup?.values, ...?pidChildren];
+
+    for (int i = 0; i < toClean.length; i++) {
+      final item = toClean[i];
+      if (item.tid != tid) {
+        _byTid!.remove(item.tid);
+        _byPid!.remove(item.tid);
+        _byRid!.remove(item.tid);
+      }
+
+      final pList = _byPid![item.pid];
+      if (pList != null) {
+        pList.removeWhere((t) => t.tid == item.tid);
+        if (pList.isEmpty) _byPid!.remove(item.pid);
+      }
+
+      if (!item.isRoot) {
+        final rMap = _byRid![item.rid];
+        if (rMap != null) {
+          rMap.remove(item.tid);
+          if (rMap.isEmpty) _byRid!.remove(item.rid);
+        }
+      }
     }
-
-    _byRid!.remove(tid);
-    _byPid!.remove(tid);
-
-    _byPid!.removeWhere((pid, txList) {
-      txList.removeWhere((tx) => tx.tid == tid || orphanedTids.contains(tx.tid));
-      return txList.isEmpty;
-    });
-
-    _byRid!.removeWhere((rid, txMap) {
-      txMap.remove(tid);
-      orphanedTids.forEach(txMap.remove);
-      return txMap.isEmpty;
-    });
   }
 
   void generate() {
