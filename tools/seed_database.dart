@@ -18,6 +18,7 @@ import 'package:jxledger/features/cryptos/model.dart';
 import 'package:jxledger/features/cryptos/parsers/legacy.dart';
 import 'package:jxledger/features/rates/adapter.dart';
 import 'package:jxledger/features/rates/model.dart';
+import 'package:jxledger/features/transactions/helper.dart';
 import 'package:jxledger/system/settings/adapter.dart';
 import 'package:jxledger/system/settings/keys.dart';
 import 'package:jxledger/system/settings/model.dart';
@@ -161,7 +162,7 @@ int? parseOption(List<String> args, String name) {
 
 Future<void> generateTransactions(Box<TransactionsModel> txRepo, int count, int depth) async {
   const batchSize = 1000;
-  final timestamp = DateTime.now().toUtc().microsecondsSinceEpoch;
+  final baseTimestamp = DateTime.now().toUtc().subtract(Duration(minutes: count + 10)).microsecondsSinceEpoch;
   var batch = <String, TransactionsModel>{};
   var index = 0;
 
@@ -185,7 +186,6 @@ Future<void> generateTransactions(Box<TransactionsModel> txRepo, int count, int 
     final rootSrId = pickCmcId(rootIndex);
     final rootRrId = nextCmcId(rootSrId);
 
-    // Give the root a large enough balance so it can either be partially spent or fully drained
     final initialRootRr = Decimal.fromInt(100000);
 
     var parent = TransactionsModel(
@@ -197,9 +197,9 @@ Future<void> generateTransactions(Box<TransactionsModel> txRepo, int count, int 
       rrAmount: initialRootRr,
       rrId: rootRrId,
       balance: initialRootRr,
-      status: TransactionStatus.active.index, // 1: untouched
-      closable: true,
-      timestamp: timestamp - rootIndex * const Duration(minutes: 1).inMicroseconds,
+      status: TransactionStatus.active.index,
+      closable: false,
+      timestamp: baseTimestamp + rootIndex * const Duration(minutes: 1).inMicroseconds,
       meta: {'stressIndex': rootIndex, 'stressDepth': 0},
     );
 
@@ -210,16 +210,11 @@ Future<void> generateTransactions(Box<TransactionsModel> txRepo, int count, int 
       final tid = 'edge${index.toString().padLeft(8, '0')}';
       final childRrId = nextCmcId(parent.rrId);
 
-      // Spend either the full parent balance (to mirror your tx1->tx2->tx3 chains)
-      // or a partial amount on the first hop so the root remains Partial (status: 2).
-      final spendAmount = (level == 1 && parent.balance > Decimal.fromInt(10))
-          ? Decimal.fromInt(10) // Leaves root with status 2 (partial)
-          : parent.balance; // Fully consumes intermediate nodes -> status 0 (closed)
+      final spendAmount = (level == 1 && parent.balance > Decimal.fromInt(10)) ? Decimal.fromInt(10) : parent.balance;
 
-      // Simulate a conversion rate (e.g., 1.15x) so numbers evolve realistically across 50 hops
       final receivedAmount = (spendAmount * Decimal.parse('1.15')).round(scale: 8);
 
-      final child = TransactionsModel(
+      var child = TransactionsModel(
         tid: tid,
         pid: parent.tid,
         rid: rootId,
@@ -228,32 +223,32 @@ Future<void> generateTransactions(Box<TransactionsModel> txRepo, int count, int 
         rrAmount: receivedAmount,
         rrId: childRrId,
         balance: receivedAmount,
-        status: TransactionStatus.active.index, // 1: leaf starts fully active
-        closable: level % 2 == 0,
-        timestamp: timestamp - index * const Duration(minutes: 1).inMicroseconds,
+        status: TransactionStatus.active.index,
+        closable: false,
+        timestamp: baseTimestamp + index * const Duration(minutes: 1).inMicroseconds,
         meta: {'stressIndex': index, 'stressDepth': level},
       );
 
-      // Update parent balance and status based on remaining funds
       final remainingBalance = parent.balance - spendAmount;
-      final updatedParentStatus = remainingBalance == Decimal.zero
-          ? TransactionStatus
-                .closed
-                .index // 0: fully spent
-          : TransactionStatus.partial.index; // 2: partially spent
+      final isDepleted = remainingBalance <= Decimal.zero;
 
-      final updatedParent = parent.copyWith(balance: remainingBalance, status: updatedParentStatus);
+      final updatedParent = parent.copyWith(
+        balance: remainingBalance,
+        status: isDepleted ? TransactionStatus.inactive.index : TransactionStatus.partial.index,
+        closable: false,
+      );
 
       batch[updatedParent.tid] = updatedParent;
       batch[child.tid] = child;
 
-      // Advance parent pointer so the next iteration nests under this child
+      final validClosable = TransactionsHelper.getCloseTargetParent(child, txsMap: batch) != null;
+      if (validClosable) {
+        child = child.copyWith(closable: true);
+        batch[child.tid] = child;
+      }
+
       parent = child;
       index++;
-
-      if (batch.length >= batchSize) {
-        await flushBatch();
-      }
     }
 
     if (batch.length >= batchSize) {

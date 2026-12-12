@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -137,7 +138,7 @@ class _WidgetsDialogsExportState extends State<WidgetsDialogsExport> {
       loaderRoute = DialogRoute<void>(
         context: nav.context,
         barrierDismissible: false,
-        builder: (dialogContext) => PopScope(canPop: false, child: WidgetsAsyncLoader.indicator(message: "Importing data...")),
+        builder: (dialogContext) => PopScope(canPop: false, child: WidgetsAsyncLoader.indicator(message: "Exporting data...")),
       );
       nav.push(loaderRoute!);
     }
