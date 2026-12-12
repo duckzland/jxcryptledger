@@ -15,7 +15,7 @@ Todo list
 
 - [PARTIAL] Improve rates ops by using batch ops - only group per call not the whole worker run
 - [DONE] Wrong Capital used when we take profit and trade. Capital used should be 0?
-- 100k txs will choke the batch delete UX loader.
+- [DONE] 100k txs will choke the batch delete UX loader.
 - Improve the batch trading UX by unifying it into a single mode
 
 Test list
