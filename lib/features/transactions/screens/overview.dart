@@ -140,7 +140,7 @@ class _TransactionsOverviewViewState extends State<TransactionsOverviewView>
       groupKeys = groups.keys.toList();
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        final tx = txController.findNew(txs);
+        final tx = txController.findNew(oldItems: oldWidget.transactions, newItems: widget.transactions);
         final key = (tx != null) ? tx.rrId.toString() : scrollToGroupGetDifferenceKey(groups, oldGroups) ?? "";
         if (key != "") {
           states.set("tx-group-overview-open-$key", true);

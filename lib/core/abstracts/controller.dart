@@ -65,17 +65,23 @@ abstract class CoreBaseController<T extends CoreModelWithId, R extends CoreBaseR
     }
   }
 
-  T? findNew(List<T> oldItems) {
-    if (items.isEmpty) return null;
-    if (oldItems.isEmpty) return items.first;
-
-    final oldIds = <String>{};
-    for (int i = 0; i < oldItems.length; i++) {
-      oldIds.add(oldItems[i].uuid);
+  T? findNew({List<T>? oldItems, List<T>? newItems}) {
+    if (oldItems == null && newItems == null) {
+      throw ArgumentError('At least one of oldItems or newItems must be provided.');
     }
 
-    for (int i = 0; i < items.length; i++) {
-      final item = items[i];
+    final oldList = oldItems ?? items;
+    final newList = newItems ?? items;
+
+    if (oldList.isEmpty) return newList.first;
+
+    final oldIds = <String>{};
+    for (int i = 0; i < oldList.length; i++) {
+      oldIds.add(oldList[i].uuid);
+    }
+
+    for (int i = 0; i < newList.length; i++) {
+      final item = newList[i];
       if (!oldIds.contains(item.uuid)) {
         return item;
       }

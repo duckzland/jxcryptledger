@@ -296,7 +296,7 @@ class _WatchersPageState extends State<WatchersPage>
 
   void _onControllerChanged() {
     setState(() {
-      final ntx = _wxController.findNew(txs);
+      final ntx = _wxController.findNew(oldItems: txs, newItems: _wxController.items);
       txs = _wxController.items;
 
       tablePopulateData();

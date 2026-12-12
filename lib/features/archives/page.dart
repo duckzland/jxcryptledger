@@ -270,7 +270,7 @@ class _ArchivesPageState extends State<ArchivesPage>
 
   void _onControllerChanged() {
     setState(() {
-      final ntx = _controller.findNew(txs);
+      final ntx = _controller.findNew(oldItems: txs, newItems: _controller.items);
       txs = _controller.items;
       tablePopulateData();
       sortableApplySorting();

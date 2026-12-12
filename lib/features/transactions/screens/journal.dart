@@ -129,7 +129,7 @@ class _TransactionsJournalViewState extends State<TransactionsJournalView>
     sortableApplySorting();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final ntx = txController.findNew(txs);
+      final ntx = txController.findNew(oldItems: oldWidget.transactions, newItems: widget.transactions);
       if (ntx != null) {
         scrollToTableNewRow(ntx);
       }
