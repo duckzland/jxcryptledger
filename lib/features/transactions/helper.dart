@@ -267,6 +267,7 @@ class TransactionsHelper {
 
     walk(root, '', true);
     buf.writeln('=== END FAILING PATH DEBUG ===');
+    // ignore: avoid_print
     print(buf.toString());
   }
 }

@@ -25,10 +25,9 @@ mixin CoreMixinsServicesRateable<T extends CoreModelWithId, R extends CoreBaseRe
   }
 
   void scheduleRates() {
-    final items = repo.extract();
-    for (final tx in items) {
-      final rx = tx as CoreModelRateable;
-      rateableService.addQueue(rx.srId, rx.rrId);
+    for (final id in getAllRateID()) {
+      final parts = id.split('-');
+      rateableService.addQueue(int.parse(parts[0]), int.parse(parts[1]));
     }
   }
 
@@ -66,13 +65,20 @@ mixin CoreMixinsServicesRateable<T extends CoreModelWithId, R extends CoreBaseRe
 
   List<String> getAllRateID() {
     final ids = <String>[];
+    final seen = <(int, int)>{};
     final items = repo.extract();
 
     for (final tx in items) {
       final rx = tx as CoreModelRateable;
-      if (rx.isRateable) {
-        ids.add("${rx.srId}-${rx.rrId}");
-        ids.add("${rx.rrId}-${rx.srId}");
+      if (!rx.isRateable) continue;
+
+      final a = rx.srId;
+      final b = rx.rrId;
+      if (a == b) continue;
+
+      if (!seen.contains((a, b)) && !seen.contains((b, a))) {
+        seen.add((a, b));
+        ids.add("$a-$b");
       }
     }
 

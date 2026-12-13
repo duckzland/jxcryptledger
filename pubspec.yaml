@@ -29,9 +29,12 @@ dependencies:
   reorderable_grid_view: ^2.2.8
   ffi: ^2.2.0
   async: ^2.13.1
-  webcrypto: ^0.6.2
-
   material_ui: ^1.13.0
+
+  # These are connected to core cipher. Careful when upgrading it
+  webcrypto: 0.6.4
+  boring: any
+
 dev_dependencies:
   flutter_launcher_icons: ^0.14.4
   flutter_test:
@@ -40,6 +43,7 @@ dev_dependencies:
   msix: ^3.16.13
   test: ^1.29.0
   cryptography: ^2.9.0
+  image: ^4.13.1
 
 flutter:
   assets:

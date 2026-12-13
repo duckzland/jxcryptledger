@@ -16,6 +16,7 @@ import '../../../../features/watchers/model.dart';
 import '../../../ipc/status/unlock.dart';
 import '../../../system/settings/keys.dart';
 import '../../../system/settings/model.dart';
+import '../../cipher/aes.dart';
 import '../../log.dart';
 import '../../mode.dart';
 import '../locker.dart';
@@ -57,7 +58,7 @@ class CoreRuntimeIpcBoxes extends IpcBoxes {
 
     try {
       await SystemEncryptionService.instance.loadKey(keyBytes);
-      cipher = HiveAesCipher(keyBytes);
+      cipher = CoreCipherAes(keyBytes);
     } catch (e) {
       logln("Failed to generate cipher for unlocking: $e", "BOXES");
       return IpcStatusUnlock.error;
