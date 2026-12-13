@@ -121,6 +121,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
   bool _isReversed = false;
   bool _isOpen = true;
   bool _isCompound = false;
+  bool _hasCapital = false;
 
   int _txsVersion = 0;
 
@@ -340,6 +341,10 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
       final root = tx.isRoot ? tx : txController.getRoot(tx);
       final rootSymbol = _cryptosController.getSymbol(root?.srId ?? 0);
 
+      if (!_hasCapital) {
+        _hasCapital = capitalUsed > Decimal.zero;
+      }
+
       tableData.add({
         'capitalRaw': capitalUsed == Decimal.zero ? null : capitalUsed,
         'compoundRaw': compoundedGain == Decimal.zero ? null : compoundedGain,
@@ -436,10 +441,11 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
     tableColumns = [
       ...tableColumns,
       ...[
-        WidgetsTableColumn(
-          label: WidgetsHeader(title: 'Cap. Used'),
-          onSort: sortableSorters["capital"],
-        ),
+        if (_hasCapital)
+          WidgetsTableColumn(
+            label: WidgetsHeader(title: 'Cap. Used'),
+            onSort: sortableSorters["capital"],
+          ),
         WidgetsTableColumn(label: Text('Status '), fixedWidth: 70, onSort: sortableSorters["status"]),
       ],
     ];
@@ -505,9 +511,10 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
 
     cells = [
       ...cells,
-      WidgetsTextSelectable(
-        row['capital'] ??= row['capitalRaw'] == null ? '-' : "${Utils.formatSmartDecimal(row['capitalRaw'])} ${row['_capitalSymbol']}",
-      ),
+      if (_hasCapital)
+        WidgetsTextSelectable(
+          row['capital'] ??= row['capitalRaw'] == null ? '-' : "${Utils.formatSmartDecimal(row['capitalRaw'])} ${row['_capitalSymbol']}",
+        ),
 
       Row(
         key: Key("action-${tx.uuid}"),

@@ -104,6 +104,7 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
 
   bool _isOpen = true;
   bool _isCompound = false;
+  bool _hasCapital = false;
 
   int _txsVersion = 0;
 
@@ -234,6 +235,10 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
       final compoundedGain = _compoundCache[tx.tid] ??= _calc.totalCompoundedProfitLoss(tx, txsMap: txsByRoot[tx.rid] ?? txsMap);
       final gainLevel = compoundedGain > Decimal.zero ? (compoundedGain == Decimal.zero ? 0.0 : 1.0) : -1.0;
 
+      if (!_hasCapital) {
+        _hasCapital = capitalUsed > Decimal.zero;
+      }
+
       tableData.add({
         'usdRaw': usdValue == Decimal.zero ? null : usdValue,
         'capitalRaw': capitalUsed == Decimal.zero ? null : capitalUsed,
@@ -272,15 +277,19 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
         onSort: sortableSorters["balance"],
       ),
       WidgetsTableColumn(label: Text('Exchanged Rate '), onSort: sortableSorters["rate"]),
-      WidgetsTableColumn(
-        label: WidgetsHeader(title: 'Capital Used '),
-        onSort: sortableSorters["capital"],
-      ),
+
+      if (_hasCapital)
+        WidgetsTableColumn(
+          label: WidgetsHeader(title: 'Capital Used '),
+          onSort: sortableSorters["capital"],
+        ),
+
       if (_isCompound)
         WidgetsTableColumn(
-          label: WidgetsHeader(title: 'Co. Gain ', subtitle: _resultSymbol),
+          label: WidgetsHeader(title: 'Gain ', subtitle: _resultSymbol),
           onSort: sortableSorters["compound"],
         ),
+
       WidgetsTableColumn(label: Text('Status '), fixedWidth: 70, onSort: sortableSorters["status"]),
     ];
 
@@ -316,9 +325,12 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
 
         WidgetsTextSelectable(row['rate'] ??= tx.isCapital ? ' - ' : '${tx.rateText} $_resultSymbol/${row['_sourceSymbol']}'),
 
-        WidgetsTextSelectable(
-          row['capital'] ??= row['capitalRaw'] == null ? ' - ' : "${Utils.formatSmartDecimal(row['capitalRaw'])} ${row['_capitalSymbol']}",
-        ),
+        if (_hasCapital)
+          WidgetsTextSelectable(
+            row['capital'] ??= row['capitalRaw'] == null
+                ? ' - '
+                : "${Utils.formatSmartDecimal(row['capitalRaw'])} ${row['_capitalSymbol']}",
+          ),
 
         if (_isCompound)
           WidgetsTextBalance(
