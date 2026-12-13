@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jxledger/widgets/action_bar.dart';
+import 'package:jxledger/widgets/layouts/adaptive_row.dart';
 
 import '../../support/ux.dart';
 
@@ -9,11 +9,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: WidgetsActionBar(
-            leftActions: Text('Left'),
-            mainActions: Text('Main'),
-            rightActions: Text('Right'),
-          ),
+          body: WidgetsLayoutAdaptiveRow(leftActions: Text('Left'), mainActions: Text('Main'), rightActions: Text('Right')),
         ),
       ),
     );
@@ -30,11 +26,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: WidgetsActionBar(
-            leftActions: Text('Left'),
-            mainActions: Text('Main'),
-            rightActions: Text('Right'),
-          ),
+          body: WidgetsLayoutAdaptiveRow(leftActions: Text('Left'), mainActions: Text('Main'), rightActions: Text('Right')),
         ),
       ),
     );

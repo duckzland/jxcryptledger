@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/layout.dart';
-import '../widgets/action_bar.dart';
+import '../widgets/layouts/adaptive_row.dart';
 
 mixin MixinsActionBar<T extends StatefulWidget> on State<T> {
   Widget? actionbarLeftAction() => null;
@@ -19,7 +19,7 @@ mixin MixinsActionBar<T extends StatefulWidget> on State<T> {
       final right = actionbarRightAction();
 
       if (left != null || main != null || right != null) {
-        AppLayout.setActions?.call(WidgetsActionBar(leftActions: left, mainActions: main, rightActions: right));
+        AppLayout.setActions?.call(WidgetsLayoutAdaptiveRow(leftActions: left, mainActions: main, rightActions: right));
       }
     });
   }

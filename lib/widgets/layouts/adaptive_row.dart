@@ -1,13 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
-class WidgetsActionBar extends StatelessWidget {
+class WidgetsLayoutAdaptiveRow extends StatelessWidget {
   final Widget? leftActions;
   final Widget? mainActions;
   final Widget? rightActions;
 
   final bool centering;
 
-  const WidgetsActionBar({super.key, this.centering = false, this.leftActions, this.mainActions, this.rightActions});
+  const WidgetsLayoutAdaptiveRow({super.key, this.centering = false, this.leftActions, this.mainActions, this.rightActions});
 
   @override
   Widget build(BuildContext context) {
