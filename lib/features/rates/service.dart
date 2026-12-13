@@ -89,72 +89,16 @@ class RatesService extends CoreBaseService<RatesModel, RatesRepository> with Rat
 
   void addQueue(int sourceId, int targetId, {bool force = false}) {
     if (!isValidPair(sourceId, targetId)) return;
+    if (!force && (repo.get("$sourceId-$targetId") != null || repo.get("$targetId-$sourceId") != null)) return;
 
     if (_queue.contains((sourceId, targetId)) || _inProcessQueue.contains((sourceId, targetId))) return;
     if (_queue.contains((targetId, sourceId)) || _inProcessQueue.contains((targetId, sourceId))) return;
 
-    // logln("Adding to queue $sourceId - $targetId", "RATES");
+    logln("Adding to queue $sourceId - $targetId", "RATES");
     _queue.add((sourceId, targetId));
 
     _debounce?.cancel();
     _debounce = Timer(Duration(milliseconds: 300), () => _processQueue(force));
-  }
-
-  Future<void> _processQueue(bool force) async {
-    if (isFetching && !force) return;
-    if (isPaused) return;
-    if (_queue.isEmpty) return;
-
-    worker.isFetching = force ? false : true;
-    _detectSettings();
-
-    broadcasterEmit(IpcStatusOp.getCode("refreshRates"), 'start', '', Uint8List(0));
-
-    final maxPayload = isFreePlan ? 1 : (isCustom ? 40 : 1);
-
-    try {
-      final jobs = List<(int, int)>.from(_queue);
-      _inProcessQueue = List<(int, int)>.from(_queue);
-      _queue.clear();
-
-      final grouped = _groupJobs(jobs);
-      List<MapEntry<int, List<int>>> jobQueue;
-
-      if (!isLegacy) {
-        jobQueue = grouped.entries.map((e) => MapEntry(e.key, e.value.toList())).toList();
-      } else {
-        jobQueue = grouped.entries.expand((e) {
-          final tids = e.value.toList();
-          final chunks = <MapEntry<int, List<int>>>[];
-
-          for (var i = 0; i < tids.length; i += maxPayload) {
-            final slice = tids.sublist(i, (i + maxPayload > tids.length) ? tids.length : i + maxPayload);
-            chunks.add(MapEntry(e.key, slice));
-          }
-
-          return chunks;
-        }).toList();
-      }
-
-      final workerJobs = jobQueue
-          .map((entry) => CoreWorkerJob(id: entry.key, payload: entry.value, callback: _fetchInternal, isFreePlan: isFreePlan))
-          .toList();
-
-      if (force) {
-        final tempWorker = CoreWorkerProcessor();
-        await tempWorker.run(workerJobs);
-        tempWorker.dispose();
-      } else {
-        await worker.run(workerJobs);
-      }
-    } finally {
-      _inProcessQueue.clear();
-      worker.isFetching = false;
-
-      logln("Process queue completed", "RATES");
-
-      broadcasterEmit(IpcStatusOp.getCode("refreshRates"), 'complete', '', Uint8List(0));
-    }
   }
 
   Future<void> refreshRates() async {
@@ -174,7 +118,6 @@ class RatesService extends CoreBaseService<RatesModel, RatesRepository> with Rat
   }
 
   Map<int, Set<int>> _groupJobs(List<(int, int)> jobs) {
-    final ids = cryptosRepo.extract().map((c) => c.uuid).toSet();
     final grouped = <int, Set<int>>{};
     final wb = <int, int>{};
     final seen = <(int, int)>{};
@@ -204,10 +147,6 @@ class RatesService extends CoreBaseService<RatesModel, RatesRepository> with Rat
     }
 
     for (final (rawSource, rawTarget) in cleaned) {
-      if (!ids.contains(rawSource) || !ids.contains(rawTarget)) {
-        continue;
-      }
-
       var sourceId = rawSource;
       var targetId = rawTarget;
 
@@ -238,8 +177,83 @@ class RatesService extends CoreBaseService<RatesModel, RatesRepository> with Rat
     return grouped;
   }
 
-  Future<void> _fetchInternal(int sourceId, List<int> targetIds, {http.Client? fetcher}) async {
-    if (cryptosRepo.isEmpty()) {
+  Future<void> _processQueue(bool force) async {
+    if (isFetching && !force) return;
+    if (isPaused) return;
+    if (_queue.isEmpty) return;
+
+    if (!force) {
+      worker.isFetching = true;
+    }
+    _detectSettings();
+
+    broadcasterEmit(IpcStatusOp.getCode("refreshRates"), 'start', '', Uint8List(0));
+
+    final maxPayload = isFreePlan ? 1 : (isCustom ? 40 : 1);
+    final collected = <RatesModel>[];
+
+    try {
+      final jobs = List<(int, int)>.from(_queue);
+      _inProcessQueue = List<(int, int)>.from(_queue);
+      _queue.clear();
+
+      final grouped = _groupJobs(jobs);
+      List<MapEntry<int, List<int>>> jobQueue;
+
+      if (!isLegacy) {
+        jobQueue = grouped.entries.map((e) => MapEntry(e.key, e.value.toList())).toList();
+      } else {
+        jobQueue = grouped.entries.expand((e) {
+          final tids = e.value.toList();
+          final chunks = <MapEntry<int, List<int>>>[];
+
+          for (var i = 0; i < tids.length; i += maxPayload) {
+            final slice = tids.sublist(i, (i + maxPayload > tids.length) ? tids.length : i + maxPayload);
+            chunks.add(MapEntry(e.key, slice));
+          }
+
+          return chunks;
+        }).toList();
+      }
+
+      final workerJobs = jobQueue
+          .map(
+            (entry) => CoreWorkerJob(
+              id: entry.key,
+              payload: entry.value,
+              callback: (sourceId, targetIds, {fetcher}) => _fetchInternal(sourceId, targetIds, collected: collected, fetcher: fetcher),
+              isFreePlan: isFreePlan,
+            ),
+          )
+          .toList();
+
+      if (force) {
+        final tempWorker = CoreWorkerProcessor();
+        await tempWorker.run(workerJobs);
+        tempWorker.dispose();
+      } else {
+        await worker.run(workerJobs);
+      }
+    } finally {
+      if (collected.isNotEmpty) {
+        logln("Saving ${collected.length} fetched rates in single batch", "RATES");
+        await repo.addAll(collected);
+      }
+
+      _inProcessQueue.clear();
+
+      if (!force) {
+        worker.isFetching = false;
+      }
+
+      logln("Process queue completed", "RATES");
+
+      broadcasterEmit(IpcStatusOp.getCode("refreshRates"), 'complete', '', Uint8List(0));
+    }
+  }
+
+  Future<void> _fetchInternal(int sourceId, List<int> targetIds, {required List<RatesModel> collected, http.Client? fetcher}) async {
+    if (validCryptoIds.isEmpty) {
       throw NetworkingException(
         AppErrorCode.netMissingCryptos,
         "Rates fetch failed: No cryptos map",
@@ -254,10 +268,9 @@ class RatesService extends CoreBaseService<RatesModel, RatesRepository> with Rat
       );
     }
 
-    final ids = cryptosRepo.extract().map((c) => c.uuid).toSet();
-    final validTargets = targetIds.where(ids.contains).toList();
+    final validTargets = targetIds.where(validCryptoIds.contains).toList();
 
-    if (!ids.contains(sourceId) || validTargets.isEmpty) {
+    if (!validCryptoIds.contains(sourceId) || validTargets.isEmpty) {
       throw NetworkingException(
         AppErrorCode.netInvalidRatePayload,
         "Rates fetch failed: Invalid id for source and/or target",
@@ -274,9 +287,8 @@ class RatesService extends CoreBaseService<RatesModel, RatesRepository> with Rat
       }
     }
 
-    final uri = Uri.parse(
-      endpoint,
-    ).replace(queryParameters: {'amount': '1', 'id': sourceId.toString(), 'convert_id': validTargets.join(',')});
+    final uri = Uri.parse(endpoint)
+        .replace(queryParameters: {'amount': '1', 'id': sourceId.toString(), 'convert_id': validTargets.join(',')});
 
     final client = fetcher ?? http.Client();
     final http.Response resp;
@@ -289,8 +301,7 @@ class RatesService extends CoreBaseService<RatesModel, RatesRepository> with Rat
       }
     }
 
-    // logln("Fetching rates : ${sourceId.toString()} ${validTargets.join(',')}", "RATES");
-    logln("Fetching from : $uri [${resp.statusCode}]", "RATES");
+    // logln("Fetching from : $uri [${resp.statusCode}]", "RATES");
 
     if (resp.statusCode != 200) {
       throw NetworkingException(
@@ -314,17 +325,16 @@ class RatesService extends CoreBaseService<RatesModel, RatesRepository> with Rat
       );
     }
 
-    List<RatesModel> payload = [];
+    final payload = <RatesModel>[];
     for (final rate in parsed.rates) {
-      if (ids.contains(rate.sourceId) && ids.contains(rate.targetId)) {
+      if (validCryptoIds.contains(rate.sourceId) && validCryptoIds.contains(rate.targetId)) {
         payload.add(rate);
-        // logln("Fetched rate for ${rate.sourceId} -> ${rate.targetId} : ${rate.rate}", "RATES");
       }
     }
 
     if (payload.isNotEmpty) {
       logln("Adding all rates for $sourceId (${targetIds.length}) -> ${payload.length}/${parsed.rates.length}", "RATES");
-      await repo.addAll(payload);
+      collected.addAll(payload);
     }
   }
 }

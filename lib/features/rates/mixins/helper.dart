@@ -5,13 +5,14 @@ import '../../cryptos/repository.dart';
 mixin RatesMixinsHelper {
   CryptosRepository get cryptosRepo => CoreLocator.getit<CryptosRepository>();
 
-  bool isValidPair(int sourceId, int targetId) {
-    if (sourceId == 0 || targetId == 0) return false;
-    if (cryptosRepo.isEmpty()) return false;
-    if (sourceId == targetId) return false;
+  late final Set<int> validCryptoIds = cryptosRepo.extract().map((c) => c.uuid).toSet();
 
-    final ids = cryptosRepo.extract().map((c) => c.uuid).toSet();
-    return ids.contains(sourceId) && ids.contains(targetId);
+  bool isValidPair(int sourceId, int targetId) {
+    if (sourceId <= 0 || targetId <= 0) return false;
+    if (sourceId == targetId) return false;
+    if (validCryptoIds.isEmpty) return false;
+
+    return validCryptoIds.contains(sourceId) && validCryptoIds.contains(targetId);
   }
 
   void validateIds(int sourceId, int targetId) {

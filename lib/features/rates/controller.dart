@@ -73,6 +73,7 @@ class RatesController extends CoreBaseController<RatesModel, RatesRepository> wi
 
   void addQueue(int sourceId, int targetId, {bool force = true}) {
     if (!isValidPair(sourceId, targetId)) return;
+    if (!force && repo.get("$sourceId-$targetId") != null) return;
     ipcClient.send(op: IpcStatusOp.getCode("addRateQueue"), action: "$sourceId-$targetId", key: force);
   }
 

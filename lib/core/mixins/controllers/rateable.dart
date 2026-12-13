@@ -82,12 +82,20 @@ mixin CoreMixinsControllersRateable<T extends CoreModelWithId, R extends CoreBas
 
   List<String> getAllRateID() {
     final ids = <String>[];
+    final seen = <(int, int)>{};
+    final items = repo.extract();
 
     for (final tx in items) {
       final rx = tx as CoreModelRateable;
-      if (rx.isRateable) {
-        ids.add("${rx.srId}-${rx.rrId}");
-        ids.add("${rx.rrId}-${rx.srId}");
+      if (!rx.isRateable) continue;
+
+      final a = rx.srId;
+      final b = rx.rrId;
+      if (a == b) continue;
+
+      if (!seen.contains((a, b)) && !seen.contains((b, a))) {
+        seen.add((a, b));
+        ids.add("$a-$b");
       }
     }
 

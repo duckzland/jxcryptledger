@@ -122,7 +122,7 @@ void main() {
       report.add(measure('getAllRateID', service.getAllRateID));
       final rateIds = service.getAllRateID();
 
-      expect(rateIds, containsAll(['2-1', '1-2']));
+      expect(rateIds, containsAll(['2-1']));
 
       await service.dispose();
       await ratesService.dispose();
