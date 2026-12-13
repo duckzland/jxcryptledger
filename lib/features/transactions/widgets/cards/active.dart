@@ -16,6 +16,7 @@ import '../../../../mixins/table.dart';
 
 import '../../../../widgets/buttons/action.dart';
 import '../../../../widgets/fields/amount.dart';
+import '../../../../widgets/layouts/flexible_row.dart';
 import '../../../../widgets/table/column.dart';
 import '../../../../widgets/table/row.dart';
 import '../../../../widgets/table/table.dart';
@@ -105,6 +106,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
 
   Decimal _currentRate = Decimal.zero;
   Decimal _averageRate = Decimal.zero;
+  Decimal _totalActiveBalance = Decimal.zero;
   Decimal _totalSourceBalance = Decimal.zero;
   Decimal _totalBalance = Decimal.zero;
   Decimal _totalPL = Decimal.zero;
@@ -591,193 +593,126 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
   }
 
   Widget _buildHeader() {
-    return LayoutBuilder(
-      key: Key("header-${widget.srid}-${widget.rrid}"),
-      builder: (context, constraints) {
-        if (constraints.maxWidth > 1000) {
-          return Row(
-            spacing: 20,
-            children: [
-              WidgetsHeader(
-                key: Key("title-${widget.srid}-${widget.rrid}"),
-                title: isCapital ? ' $_sourceSymbol Capital' : ' $_sourceSymbol to $_resultSymbol Trades',
-                subtitle: isCapital ? ' Coin ID: ${widget.srid}' : ' Coin ID: ${widget.srid} - ${widget.rrid}',
-              ),
-              Expanded(child: _buildPanels()),
-              _buildActions(),
-            ],
-          );
-        } else {
-          return Column(
-            spacing: 10,
-            children: [
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: WidgetsHeader(
-                  key: Key("title-${widget.srid}-${widget.rrid}"),
-                  title: isCapital ? '$_sourceSymbol Capital' : '$_sourceSymbol to $_resultSymbol Trades',
-                  subtitle: isCapital ? 'Coin ID: ${widget.srid}' : 'Coin ID: ${widget.srid} - ${widget.rrid}',
-                  centered: true,
-                ),
-              ),
-              _buildActions(),
-              _buildPanels(),
-            ],
-          );
-        }
-      },
-    );
-  }
-
-  Widget _buildActions() {
     final btnIconSize = 18.0;
     final btnSize = const Size(40, 40);
     final btnPadding = EdgeInsets.all(0);
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 8,
-        children: [
-          if (!isCapital)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 8,
-              children: [
-                SizedBox(
-                  width: 180,
-                  height: 40,
-                  child: WidgetsFieldsAmount(
-                    key: Key(_isReversed ? "Reversed" : "Normal"),
-                    title: "Custom Rates",
-                    suffixText: _isReversed ? _resultSymbol : _sourceSymbol,
-                    helperText: _averageRate.toStringAsFixed(8),
-                    initialValue: _customRate != null ? Utils.formatSmartDecimal(_customRate!) : "",
-                    allowCopy: false,
-                    allowRate: true,
-                    onRetrievingRate: _rateAmountRetrieveAction,
-                    onChanged: _rateAmountChangeAction,
-                  ),
-                ),
+    return WidgetsLayoutFlexibleRow(
+      key: Key("header-${widget.srid}-${widget.rrid}"),
+      breakpoint: 1000,
+      stackOnNarrowLeft: true,
+      centerOnNarrowLeft: true,
+      stackOnNarrowRight: true,
+      centerOnNarrowRight: true,
+      left: (isNarrow, constraints) => [
+        WidgetsHeader(
+          key: Key("title-${widget.srid}-${widget.rrid}"),
+          title: isCapital ? ' $_sourceSymbol Capital' : ' $_sourceSymbol to $_resultSymbol Trades',
+          subtitle: isCapital ? ' Coin ID: ${widget.srid}' : ' Coin ID: ${widget.srid} - ${widget.rrid}',
+          centered: isNarrow,
+        ),
+      ],
+      middle: (isNarrow, constraints) => [
+        if (isCapital)
+          TransactionsWidgetsPanelItem(title: 'Total Capital', subtitle: '${Utils.formatSmartDecimal(_totalCapital)} $_sourceSymbol'),
 
-                WidgetsButtonsAction(
-                  icon: Icons.swap_horiz,
-                  padding: btnPadding,
-                  iconSize: btnIconSize,
-                  minimumSize: btnSize,
-                  tooltip: _isReversed ? "Click to Inverse rate" : "Click to reverse rate",
-                  evaluator: _reverseActionEvaluator,
-                  onPressed: _reverseRateAction,
-                ),
-              ],
-            ),
-
-          TransactionsWidgetsButtonsBatch(
-            parentContext: widget.parentContext,
-            srid: widget.srid,
-            rrid: widget.rrid,
-            txs: txs,
-            rate: nonReversedEffectiveRate ?? Decimal.zero,
-            balance: _calc.totalActiveSourceBalance(txs),
-            linkableKey: "active-screen",
-            selectedRows: selectableSelectedRows,
-            isOpen: _isOpen,
-            isDeletable: isDeletable,
-            isClosable: isClosable,
-            isFinalizable: isFinalizable,
-            isRefundable: isRefundable,
-            isUpdatable: isUpdatable,
-            onToggleShow: _toggleShowAction,
+        if (_totalBalance != Decimal.zero || _totalSourceBalance != Decimal.zero)
+          TransactionsWidgetsPanelItem(
+            title: 'Total Balance',
+            subtitle: isCapital
+                ? '${Utils.formatSmartDecimal(_totalBalance)} $_sourceSymbol'
+                : '${Utils.formatSmartDecimal(_totalSourceBalance)} $_sourceSymbol - ${Utils.formatSmartDecimal(_totalBalance)} $_resultSymbol',
           ),
-        ],
-      ),
-    );
-  }
 
-  Widget _buildPanels() {
-    return SizedBox(
-      height: 38,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          return CustomScrollView(
-            scrollDirection: Axis.horizontal,
-            scrollBehavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
-            slivers: [
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minWidth: constraints.maxWidth),
-                  child: Row(
-                    key: Key("panels-${widget.srid}-${widget.rrid}"),
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    spacing: 16,
-                    children: [
-                      if (isCapital)
-                        TransactionsWidgetsPanelItem(
-                          title: 'Total Capital',
-                          subtitle: '${Utils.formatSmartDecimal(_totalCapital)} $_sourceSymbol',
-                        ),
+        if (isCapital)
+          TransactionsWidgetsPanelItem(title: 'Total Used', subtitle: '${Utils.formatSmartDecimal(_totalCapitalUsed)} $_sourceSymbol'),
 
-                      if (_totalBalance != Decimal.zero || _totalSourceBalance != Decimal.zero)
-                        TransactionsWidgetsPanelItem(
-                          title: 'Total Balance',
-                          subtitle: isCapital
-                              ? '${Utils.formatSmartDecimal(_totalBalance)} $_sourceSymbol'
-                              : '${Utils.formatSmartDecimal(_totalSourceBalance)} $_sourceSymbol - ${Utils.formatSmartDecimal(_totalBalance)} $_resultSymbol',
-                        ),
+        if (!isCapital && _averageRate != Decimal.zero)
+          TransactionsWidgetsPanelItem(title: 'Avg Rate', subtitle: Utils.formatSmartDecimal(_averageRate)),
 
-                      if (isCapital)
-                        TransactionsWidgetsPanelItem(
-                          title: 'Total Used',
-                          subtitle: '${Utils.formatSmartDecimal(_totalCapitalUsed)} $_sourceSymbol',
-                        ),
+        if (_totalProfit != Decimal.zero)
+          TransactionsWidgetsPanelItem(
+            title: 'Profit',
+            subtitle: "${Utils.formatSmartDecimal(_totalProfit)} $_sourceSymbol",
+            value: _totalProfit.toDouble(),
+          ),
 
-                      if (!isCapital && _averageRate != Decimal.zero)
-                        TransactionsWidgetsPanelItem(title: 'Avg Rate', subtitle: Utils.formatSmartDecimal(_averageRate)),
+        if (_totalLoss != Decimal.zero)
+          TransactionsWidgetsPanelItem(title: 'Loss', subtitle: Utils.formatSmartDecimal(_totalLoss), value: _totalLoss.toDouble()),
 
-                      if (_totalProfit != Decimal.zero)
-                        TransactionsWidgetsPanelItem(
-                          title: 'Profit',
-                          subtitle: "${Utils.formatSmartDecimal(_totalProfit)} $_sourceSymbol",
-                          value: _totalProfit.toDouble(),
-                        ),
+        if (_totalPL != Decimal.zero)
+          TransactionsWidgetsPanelItem(
+            title: 'Total P/L',
+            subtitle: "${Utils.formatSmartDecimal(_totalPL)} $_sourceSymbol",
+            value: _plPercentage.toDouble(),
+          ),
 
-                      if (_totalLoss != Decimal.zero)
-                        TransactionsWidgetsPanelItem(
-                          title: 'Loss',
-                          subtitle: Utils.formatSmartDecimal(_totalLoss),
-                          value: _totalLoss.toDouble(),
-                        ),
+        if (_plPercentage != Decimal.zero)
+          TransactionsWidgetsPanelItem(
+            title: 'P/L %',
+            subtitle: '${Utils.formatSmartDecimal(_plPercentage, maxDecimals: 2)}%',
+            value: _plPercentage.toDouble(),
+          ),
 
-                      if (_totalPL != Decimal.zero)
-                        TransactionsWidgetsPanelItem(
-                          title: 'Total P/L',
-                          subtitle: "${Utils.formatSmartDecimal(_totalPL)} $_sourceSymbol",
-                          value: _plPercentage.toDouble(),
-                        ),
-
-                      if (_plPercentage != Decimal.zero)
-                        TransactionsWidgetsPanelItem(
-                          title: 'P/L %',
-                          subtitle: '${Utils.formatSmartDecimal(_plPercentage, maxDecimals: 2)}%',
-                          value: _plPercentage.toDouble(),
-                        ),
-
-                      if (_totalGain != Decimal.zero)
-                        TransactionsWidgetsPanelItem(
-                          title: 'Total Gain',
-                          subtitle: "${Utils.formatSmartDecimal(_totalGain)} $_resultSymbol",
-                          value: _totalGain.toDouble(),
-                        ),
-                    ],
-                  ),
+        if (_totalGain != Decimal.zero)
+          TransactionsWidgetsPanelItem(
+            title: 'Total Gain',
+            subtitle: "${Utils.formatSmartDecimal(_totalGain)} $_resultSymbol",
+            value: _totalGain.toDouble(),
+          ),
+      ],
+      right: (isNarrow, constraints) => [
+        if (!isCapital)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 8,
+            children: [
+              SizedBox(
+                width: 180,
+                height: 40,
+                child: WidgetsFieldsAmount(
+                  key: Key(_isReversed ? "Reversed" : "Normal"),
+                  title: "Custom Rates",
+                  suffixText: _isReversed ? _resultSymbol : _sourceSymbol,
+                  helperText: _averageRate.toStringAsFixed(8),
+                  initialValue: _customRate != null ? Utils.formatSmartDecimal(_customRate!) : "",
+                  allowCopy: false,
+                  allowRate: true,
+                  onRetrievingRate: _rateAmountRetrieveAction,
+                  onChanged: _rateAmountChangeAction,
                 ),
               ),
+
+              WidgetsButtonsAction(
+                icon: Icons.swap_horiz,
+                padding: btnPadding,
+                iconSize: btnIconSize,
+                minimumSize: btnSize,
+                tooltip: _isReversed ? "Click to Inverse rate" : "Click to reverse rate",
+                evaluator: _reverseActionEvaluator,
+                onPressed: _reverseRateAction,
+              ),
             ],
-          );
-        },
-      ),
+          ),
+
+        TransactionsWidgetsButtonsBatch(
+          parentContext: widget.parentContext,
+          srid: widget.srid,
+          rrid: widget.rrid,
+          txs: txs,
+          rate: nonReversedEffectiveRate ?? Decimal.zero,
+          balance: _totalActiveBalance,
+          linkableKey: "active-screen",
+          selectedRows: selectableSelectedRows,
+          isOpen: _isOpen,
+          isDeletable: isDeletable,
+          isClosable: isClosable,
+          isFinalizable: isFinalizable,
+          isRefundable: isRefundable,
+          isUpdatable: isUpdatable,
+          onToggleShow: _toggleShowAction,
+        ),
+      ],
     );
   }
 
@@ -815,6 +750,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
     }
     _averageRate = _calc.averageExchangedRate(ftxs, reverse: _isReversed);
     _currentRate = _customRate ?? effectiveMarketRate ?? Decimal.zero;
+    _totalActiveBalance = _calc.totalActiveSourceBalance(txs);
     _totalSourceBalance = _calc.totalSourceBalance(ftxs, shrinkPartial: true);
     _totalBalance = _calc.totalBalance(stxs);
     _totalPL = _calc.totalProfitLoss(atxs, _currentRate, reverse: _isReversed, shrinkPartial: true);

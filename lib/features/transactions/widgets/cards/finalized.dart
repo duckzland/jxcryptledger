@@ -12,6 +12,7 @@ import '../../../../mixins/table.dart';
 import '../../../../widgets/buttons/action.dart';
 import '../../../../widgets/header.dart';
 import '../../../../widgets/panel.dart';
+import '../../../../widgets/layouts/flexible_row.dart';
 import '../../../../widgets/table/column.dart';
 import '../../../../widgets/table/row.dart';
 import '../../../../widgets/table/table.dart';
@@ -301,105 +302,38 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
   }
 
   Widget _buildHeader() {
-    final title = Padding(
-      padding: EdgeInsets.only(top: 5),
-      child: WidgetsHeader(
-        key: Key("title-${widget.id}"),
-        title: _cryptosController.getSymbol(widget.id) ?? 'Unknown Coin',
-        subtitle: 'Coin ID: ${widget.id}',
-      ),
-    );
-
-    final actions = TransactionsWidgetsButtonsBatch(
-      parentContext: widget.parentContext,
-      srid: 0,
-      rrid: 0,
-      txs: txs,
-      selectedRows: selectableSelectedRows,
-      isOpen: _isOpen,
-      isDeletable: isDeletable,
-      isClosable: isClosable,
-      isFinalizable: isFinalizable,
-      isRefundable: isRefundable,
-      isUpdatable: isUpdatable,
-      onToggleShow: _toggleShowAction,
-    );
-
-    return LayoutBuilder(
+    return WidgetsLayoutFlexibleRow(
       key: Key("header-${widget.id}"),
-      builder: (context, constraints) {
-        if (constraints.maxWidth > 560) {
-          return Row(
-            spacing: 20,
-            children: [
-              title,
-              Expanded(child: _buildPanels()),
-              actions,
-            ],
-          );
-        } else {
-          return Column(
-            spacing: 10,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              SizedBox(
-                height: 42,
-                child: CustomScrollView(
-                  scrollDirection: Axis.horizontal,
-                  slivers: [
-                    SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        spacing: 20,
-                        children: [
-                          title,
-                          Expanded(flex: 2, child: SizedBox(width: 30)),
-                          actions,
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              _buildPanels(),
-            ],
-          );
-        }
-      },
-    );
-  }
-
-  Widget _buildPanels() {
-    return SizedBox(
-      height: 38,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          return CustomScrollView(
-            scrollDirection: Axis.horizontal,
-            scrollBehavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
-            slivers: [
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minWidth: constraints.maxWidth),
-                  child: Row(
-                    key: Key("panels-${widget.id}"),
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    spacing: 16,
-                    children: [
-                      TransactionsWidgetsPanelItem(title: "Total Finalized", subtitle: _finalizedBalance.join(" • ")),
-                      TransactionsWidgetsPanelItem(title: "Capital Used", subtitle: _finalizedCapital.join(" • ")),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
+      left: (isNarrow, constraints) => [
+        Padding(
+          padding: EdgeInsets.only(top: 5),
+          child: WidgetsHeader(
+            key: Key("title-${widget.id}"),
+            title: _cryptosController.getSymbol(widget.id) ?? 'Unknown Coin',
+            subtitle: 'Coin ID: ${widget.id}',
+          ),
+        ),
+      ],
+      middle: (isNarrow, constraints) => [
+        TransactionsWidgetsPanelItem(title: "Total Finalized", subtitle: _finalizedBalance.join(" • ")),
+        TransactionsWidgetsPanelItem(title: "Capital Used", subtitle: _finalizedCapital.join(" • ")),
+      ],
+      right: (isNarrow, constraints) => [
+        TransactionsWidgetsButtonsBatch(
+          parentContext: widget.parentContext,
+          srid: 0,
+          rrid: 0,
+          txs: txs,
+          selectedRows: selectableSelectedRows,
+          isOpen: _isOpen,
+          isDeletable: isDeletable,
+          isClosable: isClosable,
+          isFinalizable: isFinalizable,
+          isRefundable: isRefundable,
+          isUpdatable: isUpdatable,
+          onToggleShow: _toggleShowAction,
+        ),
+      ],
     );
   }
 

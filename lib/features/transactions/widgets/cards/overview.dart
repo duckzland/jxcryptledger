@@ -13,6 +13,7 @@ import '../../../../mixins/state.dart';
 import '../../../../mixins/table.dart';
 
 import '../../../../widgets/buttons/action.dart';
+import '../../../../widgets/layouts/flexible_row.dart';
 import '../../../../widgets/table/column.dart';
 import '../../../../widgets/table/row.dart';
 import '../../../../widgets/table/table.dart';
@@ -99,6 +100,7 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
   Decimal _currentHolding = Decimal.zero;
   Decimal _currentUsd = Decimal.zero;
   Decimal _finalizedBalance = Decimal.zero;
+  Decimal _acquiredAmount = Decimal.zero;
 
   bool _isOpen = true;
   bool _isCompound = false;
@@ -395,133 +397,55 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
   }
 
   Widget _buildHeader() {
-    final title = Padding(
-      padding: EdgeInsets.only(top: 5),
-      child: WidgetsHeader(
-        key: Key("title-${widget.id}"),
-        title: _cryptosController.getSymbol(widget.id) ?? 'Unknown Coin',
-        subtitle: 'Coin ID: ${widget.id}',
-      ),
-    );
-
-    final actions = TransactionsWidgetsButtonsBatch(
-      parentContext: widget.parentContext,
-      srid: 0,
-      rrid: widget.id,
-      rate: Decimal.fromInt(-1),
-      txs: txs,
-      linkableKey: "overview-screen",
-      balance: _currentHolding,
-      selectedRows: selectableSelectedRows,
-      isOpen: _isOpen,
-      isDeletable: isDeletable,
-      isClosable: isClosable,
-      isFinalizable: isFinalizable,
-      isRefundable: isRefundable,
-      isUpdatable: isUpdatable,
-      onToggleShow: _toggleShowAction,
-    );
-
-    return LayoutBuilder(
+    return WidgetsLayoutFlexibleRow(
       key: Key("header-${widget.id}"),
-      builder: (context, constraints) {
-        if (constraints.maxWidth > 560) {
-          return Row(
-            spacing: 20,
-            children: [
-              title,
-              Expanded(child: _buildPanels()),
-              actions,
-            ],
-          );
-        } else {
-          return Column(
-            spacing: 10,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              SizedBox(
-                height: 42,
-                child: CustomScrollView(
-                  scrollDirection: Axis.horizontal,
-                  slivers: [
-                    SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          title,
-                          Expanded(flex: 2, child: SizedBox(width: 30)),
-                          actions,
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              _buildPanels(),
-            ],
-          );
-        }
-      },
-    );
-  }
-
-  Widget _buildPanels() {
-    List<TransactionsWidgetsPanelItem> panels = [];
-
-    if (_currentHolding > Decimal.zero) {
-      panels.add(
-        TransactionsWidgetsPanelItem(title: "Total Balance", subtitle: "${Utils.formatSmartDecimal(_currentHolding)} $_resultSymbol"),
-      );
-    }
-
-    if (_currentUsd > Decimal.zero && _resultSymbol != "USDT") {
-      panels.add(
-        TransactionsWidgetsPanelItem(title: "Current Value", subtitle: "${Utils.formatSmartDecimal(_currentUsd, limitDecimals: 2)} USDT"),
-      );
-    }
-
-    if (_finalizedBalance > Decimal.zero) {
-      panels.add(
-        TransactionsWidgetsPanelItem(title: "Total Finalized", subtitle: "${Utils.formatSmartDecimal(_finalizedBalance)} $_resultSymbol"),
-      );
-    }
-
-    if (_totalGain != Decimal.zero) {
-      panels.add(
-        TransactionsWidgetsPanelItem(
-          title: 'Total Gain',
-          subtitle: "${Utils.formatSmartDecimal(_totalGain)} $_resultSymbol",
-          value: _totalGain.toDouble(),
+      left: (isNarrow, constraints) => [
+        Padding(
+          padding: EdgeInsets.only(top: 5),
+          child: WidgetsHeader(
+            key: Key("title-${widget.id}"),
+            title: _cryptosController.getSymbol(widget.id) ?? 'Unknown Coin',
+            subtitle: 'Coin ID: ${widget.id}',
+          ),
         ),
-      );
-    }
+      ],
+      middle: (isNarrow, constraints) => [
+        TransactionsWidgetsPanelItem(title: "Total Acquired", subtitle: "${Utils.formatSmartDecimal(_acquiredAmount)} $_resultSymbol"),
 
-    return SizedBox(
-      height: 38,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          return CustomScrollView(
-            scrollDirection: Axis.horizontal,
-            scrollBehavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
-            slivers: [
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minWidth: constraints.maxWidth),
-                  child: Row(
-                    key: Key("panels-${widget.id}"),
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    spacing: 16,
-                    children: panels,
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
+        TransactionsWidgetsPanelItem(title: "Total Balance", subtitle: "${Utils.formatSmartDecimal(_currentHolding)} $_resultSymbol"),
+
+        if (_currentUsd > Decimal.zero && _resultSymbol != "USDT")
+          TransactionsWidgetsPanelItem(title: "Current Value", subtitle: "${Utils.formatSmartDecimal(_currentUsd, limitDecimals: 2)} USDT"),
+
+        if (_finalizedBalance > Decimal.zero)
+          TransactionsWidgetsPanelItem(title: "Total Finalized", subtitle: "${Utils.formatSmartDecimal(_finalizedBalance)} $_resultSymbol"),
+
+        if (_totalGain != Decimal.zero)
+          TransactionsWidgetsPanelItem(
+            title: 'Total Gain',
+            subtitle: "${Utils.formatSmartDecimal(_totalGain)} $_resultSymbol",
+            value: _totalGain.toDouble(),
+          ),
+      ],
+      right: (isNarrow, constraints) => [
+        TransactionsWidgetsButtonsBatch(
+          parentContext: widget.parentContext,
+          srid: 0,
+          rrid: widget.id,
+          rate: Decimal.fromInt(-1),
+          txs: txs,
+          linkableKey: "overview-screen",
+          balance: _currentHolding,
+          selectedRows: selectableSelectedRows,
+          isOpen: _isOpen,
+          isDeletable: isDeletable,
+          isClosable: isClosable,
+          isFinalizable: isFinalizable,
+          isRefundable: isRefundable,
+          isUpdatable: isUpdatable,
+          onToggleShow: _toggleShowAction,
+        ),
+      ],
     );
   }
 
@@ -535,13 +459,19 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
     final txsMap = txController.getIndexedMap();
 
     final stxs = txs.where((tx) {
+      if (hasSelection && !selectedTxIds!.contains(tx.uuid)) return false;
+      return true;
+    }).toList();
+
+    final atxs = stxs.where((tx) {
       if (!(tx.isActive || tx.isPartial || tx.isFinalized)) return false;
       if (hasSelection && !selectedTxIds!.contains(tx.uuid)) return false;
       return true;
     }).toList();
 
-    _currentHolding = _calc.totalActiveBalance(stxs);
-    _finalizedBalance = _calc.totalFinalizedBalance(stxs);
+    _acquiredAmount = _calc.totalAquiredAmount(stxs);
+    _currentHolding = _calc.totalActiveBalance(atxs);
+    _finalizedBalance = _calc.totalFinalizedBalance(atxs);
     _currentUsd = Math.multiply(_currentHolding, rateableValue ?? Decimal.zero);
     _totalGain = Decimal.zero;
     _isCompound = false;

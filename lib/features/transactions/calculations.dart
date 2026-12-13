@@ -84,6 +84,10 @@ class TransactionCalculation {
     return txs.fold<Decimal>(Decimal.zero, (sum, tx) => Math.add(sum, (tx.isActive || tx.isPartial) ? tx.srAmount : Decimal.zero));
   }
 
+  Decimal totalAquiredAmount(List<TransactionsModel> txs) {
+    return txs.fold<Decimal>(Decimal.zero, (sum, tx) => Math.add(sum, tx.rrAmount));
+  }
+
   Decimal totalBalance(List<TransactionsModel> txs) {
     return txs.fold<Decimal>(Decimal.zero, (sum, tx) => Math.add(sum, tx.balance));
   }
