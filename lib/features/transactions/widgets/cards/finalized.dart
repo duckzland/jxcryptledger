@@ -205,7 +205,9 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
         WidgetsTableColumn(label: Text('To '), onSort: sortableSorters["rrAmount"]),
         WidgetsTableColumn(label: Text('Balance '), onSort: sortableSorters["balance"]),
         WidgetsTableColumn(label: Text('Rate '), onSort: sortableSorters["rate"]),
-        WidgetsTableColumn(label: Text('Capital Used '), onSort: sortableSorters["capital"]),
+
+        if (_finalizedCapital.isNotEmpty) WidgetsTableColumn(label: Text('Capital Used '), onSort: sortableSorters["capital"]),
+
         WidgetsTableColumn(label: Text('  '), fixedWidth: 50), // 50 is the minimum sane width table can handle.
       ];
     }
@@ -237,7 +239,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
 
         WidgetsTextSelectable(row['rate'] ??= '${tx.rateText} ${row['_sourceSymbol']}/${row['_resultSymbol']}'),
 
-        WidgetsTextSelectable(row['capital'] ??= _populateCapital([tx.uuid]).firstOrNull ?? '-'),
+        if (_finalizedCapital.isNotEmpty) WidgetsTextSelectable(row['capital'] ??= _populateCapital([tx.uuid]).firstOrNull ?? '-'),
 
         TransactionsWidgetsButtonsAction(
           parentContext: context,
