@@ -604,15 +604,12 @@ class TransactionsPageState extends State<TransactionsPage>
     switch (_viewMode) {
       case TransactionsViewMode.overview:
         actionbarRegister("Transaction Balance");
-        final toggleAction = states.get("tx-toggle-panels", defaultValue: "");
-        states.remove("tx-toggle-panels");
 
         return Padding(
           key: const ValueKey('tx-screen-overview'),
           padding: EdgeInsets.only(left: 16, right: 16),
           child: TransactionsOverviewView(
             transactions: txs,
-            panelsAction: toggleAction,
             filterMode: _filterMode,
             sortMode: _sortMode,
             txsFlags: fxs,
@@ -622,15 +619,12 @@ class TransactionsPageState extends State<TransactionsPage>
 
       case TransactionsViewMode.active:
         actionbarRegister("Trading View");
-        final toggleAction = states.get("tx-toggle-panels", defaultValue: "");
-        states.remove("tx-toggle-panels");
 
         return Padding(
           key: const ValueKey('tx-screen-active'),
           padding: EdgeInsets.only(left: 16, right: 16),
           child: TransactionsActiveView(
             transactions: txs,
-            panelsAction: toggleAction,
             filterMode: _filterMode,
             sortMode: _sortMode,
             txsFlags: fxs,
@@ -650,36 +644,19 @@ class TransactionsPageState extends State<TransactionsPage>
       case TransactionsViewMode.history:
         actionbarRegister("Transaction History");
 
-        final toggleAction = states.get("tx-toggle-panels", defaultValue: "");
-        states.remove("tx-toggle-panels");
-
         return Padding(
           key: const ValueKey('tx-screen-history'),
           padding: EdgeInsets.only(left: 16, right: 16, bottom: 12),
-          child: TransactionHistory(
-            sortMode: _sortMode,
-            transactions: txs,
-            txsFlags: fxs,
-            panelsAction: toggleAction,
-            onStatusChanged: _handleStatusChange,
-          ),
+          child: TransactionHistory(sortMode: _sortMode, transactions: txs, txsFlags: fxs, onStatusChanged: _handleStatusChange),
         );
 
       case TransactionsViewMode.finalized:
         actionbarRegister("Finalized Transactions");
-        final toggleAction = states.get("tx-toggle-panels", defaultValue: "");
-        states.remove("tx-toggle-panels");
 
         return Padding(
           key: const ValueKey('tx-screen-finalized'),
           padding: EdgeInsets.only(left: 16, right: 16),
-          child: TransactionsFinalizedView(
-            transactions: txs,
-            filterMode: _filterMode,
-            txsFlags: fxs,
-            panelsAction: toggleAction,
-            onStatusChanged: _handleStatusChange,
-          ),
+          child: TransactionsFinalizedView(transactions: txs, filterMode: _filterMode, txsFlags: fxs, onStatusChanged: _handleStatusChange),
         );
     }
   }

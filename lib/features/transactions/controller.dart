@@ -336,6 +336,23 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
     return tradableLeaves;
   }
 
+  List<TransactionsModel> collectFinalizedLeaves(TransactionsModel tx) {
+    final leaves = TransactionsHelper.collectAllLeaves(tx, ctxsMap: repo.getIndexedParentMap());
+
+    if (leaves.isEmpty) {
+      return [];
+    }
+
+    final tradableLeaves = <TransactionsModel>[];
+    for (final ttx in leaves) {
+      if (ttx.isFinalized) {
+        tradableLeaves.add(ttx);
+      }
+    }
+
+    return tradableLeaves;
+  }
+
   List<TransactionsModel> collectBranchWithTarget(TransactionsModel target) {
     final lookup = repo.getIndexedMap();
     final children = repo.getIndexedParentMap();

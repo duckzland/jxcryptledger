@@ -18,7 +18,6 @@ class TransactionHistory extends StatefulWidget {
   final List<TransactionsModel> transactions;
   final int sortMode;
   final VoidCallback onStatusChanged;
-  final String panelsAction;
   final Map<String, Map<TransactionsFlagsType, bool>> txsFlags;
 
   const TransactionHistory({
@@ -26,7 +25,6 @@ class TransactionHistory extends StatefulWidget {
     required this.transactions,
     required this.sortMode,
     required this.onStatusChanged,
-    required this.panelsAction,
     required this.txsFlags,
   });
 
@@ -73,14 +71,42 @@ class _TransactionHistoryState extends State<TransactionHistory>
       return;
     }
 
-    if (widget.panelsAction.isNotEmpty && oldWidget.panelsAction != widget.panelsAction) {
-      if (widget.panelsAction == "show") {
-        _collapsedIds.clear();
-      } else if (widget.panelsAction == "close") {
-        _collapsedIds
-          ..clear()
-          ..addAll(widget.transactions.where((tx) => fxsHasLeaf(tx)).map((tx) => tx.tid));
-      }
+    switch (states.get("tx-toggle-panels", defaultValue: "")) {
+      case "show":
+        states.remove("tx-toggle-panels");
+        if (_collapsedIds.isNotEmpty) {
+          _collapsedIds.clear();
+          txs = _processTx();
+        }
+        return;
+      case "close":
+        states.remove("tx-toggle-panels");
+        var matchCount = 0;
+        var hasChanged = false;
+
+        for (final tx in widget.transactions) {
+          if (fxsHasLeaf(tx)) {
+            matchCount++;
+            if (!_collapsedIds.contains(tx.tid)) {
+              hasChanged = true;
+              break;
+            }
+          }
+        }
+
+        if (!hasChanged && matchCount != _collapsedIds.length) {
+          hasChanged = true;
+        }
+
+        if (hasChanged) {
+          _collapsedIds
+            ..clear()
+            ..addAll(widget.transactions.where((tx) => fxsHasLeaf(tx)).map((tx) => tx.tid));
+          txs = _processTx();
+        }
+        return;
+      default:
+        break;
     }
 
     if (_txsVersion == txController.version && widget.sortMode == oldWidget.sortMode) {

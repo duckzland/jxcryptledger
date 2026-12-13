@@ -65,6 +65,18 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
     return leaves;
   }
 
+  List<TransactionsModel> get finalizedLeaves {
+    final data = widget.initialData;
+    if (data == null) return [];
+
+    final leaves = _txController.collectFinalizedLeaves(data);
+    if (data.isPartial) {
+      leaves.insert(0, data);
+    }
+
+    return leaves;
+  }
+
   @override
   double get tableHeightOffset {
     final ttl = _getTotalAmount(tradableLeaves);
@@ -94,15 +106,16 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
 
   void _onControllerChanged() {
     if (!mounted) return;
-    setState(() {});
+    setState(() {
+      tablePopulateData();
+    });
   }
 
   void _populateRates() {
     for (final tx in tradableLeaves) {
       Decimal rate = _rateController.getStoredRate(tx.rrId, tradeSourceId);
-
       if (rate == Decimal.fromInt(-9999)) {
-        _rateController.addQueue(tx.rrId, tradeSourceId);
+        _rateController.addQueue(tx.rrId, tradeSourceId, force: true);
       } else {
         _cachedRates[tx.rrId] = rate;
       }
@@ -218,7 +231,9 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
         lateRefresh: true,
         childBuilder: (rows, hController) {
           final ttl = _getTotalAmount(tradableLeaves) ?? Decimal.zero;
+          final ttf = _getTotalFinalizedAmount(finalizedLeaves) ?? Decimal.zero;
           final total = '${Utils.formatSmartDecimal(ttl)} $tradeSourceSymbol';
+          final totalFinalized = '${Utils.formatSmartDecimal(ttf)} $tradeSourceSymbol';
           final pl = Math.subtract(ttl, tradeCapital);
 
           return WidgetsTable(
@@ -250,8 +265,8 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
                   Text('Profit/Loss', style: TextStyle(fontWeight: FontWeight.bold)),
                   Text('', style: TextStyle(fontWeight: FontWeight.bold)),
                   WidgetsTextBalance(text: "${Utils.formatSmartDecimal(pl)} $tradeSourceSymbol", value: pl.toDouble(), selectable: true),
-                  Text('', style: TextStyle(fontWeight: FontWeight.bold)),
-                  Text('', style: TextStyle(fontWeight: FontWeight.bold)),
+                  Text('Total Finalized', style: TextStyle(fontWeight: FontWeight.bold)),
+                  WidgetsTextSelectable(totalFinalized, style: TextStyle(fontWeight: FontWeight.bold)),
                 ],
               ),
             ],
@@ -283,6 +298,27 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
     Decimal? total;
 
     for (final tx in txs) {
+      Decimal rate = _rateController.getStoredRate(tx.rrId, tradeSourceId);
+
+      if (rate == Decimal.fromInt(-9999) && _cachedRates[tx.rrId] != null) {
+        rate = _cachedRates[tx.rrId]!;
+      }
+
+      final amount = rate == Decimal.fromInt(-9999) ? Decimal.zero : tx.balance * rate;
+
+      if (rate != Decimal.fromInt(-9999)) {
+        total = (total ?? Decimal.zero) + amount;
+      }
+    }
+
+    return total;
+  }
+
+  Decimal? _getTotalFinalizedAmount(List<TransactionsModel> txs) {
+    Decimal? total;
+
+    for (final tx in txs) {
+      if (!tx.isFinalized) continue;
       Decimal rate = _rateController.getStoredRate(tx.rrId, tradeSourceId);
 
       if (rate == Decimal.fromInt(-9999) && _cachedRates[tx.rrId] != null) {

@@ -20,7 +20,6 @@ class TransactionsOverviewView extends StatefulWidget {
   final int filterMode;
   final int sortMode;
   final VoidCallback onStatusChanged;
-  final String panelsAction;
 
   const TransactionsOverviewView({
     super.key,
@@ -29,7 +28,6 @@ class TransactionsOverviewView extends StatefulWidget {
     required this.filterMode,
     required this.sortMode,
     required this.onStatusChanged,
-    required this.panelsAction,
   });
 
   @override
@@ -74,13 +72,6 @@ class _TransactionsOverviewViewState extends State<TransactionsOverviewView>
     groups = _processTx();
     groupKeys = groups.keys.toList();
 
-    if (widget.panelsAction.isNotEmpty) {
-      final open = widget.panelsAction == 'show' ? true : false;
-      for (final key in groups.keys) {
-        states.set("tx-group-overview-open-$key", open);
-      }
-    }
-
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _registerRates();
     });
@@ -102,8 +93,10 @@ class _TransactionsOverviewViewState extends State<TransactionsOverviewView>
       return;
     }
 
-    if (widget.panelsAction.isNotEmpty && oldWidget.panelsAction != widget.panelsAction) {
-      final open = widget.panelsAction == 'show' ? true : false;
+    final toggle = states.get("tx-toggle-panels", defaultValue: "");
+    if (toggle.isNotEmpty) {
+      final open = toggle == 'show';
+      states.remove("tx-toggle-panels");
       for (final key in groups.keys) {
         states.set("tx-group-overview-open-$key", open);
       }

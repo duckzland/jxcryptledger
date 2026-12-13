@@ -18,14 +18,12 @@ class TransactionsFinalizedView extends StatefulWidget {
   final Map<String, Map<TransactionsFlagsType, bool>> txsFlags;
   final int filterMode;
   final VoidCallback onStatusChanged;
-  final String panelsAction;
 
   const TransactionsFinalizedView({
     super.key,
     required this.transactions,
     required this.filterMode,
     required this.onStatusChanged,
-    required this.panelsAction,
     required this.txsFlags,
   });
 
@@ -64,13 +62,6 @@ class _TransactionsFinalizedViewState extends State<TransactionsFinalizedView>
 
     groups = _processTx();
     groupKeys = groups.keys.toList();
-
-    if (widget.panelsAction.isNotEmpty) {
-      final open = widget.panelsAction == 'show' ? true : false;
-      for (final key in groups.keys) {
-        states.set("tx-group-finalized-open-$key", open);
-      }
-    }
   }
 
   @override
@@ -89,8 +80,10 @@ class _TransactionsFinalizedViewState extends State<TransactionsFinalizedView>
       return;
     }
 
-    if (widget.panelsAction.isNotEmpty && oldWidget.panelsAction != widget.panelsAction) {
-      final open = widget.panelsAction == 'show' ? true : false;
+    final toggle = states.get("tx-toggle-panels", defaultValue: "");
+    if (toggle.isNotEmpty) {
+      final open = toggle == 'show';
+      states.remove("tx-toggle-panels");
       for (final key in groups.keys) {
         states.set("tx-group-finalized-open-$key", open);
       }

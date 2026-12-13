@@ -698,73 +698,85 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
   Widget _buildPanels() {
     return SizedBox(
       height: 38,
-      child: CustomScrollView(
-        scrollDirection: Axis.horizontal,
-        slivers: [
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: Row(
-              key: Key("panels-${widget.srid}-${widget.rrid}"),
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              spacing: 16,
-              children: [
-                if (isCapital)
-                  TransactionsWidgetsPanelItem(
-                    title: 'Total Capital',
-                    subtitle: '${Utils.formatSmartDecimal(_totalCapital)} $_sourceSymbol',
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return CustomScrollView(
+            scrollDirection: Axis.horizontal,
+            scrollBehavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+            slivers: [
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minWidth: constraints.maxWidth),
+                  child: Row(
+                    key: Key("panels-${widget.srid}-${widget.rrid}"),
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    spacing: 16,
+                    children: [
+                      if (isCapital)
+                        TransactionsWidgetsPanelItem(
+                          title: 'Total Capital',
+                          subtitle: '${Utils.formatSmartDecimal(_totalCapital)} $_sourceSymbol',
+                        ),
+
+                      if (_totalBalance != Decimal.zero || _totalSourceBalance != Decimal.zero)
+                        TransactionsWidgetsPanelItem(
+                          title: 'Total Balance',
+                          subtitle: isCapital
+                              ? '${Utils.formatSmartDecimal(_totalBalance)} $_sourceSymbol'
+                              : '${Utils.formatSmartDecimal(_totalSourceBalance)} $_sourceSymbol - ${Utils.formatSmartDecimal(_totalBalance)} $_resultSymbol',
+                        ),
+
+                      if (isCapital)
+                        TransactionsWidgetsPanelItem(
+                          title: 'Total Used',
+                          subtitle: '${Utils.formatSmartDecimal(_totalCapitalUsed)} $_sourceSymbol',
+                        ),
+
+                      if (!isCapital && _averageRate != Decimal.zero)
+                        TransactionsWidgetsPanelItem(title: 'Avg Rate', subtitle: Utils.formatSmartDecimal(_averageRate)),
+
+                      if (_totalProfit != Decimal.zero)
+                        TransactionsWidgetsPanelItem(
+                          title: 'Profit',
+                          subtitle: "${Utils.formatSmartDecimal(_totalProfit)} $_sourceSymbol",
+                          value: _totalProfit.toDouble(),
+                        ),
+
+                      if (_totalLoss != Decimal.zero)
+                        TransactionsWidgetsPanelItem(
+                          title: 'Loss',
+                          subtitle: Utils.formatSmartDecimal(_totalLoss),
+                          value: _totalLoss.toDouble(),
+                        ),
+
+                      if (_totalPL != Decimal.zero)
+                        TransactionsWidgetsPanelItem(
+                          title: 'Total P/L',
+                          subtitle: "${Utils.formatSmartDecimal(_totalPL)} $_sourceSymbol",
+                          value: _plPercentage.toDouble(),
+                        ),
+
+                      if (_plPercentage != Decimal.zero)
+                        TransactionsWidgetsPanelItem(
+                          title: 'P/L %',
+                          subtitle: '${Utils.formatSmartDecimal(_plPercentage, maxDecimals: 2)}%',
+                          value: _plPercentage.toDouble(),
+                        ),
+
+                      if (_totalGain != Decimal.zero)
+                        TransactionsWidgetsPanelItem(
+                          title: 'Total Gain',
+                          subtitle: "${Utils.formatSmartDecimal(_totalGain)} $_resultSymbol",
+                          value: _totalGain.toDouble(),
+                        ),
+                    ],
                   ),
-
-                if (_totalBalance != Decimal.zero || _totalSourceBalance != Decimal.zero)
-                  TransactionsWidgetsPanelItem(
-                    title: 'Total Balance',
-                    subtitle: isCapital
-                        ? '${Utils.formatSmartDecimal(_totalBalance)} $_sourceSymbol'
-                        : '${Utils.formatSmartDecimal(_totalSourceBalance)} $_sourceSymbol - ${Utils.formatSmartDecimal(_totalBalance)} $_resultSymbol',
-                  ),
-
-                if (isCapital)
-                  TransactionsWidgetsPanelItem(
-                    title: 'Total Used',
-                    subtitle: '${Utils.formatSmartDecimal(_totalCapitalUsed)} $_sourceSymbol',
-                  ),
-
-                if (!isCapital && _averageRate != Decimal.zero)
-                  TransactionsWidgetsPanelItem(title: 'Avg Rate', subtitle: Utils.formatSmartDecimal(_averageRate)),
-
-                if (_totalProfit != Decimal.zero)
-                  TransactionsWidgetsPanelItem(
-                    title: 'Profit',
-                    subtitle: "${Utils.formatSmartDecimal(_totalProfit)} $_sourceSymbol",
-                    value: _totalProfit.toDouble(),
-                  ),
-
-                if (_totalLoss != Decimal.zero)
-                  TransactionsWidgetsPanelItem(title: 'Loss', subtitle: Utils.formatSmartDecimal(_totalLoss), value: _totalLoss.toDouble()),
-
-                if (_totalPL != Decimal.zero)
-                  TransactionsWidgetsPanelItem(
-                    title: 'Total P/L',
-                    subtitle: "${Utils.formatSmartDecimal(_totalPL)} $_sourceSymbol",
-                    value: _plPercentage.toDouble(),
-                  ),
-
-                if (_plPercentage != Decimal.zero)
-                  TransactionsWidgetsPanelItem(
-                    title: 'P/L %',
-                    subtitle: '${Utils.formatSmartDecimal(_plPercentage, maxDecimals: 2)}%',
-                    value: _plPercentage.toDouble(),
-                  ),
-
-                if (_totalGain != Decimal.zero)
-                  TransactionsWidgetsPanelItem(
-                    title: 'Total Gain',
-                    subtitle: "${Utils.formatSmartDecimal(_totalGain)} $_resultSymbol",
-                    value: _totalGain.toDouble(),
-                  ),
-              ],
-            ),
-          ),
-        ],
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

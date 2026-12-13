@@ -127,7 +127,6 @@ void main() {
         filterMode: 0,
         sortMode: 0,
         onStatusChanged: () {},
-        panelsAction: '',
       ),
       TransactionsOverviewView(
         transactions: const [],
@@ -135,7 +134,6 @@ void main() {
         filterMode: 0,
         sortMode: 0,
         onStatusChanged: () {},
-        panelsAction: '',
       ),
       TransactionsJournalView(
         transactions: const [],
@@ -147,7 +145,6 @@ void main() {
         transactions: const [],
         sortMode: 0,
         onStatusChanged: () {},
-        panelsAction: '',
         txsFlags: commonFlags,
       ),
       TransactionsFinalizedView(
@@ -155,7 +152,6 @@ void main() {
         txsFlags: commonFlags,
         filterMode: 0,
         onStatusChanged: () {},
-        panelsAction: '',
       ),
     ];
 

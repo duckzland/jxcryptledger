@@ -375,22 +375,30 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
   Widget _buildPanels() {
     return SizedBox(
       height: 38,
-      child: CustomScrollView(
-        scrollDirection: Axis.horizontal,
-        slivers: [
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: Row(
-              key: Key("panels-${widget.id}"),
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              spacing: 16,
-              children: [
-                TransactionsWidgetsPanelItem(title: "Total Finalized", subtitle: _finalizedBalance.join(" • ")),
-                TransactionsWidgetsPanelItem(title: "Capital Used", subtitle: _finalizedCapital.join(" • ")),
-              ],
-            ),
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return CustomScrollView(
+            scrollDirection: Axis.horizontal,
+            scrollBehavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+            slivers: [
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minWidth: constraints.maxWidth),
+                  child: Row(
+                    key: Key("panels-${widget.id}"),
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    spacing: 16,
+                    children: [
+                      TransactionsWidgetsPanelItem(title: "Total Finalized", subtitle: _finalizedBalance.join(" • ")),
+                      TransactionsWidgetsPanelItem(title: "Capital Used", subtitle: _finalizedCapital.join(" • ")),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
