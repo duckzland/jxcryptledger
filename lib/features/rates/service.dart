@@ -124,7 +124,7 @@ class RatesService extends CoreBaseService<RatesModel, RatesRepository> with Rat
     final all = repo.extract();
     for (final r in all) {
       if (r.sourceId != 0 && r.targetId != 0) {
-        addQueue(r.sourceId, r.targetId);
+        addQueue(r.sourceId, r.targetId, force: true);
       }
     }
 
