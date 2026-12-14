@@ -6,8 +6,9 @@ class NotificationService {
   final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
 
   Future<void> init() async {
+    final sep = Platform.pathSeparator;
     final String exePath = File(Platform.resolvedExecutable).parent.path;
-    final String iconPath = Uri.file('$exePath/data/flutter_assets/assets/icon.png').toFilePath();
+    final String iconPath = '$exePath${sep}data${sep}flutter_assets${sep}assets${sep}icon.png';
 
     final windowsSettings = WindowsInitializationSettings(
       appName: 'JXLedger',
