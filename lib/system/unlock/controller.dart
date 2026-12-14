@@ -13,11 +13,6 @@ class SystemUnlockController extends ChangeNotifier {
   late CoreRuntimeClient client;
 
   Future<void> init() async {
-    if (kIsWeb) {
-      notifyListeners();
-      return;
-    }
-
     client = CoreLocator.getit<CoreRuntimeClient>();
     notifyListeners();
   }

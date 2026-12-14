@@ -222,7 +222,7 @@ class IpcClient {
 
         default:
           if (sessionKey == null) {
-            logger?.call("Refusing to process op without sessionKey: $op", "IPC");
+            logger?.call("Refusing to process op without sessionKey: $op ${currentPacket.action} ${currentPacket.key}", "IPC");
             break;
           }
 

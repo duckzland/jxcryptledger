@@ -45,7 +45,6 @@ class RatesService extends CoreBaseService<RatesModel, RatesRepository> with Rat
   @override
   Future<void> init() async {
     await repo.init();
-    await repo.cleanupOldRates();
     _detectSettings();
   }
 
@@ -64,6 +63,25 @@ class RatesService extends CoreBaseService<RatesModel, RatesRepository> with Rat
     isCustom = !endpoint.contains("coinmarketcap.com");
     isLegacy = endpoint.contains('v2');
     needAuth = isCustom || endpoint.contains("https://pro-api.coinmarketcap.com/v");
+  }
+
+  Future<void> cleanupOldRates({Duration olderThan = const Duration(days: 1)}) async {
+    final nowEpoch = DateTime.now().microsecondsSinceEpoch;
+    final keysToDelete = <dynamic>[];
+
+    for (int i = 0; i < repo.box.length; i++) {
+      final rate = repo.box.getAt(i);
+      if (rate != null) {
+        final ageMs = nowEpoch - rate.timestamp;
+        if (ageMs > olderThan.inMilliseconds) {
+          keysToDelete.add(repo.box.keyAt(i));
+        }
+      }
+    }
+
+    for (final key in keysToDelete) {
+      await repo.box.delete(key);
+    }
   }
 
   Future<void> deleteById(int sourceId, int targetId) async {

@@ -28,6 +28,9 @@ class CorePooler {
     final transactions = CoreLocator.getit<TransactionsService>();
     final market = CoreLocator.getit<MarketsService>();
 
+    logln("Cleaning old rates.", "POOLER");
+    rates.cleanupOldRates();
+
     logln("Registering used rates.", "POOLER");
     panels.scheduleRates();
     watchers.scheduleRates();

@@ -69,7 +69,6 @@ class CoreRuntimeClient extends CoreBaseRuntime with MixinsState {
   @override
   Future<void> shutdown() async {
     // Note: Had to wrap in try catch for each block to ensure we exit no matter what.
-
     try {
       if (CoreMode.isMain && CoreMode.isUnlocked) {
         await states.save();

@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/exceptions.dart';
@@ -121,6 +124,9 @@ class _WidgetsDialogsImportState extends State<WidgetsDialogsImport> {
         return;
       }
 
+      // Let Windows finish restoring HWND focus after closing the native file dialog
+      await Future.delayed(const Duration(milliseconds: 16));
+
       NavigatorState? navigator;
       void findNavigator(Element element) {
         if (navigator != null) return;
@@ -150,7 +156,7 @@ class _WidgetsDialogsImportState extends State<WidgetsDialogsImport> {
       try {
         await Future.wait([
           () async {
-            final json = await file.readAsString();
+            final json = await compute(_widgetsDialogsImportReadFile, file.path);
             await widget.onImport(json);
           }(),
           Future.delayed(const Duration(milliseconds: 100)),
@@ -201,3 +207,5 @@ class _WidgetsDialogsImportState extends State<WidgetsDialogsImport> {
     );
   }
 }
+
+Future<String> _widgetsDialogsImportReadFile(String path) => File(path).readAsString();
