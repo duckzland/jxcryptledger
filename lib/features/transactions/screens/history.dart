@@ -109,7 +109,9 @@ class _TransactionHistoryState extends State<TransactionHistory>
         break;
     }
 
-    if (_txsVersion == txController.version && widget.sortMode == oldWidget.sortMode) {
+    if (_txsVersion == txController.version &&
+        identical(oldWidget.transactions, widget.transactions) &&
+        widget.sortMode == oldWidget.sortMode) {
       return;
     }
 

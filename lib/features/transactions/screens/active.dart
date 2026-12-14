@@ -105,48 +105,39 @@ class _TransactionsActiveViewState extends State<TransactionsActiveView>
       return;
     }
 
-    if (widget.filterMode != oldWidget.filterMode) {
-      filteredTxs.clear();
-      sortKeys.clear();
-    }
-
-    if (widget.filterMode != oldWidget.filterMode || widget.sortMode != oldWidget.sortMode) {
-      _filterMode = widget.filterMode;
-      _sortMode = widget.sortMode;
-      groups = _processTx();
-      groupKeys = groups.keys.toList();
-
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _registerRates();
-      });
-
+    if (widget.filterMode == oldWidget.filterMode &&
+        identical(oldWidget.transactions, widget.transactions) &&
+        widget.sortMode == oldWidget.sortMode &&
+        _txsVersion == txController.version) {
       return;
     }
 
-    if (_txsVersion != txController.version) {
-      final oldGroups = groups;
+    final oldGroups = groups;
+    final oldVersion = _txsVersion;
 
-      txs = widget.transactions;
-      _txsVersion = txController.version;
+    filteredTxs.clear();
+    sortKeys.clear();
 
-      sortKeys.clear();
-      filteredTxs.clear();
-      groups = _processTx();
-      groupKeys = groups.keys.toList();
+    _txsVersion = txController.version;
+    _filterMode = widget.filterMode;
+    _sortMode = widget.sortMode;
 
-      WidgetsBinding.instance.addPostFrameCallback((_) {
+    txs = widget.transactions;
+    groups = _processTx();
+    groupKeys = groups.keys.toList();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (oldVersion != _txsVersion) {
         final tx = txController.findNew(oldItems: oldWidget.transactions, newItems: widget.transactions);
         final key = (tx != null) ? "${tx.srId}-${tx.rrId}" : scrollToGroupGetDifferenceKey(groups, oldGroups) ?? "";
         if (key != "") {
           states.set("tx-group-active-open-$key", true);
           scrollToGroup(key, groups, context);
         }
+      }
 
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          _registerRates();
-        });
-      });
-    }
+      _registerRates();
+    });
   }
 
   @override

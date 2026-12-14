@@ -90,23 +90,23 @@ class _TransactionsFinalizedViewState extends State<TransactionsFinalizedView>
       return;
     }
 
-    if (widget.filterMode != oldWidget.filterMode) {
-      _filterMode = widget.filterMode;
-      groups = _processTx();
-      groupKeys = groups.keys.toList();
-
+    if (widget.filterMode == oldWidget.filterMode &&
+        _txsVersion == txController.version &&
+        identical(oldWidget.transactions, widget.transactions)) {
       return;
     }
 
-    if (_txsVersion != txController.version) {
-      final oldGroups = groups;
+    final oldGroups = groups;
+    final oldVersion = _txsVersion;
 
-      txs = widget.transactions;
-      _txsVersion = txController.version;
+    _txsVersion = txController.version;
+    _filterMode = widget.filterMode;
 
-      groups = _processTx();
-      groupKeys = groups.keys.toList();
+    txs = widget.transactions;
+    groups = _processTx();
+    groupKeys = groups.keys.toList();
 
+    if (oldVersion != _txsVersion) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final tx = txController.findNew(oldItems: oldWidget.transactions, newItems: widget.transactions);
         final key = (tx != null) ? tx.rrId.toString() : scrollToGroupGetDifferenceKey(groups, oldGroups) ?? "";

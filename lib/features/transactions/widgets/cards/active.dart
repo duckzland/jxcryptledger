@@ -229,7 +229,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
       return;
     }
 
-    if (_txsVersion == txController.version || identical(oldWidget.transactions, widget.transactions)) {
+    if (_txsVersion == txController.version && identical(oldWidget.transactions, widget.transactions)) {
       return;
     }
 

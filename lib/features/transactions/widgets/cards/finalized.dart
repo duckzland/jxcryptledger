@@ -149,7 +149,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
       return;
     }
 
-    if (_txsVersion == txController.version || identical(oldWidget.transactions, widget.transactions)) {
+    if (_txsVersion == txController.version && identical(oldWidget.transactions, widget.transactions)) {
       return;
     }
 

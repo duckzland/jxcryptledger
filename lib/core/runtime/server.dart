@@ -285,12 +285,13 @@ class CoreRuntimeServer extends CoreBaseRuntime {
 
       CoreMode.isFirstRun = state.isFirstRun();
 
-      await bootServices();
-
       if (CoreMode.isFirstRun) {
         logln("First run detected, initializing vault", "RUNTIME");
+        await _settingsService.init();
         await _settingsService.save(SettingKey.vaultInitialized, "initialized");
       }
+
+      await bootServices();
 
       CoreMode.isUnlocked = true;
 

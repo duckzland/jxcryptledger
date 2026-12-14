@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-
 import '../../../core/locator.dart';
 import '../../../core/scrollto.dart';
 import '../../../mixins/scrollto_table.dart';
@@ -103,26 +102,18 @@ class _TransactionsJournalViewState extends State<TransactionsJournalView>
   void didUpdateWidget(covariant TransactionsJournalView oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    if (!mounted) {
+    if (!mounted ||
+        (_txsVersion == txController.version &&
+            identical(oldWidget.transactions, widget.transactions) &&
+            widget.filterMode == oldWidget.filterMode)) {
       return;
     }
 
-    if (widget.filterMode != oldWidget.filterMode) {
-      _filterMode = widget.filterMode;
-      txs = widget.transactions;
-      fxs = widget.txsFlags;
-      txs = _processTx();
-      tablePopulateData();
-      sortableApplySorting();
-      return;
-    }
-
-    if (_txsVersion == txController.version) {
-      return;
-    }
+    _filterMode = widget.filterMode;
 
     txs = widget.transactions;
     fxs = widget.txsFlags;
+    txs = _processTx();
 
     _txsVersion = txController.version;
 

@@ -33,9 +33,7 @@ void main() {
     locator.registerSingleton<CryptosController>(CryptosControllerFaker());
     locator.registerSingleton<RatesController>(RatesControllerFaker());
     locator.registerSingleton<StateController>(StateControllerFaker());
-    context = await TransactionsTestContext.open(
-      'transactions_feature_widgets_test',
-    );
+    context = await TransactionsTestContext.open('transactions_feature_widgets_test');
     locator.registerSingleton<TransactionsController>(context.controller);
   });
 
@@ -46,15 +44,8 @@ void main() {
 
   testWidgets('StatusText renders every transaction status', (tester) async {
     for (final status in TransactionStatus.values) {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(body: TransactionsWidgetsStatusText(status)),
-        ),
-      );
-      expect(
-        find.text(status.name[0].toUpperCase() + status.name.substring(1)),
-        findsOneWidget,
-      );
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: TransactionsWidgetsStatusText(status))));
+      expect(find.text(status.name[0].toUpperCase() + status.name.substring(1)), findsOneWidget);
     }
   });
 
@@ -62,11 +53,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: TransactionsWidgetsPanelItem(
-            title: 'Profit',
-            subtitle: '12.50 USD',
-            value: 12.5,
-          ),
+          body: TransactionsWidgetsPanelItem(title: 'Profit', subtitle: '12.50 USD', value: 12.5),
         ),
       ),
     );
@@ -75,43 +62,22 @@ void main() {
   });
 
   test('page view modes include all transaction screens', () {
-    expect(TransactionsViewMode.values.map((mode) => mode.name), [
-      'overview',
-      'active',
-      'journal',
-      'history',
-      'finalized',
-    ]);
+    expect(TransactionsViewMode.values.map((mode) => mode.name), ['overview', 'active', 'journal', 'history', 'finalized']);
   });
 
-  testWidgets('transactions page prompts for crypto data when unavailable', (
-    tester,
-  ) async {
+  testWidgets('transactions page prompts for crypto data when unavailable', (tester) async {
     await locator.unregister<CryptosController>();
-    locator.registerSingleton<CryptosController>(
-      CryptosControllerFaker.empty(),
-    );
+    locator.registerSingleton<CryptosController>(CryptosControllerFaker.empty());
 
-    await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: TransactionsPage())),
-    );
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: TransactionsPage())));
     await tester.pump();
 
     expect(find.text('Cryptocurrency data not available'), findsOneWidget);
-    expect(
-      find.text(
-        'You need to fetch the latest crypto list before adding transactions.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('You need to fetch the latest crypto list before adding transactions.'), findsOneWidget);
   });
 
-  testWidgets('transactions page shows its empty-database action screen', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: TransactionsPage())),
-    );
+  testWidgets('transactions page shows its empty-database action screen', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: TransactionsPage())));
     await tester.pump();
 
     expect(find.text('Add Transaction'), findsOneWidget);
@@ -121,38 +87,11 @@ void main() {
   testWidgets('transaction screens render empty states', (tester) async {
     final commonFlags = <String, Map<TransactionsFlagsType, bool>>{};
     final screens = <Widget>[
-      TransactionsActiveView(
-        transactions: const [],
-        txsFlags: commonFlags,
-        filterMode: 0,
-        sortMode: 0,
-        onStatusChanged: () {},
-      ),
-      TransactionsOverviewView(
-        transactions: const [],
-        txsFlags: commonFlags,
-        filterMode: 0,
-        sortMode: 0,
-        onStatusChanged: () {},
-      ),
-      TransactionsJournalView(
-        transactions: const [],
-        txsFlags: commonFlags,
-        filterMode: 0,
-        onStatusChanged: () {},
-      ),
-      TransactionHistory(
-        transactions: const [],
-        sortMode: 0,
-        onStatusChanged: () {},
-        txsFlags: commonFlags,
-      ),
-      TransactionsFinalizedView(
-        transactions: const [],
-        txsFlags: commonFlags,
-        filterMode: 0,
-        onStatusChanged: () {},
-      ),
+      TransactionsActiveView(transactions: const [], txsFlags: commonFlags, filterMode: 0, sortMode: 0, onStatusChanged: () {}),
+      TransactionsOverviewView(transactions: const [], txsFlags: commonFlags, filterMode: 0, sortMode: 0, onStatusChanged: () {}),
+      TransactionsJournalView(transactions: const [], txsFlags: commonFlags, filterMode: 0, onStatusChanged: () {}),
+      TransactionHistory(transactions: const [], sortMode: 0, onStatusChanged: () {}, txsFlags: commonFlags),
+      TransactionsFinalizedView(transactions: const [], txsFlags: commonFlags, sortMode: 0, onStatusChanged: () {}),
     ];
 
     const emptyMessages = [
@@ -164,9 +103,7 @@ void main() {
     ];
 
     for (var index = 0; index < screens.length; index++) {
-      await tester.pumpWidget(
-        MaterialApp(home: Scaffold(body: screens[index])),
-      );
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: screens[index])));
       await tester.pump();
       final message = emptyMessages[index];
       if (message != null) {
@@ -179,11 +116,7 @@ void main() {
   test('flags mixin reads precomputed flags for a canonical transaction', () {
     final flags = _FlagsHarness()
       ..fxs = {
-        tree.leaf.tid: {
-          TransactionsFlagsType.tradable: true,
-          TransactionsFlagsType.closable: false,
-          TransactionsFlagsType.hasLeaf: true,
-        },
+        tree.leaf.tid: {TransactionsFlagsType.tradable: true, TransactionsFlagsType.closable: false, TransactionsFlagsType.hasLeaf: true},
       };
 
     expect(flags.fxsIsTradable(tree.leaf), isTrue);

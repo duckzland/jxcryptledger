@@ -176,7 +176,7 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
       return;
     }
 
-    if (_txsVersion == txController.version || identical(oldWidget.transactions, widget.transactions)) {
+    if (_txsVersion == txController.version && identical(oldWidget.transactions, widget.transactions)) {
       return;
     }
 

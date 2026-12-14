@@ -82,7 +82,7 @@ class _TransactionsWidgetsCardsTreeState extends State<TransactionsWidgetsCardsT
 
     if (!mounted) return;
 
-    final txChanged = _txsVersion == txController.version;
+    final txChanged = _txsVersion == txController.version && identical(oldWidget.tx, widget.tx);
     final expandChanged = oldWidget.isExpanded != widget.isExpanded;
     final activeChanged = oldWidget.isActive != widget.isActive;
 
@@ -90,17 +90,15 @@ class _TransactionsWidgetsCardsTreeState extends State<TransactionsWidgetsCardsT
 
     _txsVersion = txController.version;
 
-    setState(() {
-      if (txChanged) {
-        _tx = widget.tx;
-      }
-      if (txChanged || activeChanged) {
-        _calculateColor();
-      }
-      if (expandChanged) {
-        _expanded = widget.isExpanded;
-      }
-    });
+    if (txChanged) {
+      _tx = widget.tx;
+    }
+    if (txChanged || activeChanged) {
+      _calculateColor();
+    }
+    if (expandChanged) {
+      _expanded = widget.isExpanded;
+    }
   }
 
   @override
