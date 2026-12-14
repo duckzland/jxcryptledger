@@ -41,7 +41,11 @@ void main() {
   });
 }
 
+// @TODO: These faker must go and use the actual services for good testing.
 class _RatesServiceFake implements RatesService {
+  @override
+  Future<void> cleanupOldRates({Duration olderThan = const Duration(days: 1)}) async {}
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

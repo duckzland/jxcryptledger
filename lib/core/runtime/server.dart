@@ -273,39 +273,31 @@ class CoreRuntimeServer extends CoreBaseRuntime {
       return IpcStatusUnlock.error;
     }
 
-    final IpcStatusUnlock state = await ipcServer.handler!.database.unlock(keyBytes);
-
-    if (!state.isUnlocked()) {
-      return state;
-    }
-
-    ipcClient.localKey = keyBytes;
-    ipcClient.sessionKey ??= ipcServer.sessionKey;
-
     try {
+      final IpcStatusUnlock state = await ipcServer.handler!.database.unlock(keyBytes);
+
+      if (!state.isUnlocked()) {
+        return state;
+      }
+
+      ipcClient.localKey = keyBytes;
+      ipcClient.sessionKey ??= ipcServer.sessionKey;
+
+      CoreMode.isFirstRun = state.isFirstRun();
+
       await bootServices();
-    } catch (e) {
-      logln("Failed to initialize services: $e", "RUNTIME");
-      return IpcStatusUnlock.error;
-    }
 
-    if (!state.isFirstRun()) {
-      CoreMode.isFirstRun = false;
-    }
-
-    if (state.isFirstRun()) {
-      CoreMode.isFirstRun = true;
-      try {
+      if (CoreMode.isFirstRun) {
         logln("First run detected, initializing vault", "RUNTIME");
         await _settingsService.save(SettingKey.vaultInitialized, "initialized");
-      } catch (e) {
-        logln("Failed to initialize vault: $e", "RUNTIME");
-        return IpcStatusUnlock.error;
       }
+
+      CoreMode.isUnlocked = true;
+
+      return state;
+    } catch (e) {
+      logln("Failed to initialize vault: $e", "RUNTIME");
+      return IpcStatusUnlock.error;
     }
-
-    CoreMode.isUnlocked = true;
-
-    return state;
   }
 }
