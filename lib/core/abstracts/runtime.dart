@@ -31,12 +31,12 @@ abstract class CoreBaseRuntime with IpcMixinsBroadcaster {
   Future<void> shutdown();
 
   Future<void> setup() async {
+    final sep = Platform.pathSeparator;
     final home = Platform.isWindows ? (Platform.environment['USERPROFILE'] ?? '.') : (Platform.environment['HOME'] ?? '.');
-    final docsPath = Uri.file('$home/Documents').toFilePath();
+    final subDir = (kDebugMode || kProfileMode) ? 'jxledger${sep}dev' : 'jxledger${sep}live';
 
-    final subDir = (kDebugMode || kProfileMode) ? 'jxledger/dev' : 'jxledger/live';
-    CoreMode.path = Uri.file('$docsPath/$subDir').toFilePath();
-    CoreMode.ipcPipeName = Uri.file('${CoreMode.path}/jxledger.sock').toFilePath();
+    CoreMode.path = '$home${sep}Documents$sep$subDir';
+    CoreMode.ipcPipeName = '${CoreMode.path}${sep}jxledger.sock';
 
     final newDir = Directory(CoreMode.path);
     if (!await newDir.exists()) {
