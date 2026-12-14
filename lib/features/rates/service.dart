@@ -103,7 +103,6 @@ class RatesService extends CoreBaseService<RatesModel, RatesRepository> with Rat
 
   void addQueue(int sourceId, int targetId, {bool force = false}) {
     if (!isValidPair(sourceId, targetId)) return;
-    if (!force && (repo.get("$sourceId-$targetId") != null || repo.get("$targetId-$sourceId") != null)) return;
 
     if (_queue.contains((sourceId, targetId)) || _inProcessQueue.contains((sourceId, targetId))) return;
     if (_queue.contains((targetId, sourceId)) || _inProcessQueue.contains((targetId, sourceId))) return;
@@ -124,7 +123,7 @@ class RatesService extends CoreBaseService<RatesModel, RatesRepository> with Rat
     final all = repo.extract();
     for (final r in all) {
       if (r.sourceId != 0 && r.targetId != 0) {
-        addQueue(r.sourceId, r.targetId, force: true);
+        addQueue(r.sourceId, r.targetId);
       }
     }
 
