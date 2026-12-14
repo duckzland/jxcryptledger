@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:jxledger/ipc/protocol/event.dart';
+
 
 import '../../app/constants.dart';
 import '../../app/theme.dart';
@@ -8,6 +8,7 @@ import '../../core/mode.dart';
 import '../../core/locator.dart';
 import '../../ipc/client.dart';
 import '../../ipc/mixins/broadcaster.dart';
+import '../../ipc/protocol/event.dart';
 import '../../ipc/server.dart';
 import '../../widgets/backgrounds/gridorbs.dart';
 import '../../widgets/buttons/action.dart';

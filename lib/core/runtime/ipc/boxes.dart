@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:hive_ce/hive_ce.dart';
-import 'package:jxledger/ipc/abstracts/boxes.dart';
+
 
 import '../../../../features/archives/model.dart';
 import '../../../../features/cryptos/model.dart';
@@ -13,6 +13,7 @@ import '../../../../features/watchboard/panels/model.dart';
 import '../../../../features/watchboard/tickers/model.dart';
 import '../../../../features/watchboard/markets/model.dart';
 import '../../../../features/watchers/model.dart';
+import '../../../ipc/abstracts/boxes.dart';
 import '../../../ipc/status/unlock.dart';
 import '../../../system/settings/keys.dart';
 import '../../../system/settings/model.dart';

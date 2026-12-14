@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jxledger/app/theme.dart';
 
+
+import '../../../app/theme.dart';
 import '../../../widgets/text/balance.dart';
 
 class TransactionsWidgetsPanelItem extends StatelessWidget {

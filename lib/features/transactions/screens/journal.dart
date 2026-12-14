@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jxledger/widgets/table/row.dart';
+
 
 import '../../../core/locator.dart';
 import '../../../core/scrollto.dart';
@@ -9,6 +9,7 @@ import '../../../mixins/state.dart';
 import '../../../mixins/table.dart';
 import '../../../widgets/panel.dart';
 import '../../../widgets/table/column.dart';
+import '../../../widgets/table/row.dart';
 import '../../../widgets/table/table.dart';
 import '../../../widgets/virtualized/table.dart';
 import '../../../widgets/text/selectable.dart';
