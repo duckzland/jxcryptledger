@@ -106,7 +106,7 @@ class CoreDecimal implements Comparable<CoreDecimal> {
         i++;
         if (i >= len) throw FormatException('$source is not a valid format');
         final expStr = source.substring(i);
-        // Validate strict exponent format (optional +/- followed by digits only)
+
         var ei = 0;
         if (expStr.codeUnitAt(0) == 45 || expStr.codeUnitAt(0) == 43) ei++;
         if (ei >= expStr.length) throw FormatException('$source is not a valid format');
@@ -161,14 +161,12 @@ class CoreDecimal implements Comparable<CoreDecimal> {
     var v = _value;
     var s = _scale;
 
-    // Fast batch strip 8 trailing zeros at a time (huge win on scale=18 divisions)
     final p8 = _pow10(8);
     while (v.remainder(p8) == _i0) {
       v ~/= p8;
       s -= 8;
     }
 
-    // Strip remaining 1..7 trailing zeros on raw BigInt without allocating CoreDecimal
     while (!v.isOdd && v.remainder(_i10) == _i0) {
       v ~/= _i10;
       s--;

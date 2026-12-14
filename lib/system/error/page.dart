@@ -30,7 +30,9 @@ class _SystemErrorPageState extends State<SystemErrorPage> {
       body: WidgetsBackgroundsGridOrbs(
         child: Stack(
           children: [
-            Center(child: WidgetsPanel(child: SizedBox(width: 320, child: _buildErrorUI()))),
+            Center(
+              child: WidgetsPanel(child: SizedBox(width: 320, child: _buildErrorUI())),
+            ),
             Align(
               alignment: Alignment.bottomRight,
               child: Padding(
@@ -63,26 +65,6 @@ class _SystemErrorPageState extends State<SystemErrorPage> {
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 16, color: AppTheme.textMuted),
         ),
-        // WidgetsButton(
-        //   label: "Exit App",
-        //   initialState: WidgetsButtonActionState.action,
-        //   evaluator: (s) => s.action(),
-        //   onPressed: (s) async {
-        //     s.progress();
-        //     WidgetsBinding.instance.addPostFrameCallback((_) {
-        //       // Exit depending on platform
-        //       try {
-        //         if (Platform.isAndroid) {
-        //           SystemNavigator.pop();
-        //         } else {
-        //           exit(0);
-        //         }
-        //       } catch (_) {
-        //         exit(0);
-        //       }
-        //     });
-        //   },
-        // ),
       ],
     );
   }
