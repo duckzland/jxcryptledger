@@ -89,17 +89,13 @@ class RatesService extends CoreBaseService<RatesModel, RatesRepository> with Rat
     await repo.delete("$sourceId-$targetId");
   }
 
-  Decimal getStoredRate(int sourceId, int targetId, {bool throwable = false}) {
+  Decimal getStoredRate(int sourceId, int targetId) {
     // Source and target is the same coin the rate is always 1
     if (sourceId == targetId) {
       return Decimal.one;
     }
 
-    if (!throwable) {
-      if (!isValidPair(sourceId, targetId)) return Decimal.fromInt(-9999);
-    } else {
-      validateIds(sourceId, targetId);
-    }
+    if (!isValidPair(sourceId, targetId)) return Decimal.fromInt(-9999);
 
     final existing = repo.get("$sourceId-$targetId");
     return existing?.rate ?? Decimal.fromInt(-9999);

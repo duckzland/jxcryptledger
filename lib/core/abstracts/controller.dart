@@ -7,7 +7,6 @@ import '../../ipc/protocol/event.dart';
 import '../../ipc/mixins/broadcaster.dart';
 import '../../ipc/server.dart';
 import '../locator.dart';
-import '../mode.dart';
 import '../mixins/box.dart';
 import 'models/with_id.dart';
 import 'repository.dart';
@@ -54,18 +53,16 @@ abstract class CoreBaseController<T extends CoreModelWithId, R extends CoreBaseR
 
   @override
   void load() {
-    version++;
     start();
     debounceNotify();
   }
 
   void debounceNotify() {
-    if (!CoreMode.isServer) {
-      _notifyTimer?.cancel();
-      _notifyTimer = Timer(Duration(milliseconds: 32), () {
-        notifyListeners();
-      });
-    }
+    _notifyTimer?.cancel();
+    _notifyTimer = Timer(Duration(milliseconds: 32), () {
+      version++;
+      notifyListeners();
+    });
   }
 
   T? findNew({List<T>? oldItems, List<T>? newItems}) {

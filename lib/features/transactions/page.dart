@@ -1,9 +1,9 @@
-import 'package:jxledger/core/log.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:jxledger/app/content.dart';
 
+import '../../app/content.dart';
 import '../../app/layout.dart';
 import '../../core/locator.dart';
+import '../../core/log.dart';
 import '../../mixins/action_bar.dart';
 import '../../mixins/actionable.dart';
 import '../../mixins/state.dart';
@@ -92,6 +92,7 @@ class TransactionsPageState extends State<TransactionsPage>
     if (_txsVersion != txController.version) {
       setState(() {
         txs = txController.items;
+        fxs = {};
         fxsRebuild();
         _txsVersion = txController.version;
       });

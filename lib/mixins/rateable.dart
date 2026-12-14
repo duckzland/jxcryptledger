@@ -127,7 +127,7 @@ mixin MixinsRateable<T extends StatefulWidget> on State<T> {
   }
 
   void rateableAddToQueue(int source, int target, bool force) {
-    final rate = rateableController.getStoredRate(source, target, throwable: true);
+    final rate = rateableController.getStoredRate(source, target);
     if (rate == Decimal.fromInt(-9999)) {
       rateableController.addQueue(source, target, force: force);
     }

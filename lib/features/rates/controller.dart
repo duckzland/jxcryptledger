@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:decimal/decimal.dart';
 
+import '../../app/exceptions.dart';
 import '../../core/abstracts/controller.dart';
 import '../../ipc/status/op.dart';
 import '../../ipc/protocol/event.dart';
@@ -61,10 +62,16 @@ class RatesController extends CoreBaseController<RatesModel, RatesRepository> wi
       return Decimal.one;
     }
 
-    if (!throwable) {
-      if (!isValidPair(sourceId, targetId)) return Decimal.fromInt(-9999);
-    } else {
-      validateIds(sourceId, targetId);
+    if (!isValidPair(sourceId, targetId)) {
+      if (!throwable) {
+        return Decimal.fromInt(-9999);
+      }
+
+      throw NetworkingException(
+        AppErrorCode.netInvalidRatePayload,
+        'Invalid rate pair: $sourceId -> $targetId',
+        "One of the selected cryptocurrencies is not valid.",
+      );
     }
 
     final existing = repo.get("$sourceId-$targetId");

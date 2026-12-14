@@ -7,10 +7,14 @@ class CryptosRepository extends CoreBaseRepository<CryptosModel> with CoreMixins
   String get boxName => 'cryptos_box';
 
   Map<int, String>? _symbolCache;
+  Set<int>? _idCache;
+  Map<String, int>? _symbolToIdCache;
 
   @override
   void onAction() {
     _symbolCache = null;
+    _idCache = null;
+    _symbolToIdCache = null;
   }
 
   @override
@@ -20,24 +24,23 @@ class CryptosRepository extends CoreBaseRepository<CryptosModel> with CoreMixins
     return box.get(key);
   }
 
+  Set<int> getIdMap() {
+    return _idCache ??= {for (final c in box.values.cast<CryptosModel>()) c.uuid};
+  }
+
+  Map<int, String> getSymbolMap() {
+    return _symbolCache ??= {for (final c in box.values.cast<CryptosModel>()) c.uuid: c.symbol};
+  }
+
   String? getSymbol(int id) {
     return getSymbolMap()[id];
   }
 
-  Map<int, String> getSymbolMap() {
-    if (_symbolCache != null) return _symbolCache!;
-    final all = box.values.cast<CryptosModel>();
-    _symbolCache = {for (var c in all) c.uuid: c.symbol};
-    return _symbolCache!;
+  Map<String, int> getSymbolToIdMap() {
+    return _symbolToIdCache ??= {for (final c in box.values.cast<CryptosModel>()) c.symbol: c.uuid};
   }
 
   int? getIdBySymbol(String symbol) {
-    final map = getSymbolMap();
-    for (final entry in map.entries) {
-      if (entry.value == symbol) {
-        return entry.key;
-      }
-    }
-    return null;
+    return getSymbolToIdMap()[symbol];
   }
 }
