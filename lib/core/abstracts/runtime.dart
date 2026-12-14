@@ -3,8 +3,6 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 import '../../app/router.dart';
 import '../../ipc/client.dart';
@@ -33,10 +31,12 @@ abstract class CoreBaseRuntime with IpcMixinsBroadcaster {
   Future<void> shutdown();
 
   Future<void> setup() async {
-    final dir = await getApplicationDocumentsDirectory();
+    final home = Platform.isWindows ? (Platform.environment['USERPROFILE'] ?? '.') : (Platform.environment['HOME'] ?? '.');
+    final docsPath = Uri.file('$home/Documents').toFilePath();
 
-    CoreMode.path = (kDebugMode || kProfileMode) ? p.normalize('${dir.path}/jxledger/dev') : p.normalize('${dir.path}/jxledger/live');
-    CoreMode.ipcPipeName = p.normalize('${CoreMode.path}/jxledger.sock');
+    final subDir = (kDebugMode || kProfileMode) ? 'jxledger/dev' : 'jxledger/live';
+    CoreMode.path = Uri.file('$docsPath/$subDir').toFilePath();
+    CoreMode.ipcPipeName = Uri.file('${CoreMode.path}/jxledger.sock').toFilePath();
 
     final newDir = Directory(CoreMode.path);
     if (!await newDir.exists()) {

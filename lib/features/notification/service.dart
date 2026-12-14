@@ -1,13 +1,13 @@
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'dart:io';
-import 'package:path/path.dart' as p;
+
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 class NotificationService {
   final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
 
   Future<void> init() async {
     final String exePath = File(Platform.resolvedExecutable).parent.path;
-    final String iconPath = p.join(exePath, 'data', 'flutter_assets', 'assets', 'icon.png');
+    final String iconPath = Uri.file('$exePath/data/flutter_assets/assets/icon.png').toFilePath();
 
     final windowsSettings = WindowsInitializationSettings(
       appName: 'JXLedger',
