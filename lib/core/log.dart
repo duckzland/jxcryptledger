@@ -1,17 +1,14 @@
 import 'dart:io';
-import 'package:intl/intl.dart';
 
 import 'mode.dart';
-
-final DateFormat _fmt = DateFormat('HH:mm:ss.SSSSSS');
 
 const bool isProd = bool.fromEnvironment('dart.vm.product');
 
 void logln(String message, [String group = "CORE"]) {
   if (isProd) return;
 
-  String prefix = CoreMode.isServer ? "SRV" : "CLT";
-  final ts = _fmt.format(DateTime.now());
+  final prefix = CoreMode.isServer ? "SRV" : "CLT";
+  final ts = DateTime.now().toIso8601String().substring(11, 26);
 
   if (CoreMode.isServer) {
     try {
