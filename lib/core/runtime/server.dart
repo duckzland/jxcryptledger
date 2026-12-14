@@ -279,10 +279,17 @@ class CoreRuntimeServer extends CoreBaseRuntime {
       return state;
     }
 
-    if (!state.isFirstRun()) {
-      ipcClient.localKey = keyBytes;
-      ipcClient.sessionKey ??= ipcServer.sessionKey;
+    ipcClient.localKey = keyBytes;
+    ipcClient.sessionKey ??= ipcServer.sessionKey;
+
+    try {
       await bootServices();
+    } catch (e) {
+      logln("Failed to initialize services: $e", "RUNTIME");
+      return IpcStatusUnlock.error;
+    }
+
+    if (!state.isFirstRun()) {
       CoreMode.isFirstRun = false;
     }
 
@@ -290,9 +297,6 @@ class CoreRuntimeServer extends CoreBaseRuntime {
       CoreMode.isFirstRun = true;
       try {
         logln("First run detected, initializing vault", "RUNTIME");
-        ipcClient.localKey = keyBytes;
-        ipcClient.sessionKey ??= ipcServer.sessionKey;
-        await bootServices();
         await _settingsService.save(SettingKey.vaultInitialized, "initialized");
       } catch (e) {
         logln("Failed to initialize vault: $e", "RUNTIME");
