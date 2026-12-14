@@ -1,3 +1,3 @@
-import 'package:decimal/decimal.dart';
+import 'package:jxledger/core/decimal.dart';
 
-Decimal d(String value) => Decimal.parse(value);
+CoreDecimal d(String value) => CoreDecimal.parse(value);

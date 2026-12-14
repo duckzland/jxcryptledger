@@ -18,7 +18,7 @@ void main() {
   tearDown(() async => locator.reset());
 
   testWidgets('ScrollTo moves to start and end', (tester) async {
-    final scroll = ScrollTo('scroll-ux');
+    final scroll = CoreScrollTo('scroll-ux');
     addTearDown(scroll.dispose);
 
     await tester.pumpWidget(

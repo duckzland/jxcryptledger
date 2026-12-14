@@ -1,10 +1,9 @@
-import 'package:decimal/decimal.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../app/exceptions.dart';
 import '../../core/abstracts/controller.dart';
-import '../../core/math.dart';
+import '../../core/decimal.dart';
 import '../../core/mixins/controllers/exportable.dart';
 import '../../core/mixins/controllers/id_generator.dart';
 import '../../core/mixins/controllers/rateable.dart';
@@ -289,30 +288,30 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
     return TransactionsHelper.collectAllRoots(rtxsMap: repo.getIndexedRootMap());
   }
 
-  Map<int, Decimal> collectBranchActiveAmount(TransactionsModel tx) {
+  Map<int, CoreDecimal> collectBranchActiveAmount(TransactionsModel tx) {
     final txs = TransactionsHelper.collectAllLeaves(tx, ctxsMap: repo.getIndexedParentMap());
 
-    final Map<int, Decimal> branchAmounts = {};
+    final Map<int, CoreDecimal> branchAmounts = {};
 
     for (final rtx in txs) {
       if ((rtx.isActive || rtx.isPartial) && rtx.tid != tx.tid) {
         final key = rtx.rrId;
-        branchAmounts[key] = Math.add(branchAmounts[key] ?? Decimal.zero, rtx.balance);
+        branchAmounts[key] = (branchAmounts[key] ?? CoreDecimal.zero) + rtx.balance;
       }
     }
 
     return branchAmounts;
   }
 
-  Map<int, Decimal> collectBranchFinalizedAmount(TransactionsModel tx) {
+  Map<int, CoreDecimal> collectBranchFinalizedAmount(TransactionsModel tx) {
     final txs = TransactionsHelper.collectAllLeaves(tx, ctxsMap: repo.getIndexedParentMap());
 
-    final Map<int, Decimal> branchAmounts = {};
+    final Map<int, CoreDecimal> branchAmounts = {};
 
     for (final rtx in txs) {
       if ((rtx.isFinalized) && rtx.tid != tx.tid) {
         final key = rtx.rrId;
-        branchAmounts[key] = Math.add(branchAmounts[key] ?? Decimal.zero, rtx.balance);
+        branchAmounts[key] = (branchAmounts[key] ?? CoreDecimal.zero) + rtx.balance;
       }
     }
 

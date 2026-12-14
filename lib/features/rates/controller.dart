@@ -1,9 +1,8 @@
 import 'dart:async';
 
-import 'package:decimal/decimal.dart';
-
 import '../../app/exceptions.dart';
 import '../../core/abstracts/controller.dart';
+import '../../core/decimal.dart';
 import '../../ipc/status/op.dart';
 import '../../ipc/protocol/event.dart';
 
@@ -57,14 +56,14 @@ class RatesController extends CoreBaseController<RatesModel, RatesRepository> wi
     }
   }
 
-  Decimal getStoredRate(int sourceId, int targetId, {bool throwable = false}) {
+  CoreDecimal getStoredRate(int sourceId, int targetId, {bool throwable = false}) {
     if (sourceId == targetId) {
-      return Decimal.one;
+      return CoreDecimal.one;
     }
 
     if (!isValidPair(sourceId, targetId)) {
       if (!throwable) {
-        return Decimal.fromInt(-9999);
+        return CoreDecimal.fromInt(-9999);
       }
 
       throw NetworkingException(
@@ -75,7 +74,7 @@ class RatesController extends CoreBaseController<RatesModel, RatesRepository> wi
     }
 
     final existing = repo.get("$sourceId-$targetId");
-    return existing?.rate ?? Decimal.fromInt(-9999);
+    return existing?.rate ?? CoreDecimal.fromInt(-9999);
   }
 
   void addQueue(int sourceId, int targetId, {bool force = true}) {

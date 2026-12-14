@@ -1,6 +1,6 @@
-import 'package:decimal/decimal.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/decimal.dart';
 import '../../../core/locator.dart';
 import '../../../core/utils.dart';
 import '../../../mixins/state.dart';
@@ -88,7 +88,7 @@ class TransactionsDialogsDetails extends StatelessWidget with MixinsState {
     final rootSymbol = _cryptosController.getSymbol(root?.srId ?? 0);
     final txsMap = _txController.getIndexedMap();
     final capitalUsed = _calc.totalCapitalUsed(tx, txsMap: txsMap);
-    final comp = Utils.sanitizeFractalDecimal(_calc.totalCompoundedProfitLoss(tx, txsMap: txsMap));
+    final comp = CoreUtils.sanitizeFractalDecimal(_calc.totalCompoundedProfitLoss(tx, txsMap: txsMap));
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -111,17 +111,17 @@ class TransactionsDialogsDetails extends StatelessWidget with MixinsState {
 
             WidgetsHeader(title: "${tx.balanceText} $rrSymbol", subtitle: "Balance", reversed: true, selectable: true),
 
-            if (!tx.isCapital && capitalUsed > Decimal.zero)
+            if (!tx.isCapital && capitalUsed > CoreDecimal.zero)
               WidgetsHeader(
-                title: "${Utils.formatSmartDecimal(capitalUsed)} $rootSymbol",
+                title: "${CoreUtils.formatSmartDecimal(capitalUsed)} $rootSymbol",
                 subtitle: "Capital Used",
                 reversed: true,
                 selectable: true,
               ),
 
-            if (comp > Decimal.zero)
+            if (comp > CoreDecimal.zero)
               WidgetsHeader(
-                title: "${Utils.formatSmartDecimal(comp)} $rrSymbol",
+                title: "${CoreUtils.formatSmartDecimal(comp)} $rrSymbol",
                 subtitle: "Comp. Profit",
                 reversed: true,
                 selectable: true,

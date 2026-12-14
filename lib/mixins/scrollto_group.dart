@@ -4,7 +4,7 @@ import '../core/scrollto.dart';
 import '../core/abstracts/models/with_id.dart';
 
 mixin MixinsScrollToGroup<T extends StatefulWidget, K extends CoreModelWithId> {
-  ScrollTo get scrollToUtil;
+  CoreScrollTo get scrollToUtil;
 
   double scrollToGroupGetGroupHeight(String id, List<K> txs, double currentWidth);
   double scrollToGroupGetSeparatorHeight();

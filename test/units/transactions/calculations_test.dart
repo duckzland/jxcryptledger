@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
-import 'package:decimal/decimal.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
-import 'package:jxledger/core/math.dart';
+import 'package:jxledger/core/decimal.dart';
 import 'package:jxledger/features/rates/controller.dart';
 import 'package:jxledger/features/transactions/calculations.dart';
 import 'package:jxledger/features/transactions/helper.dart';
@@ -44,7 +44,7 @@ void main() {
   group('spreadAmount and spreadByWeights', () {
     test('allocates canonical balances exactly and conserves the total', () {
       final txs = [tree.root, tree.tx3, tree.leaf];
-      final amount = txs.fold<Decimal>(Decimal.zero, (sum, tx) => sum + tx.balance);
+      final amount = txs.fold<CoreDecimal>(CoreDecimal.zero, (sum, tx) => sum + tx.balance);
 
       expect(calc.spreadAmount(amount, txs), {for (final tx in txs) tx.tid: tx.balance});
 
@@ -74,19 +74,21 @@ void main() {
       });
 
       expect(allocations[tree.root.tid], d('50'));
-      expect(allocations[tree.tx3.tid], Decimal.zero);
+      expect(allocations[tree.tx3.tid], CoreDecimal.zero);
       expect(allocations[tree.leaf.tid], d('150'));
-      expect(allocations[tree.tx1.tid], Decimal.zero);
+      expect(allocations[tree.tx1.tid], CoreDecimal.zero);
       expect(allocations.containsKey('not-in-tree'), isFalse);
-      expect(allocations.values.fold<Decimal>(Decimal.zero, (sum, value) => sum + value), d('200'));
+      expect(allocations.values.fold<CoreDecimal>(CoreDecimal.zero, (sum, value) => sum + value), d('200'));
     });
 
     test('supports lazy inputs and returns zeros for zero weights or balances', () {
       final txs = [tree.root, tree.tx1];
       final lazyTxs = txs.where((tx) => tx.tid != tree.tx1.tid);
 
-      expect(calc.spreadByWeights(d('100'), lazyTxs, {tree.root.tid: Decimal.zero, tree.tx1.tid: d('-10')}), {tree.root.tid: Decimal.zero});
-      expect(calc.spreadAmount(d('100'), [tree.tx1, tree.tx2]), {tree.tx1.tid: Decimal.zero, tree.tx2.tid: Decimal.zero});
+      expect(calc.spreadByWeights(d('100'), lazyTxs, {tree.root.tid: CoreDecimal.zero, tree.tx1.tid: d('-10')}), {
+        tree.root.tid: CoreDecimal.zero,
+      });
+      expect(calc.spreadAmount(d('100'), [tree.tx1, tree.tx2]), {tree.tx1.tid: CoreDecimal.zero, tree.tx2.tid: CoreDecimal.zero});
       expect(calc.spreadAmount(d('100'), tree.transactions.take(0)), isEmpty);
     });
   });
@@ -95,12 +97,12 @@ void main() {
     test('averages canonical exchange rates in either direction', () {
       final txs = [tree.tx1, tree.tx2];
 
-      final expectedForward = Math.divide(txs[0].rate + txs[1].rate, d('2')).toDouble();
-      final expectedReverse = Math.divide(txs[0].reverseRate + txs[1].reverseRate, d('2')).toDouble();
+      final expectedForward = ((txs[0].rate + txs[1].rate) / d('2')).toDouble();
+      final expectedReverse = ((txs[0].reverseRate + txs[1].reverseRate) / d('2')).toDouble();
 
       expect(calc.averageExchangedRate(txs).toDouble(), closeTo(expectedForward, 1e-12));
       expect(calc.averageExchangedRate(txs, reverse: true).toDouble(), closeTo(expectedReverse, 1e-12));
-      expect(calc.averageExchangedRate([]), Decimal.zero);
+      expect(calc.averageExchangedRate([]), CoreDecimal.zero);
 
       report.add(measure('averageExchangedRate', () => calc.averageExchangedRate(txs)));
     });
@@ -110,10 +112,10 @@ void main() {
       expect(calc.totalActiveSourceBalance(tree.transactions), d('40910.345517214921620106'));
       expect(calc.totalBalance(tree.transactions), d('48923.691495191291089153'));
       expect(calc.totalActiveBalance(tree.transactions), d('48923.691495191291089153'));
-      expect(calc.totalFinalizedBalance(tree.transactions), Decimal.zero);
-      expect(calc.totalCapitalAmount(tree.transactions), Decimal.zero);
-      expect(calc.totalSourceBalance([]), Decimal.zero);
-      expect(calc.totalBalance([]), Decimal.zero);
+      expect(calc.totalFinalizedBalance(tree.transactions), CoreDecimal.zero);
+      expect(calc.totalCapitalAmount(tree.transactions), CoreDecimal.zero);
+      expect(calc.totalSourceBalance([]), CoreDecimal.zero);
+      expect(calc.totalBalance([]), CoreDecimal.zero);
 
       report.add(measure('totalSourceBalance', () => calc.totalSourceBalance(tree.transactions)));
       report.add(measure('totalActiveSourceBalance', () => calc.totalActiveSourceBalance(tree.transactions)));
@@ -127,7 +129,7 @@ void main() {
       expect(calc.totalReturnedBalances(tree.transactions), isEmpty);
       expect(calc.totalReturnedBalances([]), isEmpty);
 
-      final closedLeaf = tree.leaf.copyWith(status: 3, balance: Decimal.zero);
+      final closedLeaf = tree.leaf.copyWith(status: 3, balance: CoreDecimal.zero);
       final updatedTxs = [
         for (final tx in tree.transactions)
           if (tx.tid == closedLeaf.tid) closedLeaf else tx,
@@ -144,17 +146,17 @@ void main() {
     test('separates profit, loss, and net P/L for canonical active branches', () {
       final txs = [tree.root, tree.tx3, tree.leaf];
 
-      expect(calc.totalProfit(txs, Decimal.one), d('3971.4745'));
-      expect(calc.totalLoss(txs, Decimal.one), d('-615.13'));
-      expect(calc.totalProfitLoss(txs, Decimal.one), d('3356.3445'));
-      expect(calc.totalProfitLoss(txs, Decimal.one, reverse: true), d('3356.3445'));
-      expect(calc.profitLossPercentage(txs, Decimal.one), Math.multiply(Math.divide(d('3356.3445'), d('5444.0753')), d('100')));
-      expect(calc.totalProfitLoss([], d('2')), Decimal.zero);
-      expect(calc.profitLossPercentage([], d('2')), Decimal.zero);
+      expect(calc.totalProfit(txs, CoreDecimal.one), d('3971.4745'));
+      expect(calc.totalLoss(txs, CoreDecimal.one), d('-615.13'));
+      expect(calc.totalProfitLoss(txs, CoreDecimal.one), d('3356.3445'));
+      expect(calc.totalProfitLoss(txs, CoreDecimal.one, reverse: true), d('3356.3445'));
+      expect(calc.profitLossPercentage(txs, CoreDecimal.one), ((d('3356.3445') / d('5444.0753')) * d('100')));
+      expect(calc.totalProfitLoss([], d('2')), CoreDecimal.zero);
+      expect(calc.profitLossPercentage([], d('2')), CoreDecimal.zero);
 
-      report.add(measure('totalProfit', () => calc.totalProfit(txs, Decimal.one)));
-      report.add(measure('totalLoss', () => calc.totalLoss(txs, Decimal.one)));
-      report.add(measure('totalProfitLoss', () => calc.totalProfitLoss(txs, Decimal.one)));
+      report.add(measure('totalProfit', () => calc.totalProfit(txs, CoreDecimal.one)));
+      report.add(measure('totalLoss', () => calc.totalLoss(txs, CoreDecimal.one)));
+      report.add(measure('totalProfitLoss', () => calc.totalProfitLoss(txs, CoreDecimal.one)));
       report.add(measure('totalProfitLossPercentage', () => calc.profitLossPercentage([], d('2'))));
     });
   });
@@ -174,10 +176,10 @@ void main() {
         d('265.844397611520899192'),
       );
 
-      expect(calc.totalCapitalUsed(tree.leaf), Decimal.zero);
+      expect(calc.totalCapitalUsed(tree.leaf), CoreDecimal.zero);
 
       final missingParent = Map<String, TransactionsModel>.from(indexedTree)..remove(tree.tx7.tid);
-      expect(calc.totalCapitalUsed(tree.leaf, txsMap: missingParent), Decimal.zero);
+      expect(calc.totalCapitalUsed(tree.leaf, txsMap: missingParent), CoreDecimal.zero);
 
       report.add(
         measure(
@@ -213,8 +215,8 @@ void main() {
       final fromMap = calc.totalCapitalUsed(tree.tx16, txsMap: indexedTree, txsByParent: indexedParents);
 
       // Take-profit leaf uses 0 capital
-      expect(fromList, Decimal.zero);
-      expect(fromMap, Decimal.zero);
+      expect(fromList, CoreDecimal.zero);
+      expect(fromMap, CoreDecimal.zero);
 
       // Principal-consuming parent (tx15) and root (tx10) still report exact non-zero capital used
       expect(calc.totalCapitalUsed(tree.tx15, txsMap: indexedTree, txsByParent: indexedParents), d('0.772317'));
@@ -227,21 +229,21 @@ void main() {
       final indexedParents = repository.getIndexedParentMap();
       final indexedAll = repository.getIndexedMap();
 
-      expect(calc.totalCapitalUsed(tree.tx16, txs: tree.transactions), Decimal.zero);
-      expect(calc.totalCapitalUsed(tree.tx16, txsMap: indexedRoots[tree.tx10.tid]!, txsByParent: indexedParents), Decimal.zero);
+      expect(calc.totalCapitalUsed(tree.tx16, txs: tree.transactions), CoreDecimal.zero);
+      expect(calc.totalCapitalUsed(tree.tx16, txsMap: indexedRoots[tree.tx10.tid]!, txsByParent: indexedParents), CoreDecimal.zero);
       expect(calc.totalCapitalUsed(tree.tx15, txsMap: indexedRoots[tree.tx10.tid]!, txsByParent: indexedParents), d('0.772317'));
       expect(calc.totalCapitalUsed(tree.tx10, txsMap: indexedAll, txsByParent: indexedParents), d('0.772317'));
 
-      expect(calc.totalCapitalUsed(tree.tx20, txs: tree.transactions), Decimal.zero);
+      expect(calc.totalCapitalUsed(tree.tx20, txs: tree.transactions), CoreDecimal.zero);
       expect(
         calc.totalCapitalUsed(tree.tx19, txsMap: indexedRoots[tree.tx17.tid]!, txsByParent: indexedParents),
         d('491.3944502985598876'),
       );
 
-      expect(calc.totalCapitalUsed(tree.tx24, txs: tree.transactions), Decimal.zero);
+      expect(calc.totalCapitalUsed(tree.tx24, txs: tree.transactions), CoreDecimal.zero);
       expect(calc.totalCapitalUsed(tree.tx23, txsMap: indexedRoots[tree.tx21.tid]!, txsByParent: indexedParents), d('1000'));
 
-      expect(calc.totalCapitalUsed(tree.tx27, txs: tree.transactions), Decimal.zero);
+      expect(calc.totalCapitalUsed(tree.tx27, txs: tree.transactions), CoreDecimal.zero);
       expect(calc.totalCapitalUsed(tree.tx26, txsMap: indexedRoots[tree.tx25.tid]!, txsByParent: indexedParents), d('10'));
 
       expect(calc.totalCapitalUsed(tree.tx29, txs: tree.transactions), d('946.184927994380049174'));

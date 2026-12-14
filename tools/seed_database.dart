@@ -4,11 +4,10 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
-import 'package:decimal/decimal.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:jxledger/core/abstracts/models/exportable.dart';
+import 'package:jxledger/core/decimal.dart';
 import 'package:jxledger/core/log.dart';
-import 'package:jxledger/core/math.dart';
 import 'package:jxledger/core/env.dart';
 import 'package:jxledger/app/constants.dart';
 import 'package:jxledger/features/archives/adapter.dart';
@@ -186,13 +185,13 @@ Future<void> generateTransactions(Box<TransactionsModel> txRepo, int count, int 
     final rootSrId = pickCmcId(rootIndex);
     final rootRrId = nextCmcId(rootSrId);
 
-    final initialRootRr = Decimal.fromInt(100000);
+    final initialRootRr = CoreDecimal.fromInt(100000);
 
     var parent = TransactionsModel(
       tid: rootId,
       pid: '0',
       rid: '0',
-      srAmount: Decimal.fromInt(1000),
+      srAmount: CoreDecimal.fromInt(1000),
       srId: rootSrId,
       rrAmount: initialRootRr,
       rrId: rootRrId,
@@ -210,9 +209,9 @@ Future<void> generateTransactions(Box<TransactionsModel> txRepo, int count, int 
       final tid = 'edge${index.toString().padLeft(8, '0')}';
       final childRrId = nextCmcId(parent.rrId);
 
-      final spendAmount = (level == 1 && parent.balance > Decimal.fromInt(10)) ? Decimal.fromInt(10) : parent.balance;
+      final spendAmount = (level == 1 && parent.balance > CoreDecimal.fromInt(10)) ? CoreDecimal.fromInt(10) : parent.balance;
 
-      final receivedAmount = (spendAmount * Decimal.parse('1.15')).round(scale: 8);
+      final receivedAmount = (spendAmount * CoreDecimal.parse('1.15')).round(scale: 8);
 
       var child = TransactionsModel(
         tid: tid,
@@ -230,7 +229,7 @@ Future<void> generateTransactions(Box<TransactionsModel> txRepo, int count, int 
       );
 
       final remainingBalance = parent.balance - spendAmount;
-      final isDepleted = remainingBalance <= Decimal.zero;
+      final isDepleted = remainingBalance <= CoreDecimal.zero;
 
       final updatedParent = parent.copyWith(
         balance: remainingBalance,
@@ -397,7 +396,7 @@ Future<void> main(List<String> args) async {
           wid: generateId(),
           srId: tx.srId,
           rrId: tx.rrId,
-          rates: Math.multiply(Math.divide(tx.rrAmount, tx.srAmount), Decimal.fromInt(2)),
+          rates: (tx.rrAmount / tx.srAmount) * CoreDecimal.fromInt(2),
           sent: 0,
           operator: 2,
           limit: 10,
@@ -428,10 +427,10 @@ Future<void> main(List<String> args) async {
       final panel = PanelsModel(
         tid: 'edge-panel-${i.toString().padLeft(8, '0')}',
         srId: srId,
-        srAmount: tx?.srAmount ?? Decimal.fromInt(1),
+        srAmount: tx?.srAmount ?? CoreDecimal.fromInt(1),
         rrId: rrId,
         digit: 6,
-        rate: tx != null ? Math.divide(tx.rrAmount, tx.srAmount) : Decimal.one,
+        rate: tx != null ? (tx.rrAmount / tx.srAmount) : CoreDecimal.one,
         order: i,
         meta: {},
       );
@@ -457,10 +456,10 @@ Future<void> main(List<String> args) async {
         RatesModel(
           sourceSymbol: pickCmcSymbol(tx.srId),
           sourceId: tx.srId,
-          sourceAmount: Decimal.parse("1"),
+          sourceAmount: CoreDecimal.parse("1"),
           targetSymbol: pickCmcSymbol(tx.rrId),
           targetId: tx.rrId,
-          targetAmount: Decimal.parse("0"),
+          targetAmount: CoreDecimal.parse("0"),
           timestamp: DateTime.now().toUtc().microsecondsSinceEpoch,
         ),
       );
@@ -473,10 +472,10 @@ Future<void> main(List<String> args) async {
         RatesModel(
           sourceSymbol: pickCmcSymbol(tx.srId),
           sourceId: tx.srId,
-          sourceAmount: Decimal.parse("1"),
+          sourceAmount: CoreDecimal.parse("1"),
           targetSymbol: pickCmcSymbol(tx.rrId),
           targetId: tx.rrId,
-          targetAmount: Decimal.parse("0"),
+          targetAmount: CoreDecimal.parse("0"),
           timestamp: DateTime.now().toUtc().microsecondsSinceEpoch,
         ),
       );
@@ -489,10 +488,10 @@ Future<void> main(List<String> args) async {
         RatesModel(
           sourceSymbol: pickCmcSymbol(tx.srId),
           sourceId: tx.srId,
-          sourceAmount: Decimal.parse("1"),
+          sourceAmount: CoreDecimal.parse("1"),
           targetSymbol: pickCmcSymbol(tx.rrId),
           targetId: tx.rrId,
-          targetAmount: Decimal.parse("0"),
+          targetAmount: CoreDecimal.parse("0"),
           timestamp: DateTime.now().toUtc().microsecondsSinceEpoch,
         ),
       );

@@ -1,8 +1,8 @@
-import 'package:decimal/decimal.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/exceptions.dart';
 import '../../../app/theme.dart';
+import '../../../core/decimal.dart';
 import '../../../core/locator.dart';
 import '../../../core/utils.dart';
 import '../../../widgets/buttons/action.dart';
@@ -380,12 +380,12 @@ class _TransactionFormEditState extends State<TransactionFormEdit> {
     try {
       final srId = _saveSourceCryptoField();
       final srAmount = _saveSourceAmountField();
-      final timestamp = _selectedDate != null ? Utils.dateToTimestamp(_selectedDate) : data.timestamp;
+      final timestamp = _selectedDate != null ? CoreUtils.dateToTimestamp(_selectedDate) : data.timestamp;
       final meta = _saveMetaField();
-      Decimal balance = _saveBalanceField();
+      CoreDecimal balance = _saveBalanceField();
 
       int rrId = _saveResultCryptoField();
-      Decimal rrAmount = _saveResultAmountField();
+      CoreDecimal rrAmount = _saveResultAmountField();
 
       if (_isCapital) {
         rrAmount = srAmount;
@@ -422,11 +422,11 @@ class _TransactionFormEditState extends State<TransactionFormEdit> {
     }
   }
 
-  Decimal _saveBalanceField() {
+  CoreDecimal _saveBalanceField() {
     final data = widget.initialData!;
 
     if (_rrAmount != null) {
-      final proposed = Utils.parseDecimal(_rrAmount!);
+      final proposed = CoreUtils.parseDecimal(_rrAmount!);
       if (isRoot) return proposed;
       if (isLeaf && _isActive) return proposed;
     }
@@ -442,10 +442,10 @@ class _TransactionFormEditState extends State<TransactionFormEdit> {
     return data.srId;
   }
 
-  Decimal _saveSourceAmountField() {
+  CoreDecimal _saveSourceAmountField() {
     final data = widget.initialData!;
     if (_srAmount != null) {
-      final proposed = Utils.parseDecimal(_srAmount!);
+      final proposed = CoreUtils.parseDecimal(_srAmount!);
       if (isRoot) return proposed;
       if (isLeaf && _isActive) return proposed;
     }
@@ -461,11 +461,11 @@ class _TransactionFormEditState extends State<TransactionFormEdit> {
     return data.rrId;
   }
 
-  Decimal _saveResultAmountField() {
+  CoreDecimal _saveResultAmountField() {
     final data = widget.initialData!;
 
     if (_rrAmount != null) {
-      final proposed = Utils.parseDecimal(_rrAmount!);
+      final proposed = CoreUtils.parseDecimal(_rrAmount!);
       if (isRoot) return proposed;
       if (isLeaf && _isActive) return proposed;
     }

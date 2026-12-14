@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:decimal/decimal.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../../app/exceptions.dart';
 import '../../core/abstracts/service.dart';
+import '../../core/decimal.dart';
 import '../../core/worker/job.dart';
 import '../../core/worker/processor.dart';
 import '../../core/log.dart';
@@ -89,16 +89,16 @@ class RatesService extends CoreBaseService<RatesModel, RatesRepository> with Rat
     await repo.delete("$sourceId-$targetId");
   }
 
-  Decimal getStoredRate(int sourceId, int targetId) {
+  CoreDecimal getStoredRate(int sourceId, int targetId) {
     // Source and target is the same coin the rate is always 1
     if (sourceId == targetId) {
-      return Decimal.one;
+      return CoreDecimal.one;
     }
 
-    if (!isValidPair(sourceId, targetId)) return Decimal.fromInt(-9999);
+    if (!isValidPair(sourceId, targetId)) return CoreDecimal.fromInt(-9999);
 
     final existing = repo.get("$sourceId-$targetId");
-    return existing?.rate ?? Decimal.fromInt(-9999);
+    return existing?.rate ?? CoreDecimal.fromInt(-9999);
   }
 
   void addQueue(int sourceId, int targetId, {bool force = false}) {

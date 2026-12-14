@@ -127,6 +127,6 @@ class ArchivesModel implements CoreModelWithId, CoreModelExportable {
   }
 
   String get timestampAsFormattedDate {
-    return Utils.timestampToFormattedDate(timestamp);
+    return CoreUtils.timestampToFormattedDate(timestamp);
   }
 }

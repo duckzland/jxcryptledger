@@ -1,6 +1,4 @@
-import 'package:decimal/decimal.dart';
-
-import '../../core/math.dart';
+import '../../core/decimal.dart';
 import 'model.dart';
 
 class TransactionsHelper {
@@ -200,13 +198,13 @@ class TransactionsHelper {
 
     TransactionsModel? ptx;
     TransactionsModel ctx = tx;
-    Decimal rt = Decimal.one;
+    CoreDecimal rt = CoreDecimal.one;
 
     while (ctx.isLeaf) {
       final stx = txsMap[ctx.pid];
       if (stx == null) break;
 
-      final Decimal efa = Math.multiply(ctx.srAmount, rt);
+      final CoreDecimal efa = (ctx.srAmount * rt);
 
       if (ctx.srId == tx.rrId && efa <= tx.balance && (!stx.isRoot || stx.rrId == tx.rrId)) {
         ptx = stx;
@@ -214,8 +212,8 @@ class TransactionsHelper {
 
       if (stx.isRoot) break;
 
-      if (stx.rrAmount > Decimal.zero) {
-        rt = Math.multiply(rt, Math.divide(ctx.srAmount, stx.rrAmount));
+      if (stx.rrAmount > CoreDecimal.zero) {
+        rt = rt * (ctx.srAmount / stx.rrAmount);
       }
 
       ctx = stx;
@@ -228,7 +226,7 @@ class TransactionsHelper {
     TransactionsModel tx,
     Map<String, TransactionsModel> txsMap,
     Map<String, List<TransactionsModel>>? ctxMap,
-    Map<String, Decimal>? rb,
+    Map<String, CoreDecimal>? rb,
   ) {
     final rid = tx.isRoot ? tx.tid : tx.rid;
     final root = txsMap[rid] ?? tx;
@@ -246,7 +244,7 @@ class TransactionsHelper {
     void walk(TransactionsModel node, String prefix, bool isLast) {
       final connector = node.isRoot ? '' : (isLast ? '└── ' : '├── ');
       final marker = node.tid == tx.tid ? '  <-- FAILING TX' : '';
-      final ret = rb?[node.tid] ?? Decimal.zero;
+      final ret = rb?[node.tid] ?? CoreDecimal.zero;
 
       buf.writeln(
         '$prefix$connector${node.tid} '

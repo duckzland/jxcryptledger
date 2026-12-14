@@ -1,14 +1,13 @@
 import 'dart:async';
 
-import 'package:decimal/decimal.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../../app/theme.dart';
 
+import '../../../core/decimal.dart';
 import '../../../core/locator.dart';
 import '../../../core/utils.dart';
-import '../../../core/math.dart';
 
 import '../../../mixins/rateable.dart';
 import '../../../mixins/state.dart';
@@ -330,17 +329,21 @@ class _ToolsCalculatorViewState extends State<ToolsCalculatorView> with MixinsRa
   }
 
   Widget _buildCalculatedResult({bool mini = false}) {
-    final Decimal source = _sourceAmount == null ? Decimal.zero : Decimal.tryParse(Utils.sanitizeNumber(_sourceAmount!)) ?? Decimal.zero;
+    final CoreDecimal source = _sourceAmount == null
+        ? CoreDecimal.zero
+        : CoreDecimal.tryParse(CoreUtils.sanitizeNumber(_sourceAmount!)) ?? CoreDecimal.zero;
     final String sourceSymbol = rateableSource != null ? _cryptosController.getSymbol(rateableSource!) ?? "" : "";
     final String targetSymbol = rateableTarget != null ? _cryptosController.getSymbol(rateableTarget!) ?? "" : "";
 
-    final Decimal entryRate = rateableAmount == null ? Decimal.zero : rateableParseToDecimal(rateableAmount!, reverse: _isReversed);
-    final Decimal returnRate = _ratesRevertAmount == null
-        ? Decimal.zero
-        : rateableParseToDecimal(_ratesRevertAmount!, reverse: _isReversed);
+    final CoreDecimal entryRate = rateableAmount == null
+        ? CoreDecimal.zero
+        : rateableParseToCoreDecimal(rateableAmount!, reverse: _isReversed);
+    final CoreDecimal returnRate = _ratesRevertAmount == null
+        ? CoreDecimal.zero
+        : rateableParseToCoreDecimal(_ratesRevertAmount!, reverse: _isReversed);
 
-    if (source <= Decimal.zero ||
-        entryRate <= Decimal.zero ||
+    if (source <= CoreDecimal.zero ||
+        entryRate <= CoreDecimal.zero ||
         targetSymbol == "UNK" ||
         sourceSymbol == "UNK" ||
         targetSymbol == "" ||
@@ -348,16 +351,16 @@ class _ToolsCalculatorViewState extends State<ToolsCalculatorView> with MixinsRa
       return Text("");
     }
 
-    final Decimal stage1Balance = source * entryRate;
-    Decimal resultValue = stage1Balance;
-    Decimal profit = Decimal.zero;
+    final CoreDecimal stage1Balance = source * entryRate;
+    CoreDecimal resultValue = stage1Balance;
+    CoreDecimal profit = CoreDecimal.zero;
 
-    if (returnRate > Decimal.zero) {
-      resultValue = Math.divide(stage1Balance, returnRate);
+    if (returnRate > CoreDecimal.zero) {
+      resultValue = (stage1Balance / returnRate);
       profit = resultValue - source;
     }
 
-    final String currentSymbol = (returnRate > Decimal.zero) ? sourceSymbol : targetSymbol;
+    final String currentSymbol = (returnRate > CoreDecimal.zero) ? sourceSymbol : targetSymbol;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -367,7 +370,7 @@ class _ToolsCalculatorViewState extends State<ToolsCalculatorView> with MixinsRa
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              returnRate > Decimal.zero ? "Returned Amount" : "Calculated Amount",
+              returnRate > CoreDecimal.zero ? "Returned Amount" : "Calculated Amount",
               style: TextStyle(fontSize: mini ? 13 : 14, fontWeight: FontWeight.w500, color: AppTheme.textMuted, letterSpacing: 0.5),
             ),
             SizedBox(width: 4),
@@ -396,7 +399,7 @@ class _ToolsCalculatorViewState extends State<ToolsCalculatorView> with MixinsRa
                 buybackRate: returnRate,
                 returnedAmount: resultValue,
                 profit: profit,
-                hasBuyback: returnRate > Decimal.zero,
+                hasBuyback: returnRate > CoreDecimal.zero,
               ),
             ),
           ],
@@ -404,12 +407,12 @@ class _ToolsCalculatorViewState extends State<ToolsCalculatorView> with MixinsRa
         SizedBox(height: 4),
         WidgetsNumbersFlow(
           begin: "",
-          end: Utils.formatSmartDecimal(resultValue),
+          end: CoreUtils.formatSmartDecimal(resultValue),
           suffix: " $currentSymbol",
           style: TextStyle(fontSize: mini ? 28 : 42, fontWeight: FontWeight.bold, letterSpacing: -0.5),
         ),
 
-        if (returnRate > Decimal.zero && profit != Decimal.zero) ...[
+        if (returnRate > CoreDecimal.zero && profit != CoreDecimal.zero) ...[
           SizedBox(height: 12),
           Container(
             padding: EdgeInsets.symmetric(horizontal: 20, vertical: 8),
@@ -429,12 +432,12 @@ class _ToolsCalculatorViewState extends State<ToolsCalculatorView> with MixinsRa
                 ),
                 SizedBox(width: 8),
                 WidgetsTextBalance(
-                  text: "${Utils.formatSmartDecimal(profit)} $sourceSymbol",
+                  text: "${CoreUtils.formatSmartDecimal(profit)} $sourceSymbol",
                   value: resultValue.toDouble(),
                   comparator: source.toDouble(),
                   fontSize: mini ? 14 : 18,
                   fontWeight: FontWeight.w600,
-                  hidePrefix: profit < Decimal.zero,
+                  hidePrefix: profit < CoreDecimal.zero,
                   animated: true,
                 ),
               ],
@@ -446,32 +449,32 @@ class _ToolsCalculatorViewState extends State<ToolsCalculatorView> with MixinsRa
   }
 
   Future<void> _copyCalculatedResult({
-    required Decimal source,
+    required CoreDecimal source,
     required String sourceSymbol,
     required String targetSymbol,
-    required Decimal sellRate,
-    required Decimal soldAmount,
-    required Decimal buybackRate,
-    required Decimal returnedAmount,
-    required Decimal profit,
+    required CoreDecimal sellRate,
+    required CoreDecimal soldAmount,
+    required CoreDecimal buybackRate,
+    required CoreDecimal returnedAmount,
+    required CoreDecimal profit,
     required bool hasBuyback,
   }) async {
-    final sourceText = Utils.formatSmartDecimal(source);
-    final sellRateText = Utils.formatSmartDecimal(sellRate);
-    final soldAmountText = Utils.formatSmartDecimal(soldAmount);
-    final buybackRateText = Utils.formatSmartDecimal(buybackRate);
-    final returnedAmountText = Utils.formatSmartDecimal(returnedAmount);
-    final profitText = Utils.formatSmartDecimal(profit.abs());
+    final sourceText = CoreUtils.formatSmartDecimal(source);
+    final sellRateText = CoreUtils.formatSmartDecimal(sellRate);
+    final soldAmountText = CoreUtils.formatSmartDecimal(soldAmount);
+    final buybackRateText = CoreUtils.formatSmartDecimal(buybackRate);
+    final returnedAmountText = CoreUtils.formatSmartDecimal(returnedAmount);
+    final profitText = CoreUtils.formatSmartDecimal(profit.abs());
 
     final String summary = hasBuyback
         ? 'Converted $sourceText $sourceSymbol to $soldAmountText $targetSymbol at a sell rate of $sellRateText $targetSymbol per $sourceSymbol. '
               'At a buyback rate of $buybackRateText $targetSymbol per $sourceSymbol, $returnedAmountText $sourceSymbol was returned, '
-              'resulting in a net ${profit > Decimal.zero
+              'resulting in a net ${profit > CoreDecimal.zero
                   ? 'profit'
-                  : profit < Decimal.zero
+                  : profit < CoreDecimal.zero
                   ? 'loss'
                   : 'break-even'}'
-              '${profit == Decimal.zero ? '' : ' of $profitText $sourceSymbol'}.'
+              '${profit == CoreDecimal.zero ? '' : ' of $profitText $sourceSymbol'}.'
         : 'Converted $sourceText $sourceSymbol to $soldAmountText $targetSymbol at a sell rate of $sellRateText $targetSymbol per $sourceSymbol.';
 
     await Clipboard.setData(ClipboardData(text: summary));

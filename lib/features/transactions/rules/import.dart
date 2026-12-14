@@ -1,9 +1,7 @@
 import 'dart:convert';
 
-import 'package:decimal/decimal.dart';
-
 import '../../../app/exceptions.dart';
-import '../../../core/math.dart';
+import '../../../core/decimal.dart';
 
 import '../calculations.dart';
 import '../helper.dart';
@@ -82,7 +80,7 @@ class TransactionsRulesImport {
         throw ValidationException(AppErrorCode.txImportSrIdMismatch, "srId mismatch for ${tx.tid}", "Import failed");
       }
 
-      final available = Math.add(parent.rrAmount, returnedBalances[parent.tid] ?? Decimal.zero);
+      final available = (parent.rrAmount + (returnedBalances[parent.tid] ?? CoreDecimal.zero));
       if (tx.srAmount > available) {
         // TransactionsHelper.debugPrintTree(tx, map, children, returnedBalances);
         throw ValidationException(
@@ -96,8 +94,8 @@ class TransactionsRulesImport {
     for (final tx in txs) {
       final list = TransactionsHelper.getLeaf(tx, ctxsMap: children);
       if (list.isNotEmpty) {
-        final sum = list.fold<Decimal>(Decimal.zero, (a, b) => Math.add(a, b.srAmount));
-        final available = Math.add(tx.rrAmount, returnedBalances[tx.tid] ?? Decimal.zero);
+        final sum = list.fold<CoreDecimal>(CoreDecimal.zero, (a, b) => (a + b.srAmount));
+        final available = (tx.rrAmount + (returnedBalances[tx.tid] ?? CoreDecimal.zero));
         if (sum > available) {
           // TransactionsHelper.debugPrintTree(tx, map, children, returnedBalances);
           throw ValidationException(
@@ -112,7 +110,7 @@ class TransactionsRulesImport {
     for (final tx in txs) {
       final list = TransactionsHelper.getLeaf(tx, ctxsMap: children);
 
-      if (tx.balance == Decimal.zero) {
+      if (tx.balance == CoreDecimal.zero) {
         if (tx.status != TransactionStatus.inactive.index && tx.status != TransactionStatus.closed.index) {
           throw ValidationException(
             AppErrorCode.txImportZeroBalanceNotInactive,
@@ -125,7 +123,7 @@ class TransactionsRulesImport {
 
       final hasActiveChild = list.any((c) => c.status == TransactionStatus.active.index);
 
-      if (tx.balance > Decimal.zero) {
+      if (tx.balance > CoreDecimal.zero) {
         if (hasActiveChild) {
           if (tx.status != TransactionStatus.partial.index) {
             throw ValidationException(

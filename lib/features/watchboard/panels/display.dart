@@ -1,8 +1,7 @@
-import 'package:decimal/decimal.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
-import '../../../core/math.dart';
+import '../../../core/decimal.dart';
 import '../../../core/locator.dart';
 import '../../../core/utils.dart';
 import '../../../widgets/numbers/flow.dart';
@@ -34,7 +33,7 @@ class _PanelsDisplayState extends State<PanelsDisplay> {
 
   static dynamic _activePanelId;
 
-  Decimal? _rate;
+  CoreDecimal? _rate;
 
   @override
   void initState() {
@@ -149,23 +148,26 @@ class _PanelsDisplayState extends State<PanelsDisplay> {
     String sourceSymbol = _cryptosController.getSymbol(tix.srId) ?? "";
     String targetSymbol = _cryptosController.getSymbol(tix.rrId) ?? "";
 
-    final pv = Utils.formatSmartDecimal(
-      Math.multiply(tix.oldRate, tix.srAmount),
-      maxDecimals: tix.digit,
-      smartDecimal: true,
-      limitDecimals: 15,
+    final pv = CoreUtils.formatSmartDecimal(
+      (tix.oldRate * tix.srAmount),
+      maxCoreDecimals: tix.digit,
+      smartCoreDecimal: true,
+      limitCoreDecimals: 15,
     );
-    final tv = Utils.formatSmartDecimal(
-      Math.multiply(tix.rate, tix.srAmount),
-      maxDecimals: tix.digit,
-      smartDecimal: true,
-      limitDecimals: 15,
+    final tv = CoreUtils.formatSmartDecimal(
+      (tix.rate * tix.srAmount),
+      maxCoreDecimals: tix.digit,
+      smartCoreDecimal: true,
+      limitCoreDecimals: 15,
     );
 
-    final tr = Utils.formatSmartDecimal(tix.rate, maxDecimals: tix.digit);
-    final rtr = Utils.formatSmartDecimal(Math.divide(Decimal.one, tix.rate), maxDecimals: tix.digit);
+    final tr = CoreUtils.formatSmartDecimal(tix.rate, maxCoreDecimals: tix.digit);
+    final rtr = CoreUtils.formatSmartDecimal(
+      tix.rate.sign == 0 ? CoreDecimal.zero : (CoreDecimal.one / tix.rate),
+      maxCoreDecimals: tix.digit,
+    );
 
-    final fromText = "${Utils.formatSmartDecimal(tix.srAmount)} $sourceSymbol to $targetSymbol";
+    final fromText = "${CoreUtils.formatSmartDecimal(tix.srAmount)} $sourceSymbol to $targetSymbol";
     final toText = "$tv $targetSymbol";
 
     final fromStyle = TextStyle(height: 1.2, fontWeight: FontWeight.w600);
@@ -177,7 +179,7 @@ class _PanelsDisplayState extends State<PanelsDisplay> {
     final rate = _rate;
     _rate = tix.oldRate;
 
-    final text = tix.rate > Decimal.zero
+    final text = tix.rate > CoreDecimal.zero
         ? [
             WidgetsTextSelectable(
               fromText,
@@ -204,7 +206,7 @@ class _PanelsDisplayState extends State<PanelsDisplay> {
           ]
         : [
             Text(
-              tix.rate == Decimal.fromInt(-9999) ? "Fetching new rate..." : "Loading...",
+              tix.rate == CoreDecimal.fromInt(-9999) ? "Fetching new rate..." : "Loading...",
               style: TextStyle(height: 1.2, fontSize: 13, fontWeight: FontWeight.w600),
             ),
           ];

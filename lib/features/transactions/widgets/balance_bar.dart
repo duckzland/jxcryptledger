@@ -1,9 +1,8 @@
-import 'package:decimal/decimal.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/decimal.dart';
 import '../../../core/locator.dart';
-import '../../../core/math.dart';
 import '../../../core/utils.dart';
 import '../../../widgets/numbers/flow.dart';
 import '../../../widgets/text/selectable.dart';
@@ -35,8 +34,8 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
   late TransactionsWidgetsBalanceBarDisplayType _displayMode = widget.displayMode;
 
   final _calc = TransactionCalculation();
-  final Map<String, Decimal> _lastKnownRates = {};
-  final Map<String, Decimal> _compoundCache = {};
+  final Map<String, CoreDecimal> _lastKnownRates = {};
+  final Map<String, CoreDecimal> _compoundCache = {};
 
   TransactionsController get txController => CoreLocator.getit<TransactionsController>();
   RatesController get rateController => CoreLocator.getit<RatesController>();
@@ -206,7 +205,7 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
       final tx = txsMap[uuid] ?? txController.get(uuid);
       if (tx != null) {
         final comp = _getCompoundProfit(tx, txsMap);
-        if (comp != Decimal.zero) {
+        if (comp != CoreDecimal.zero) {
           _compoundCache[uuid] = comp;
         }
       }
@@ -231,19 +230,18 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
     for (final tx in txs) {
       final ctx = tx.isRoot ? tx : txsMap[tx.rid];
       if (ctx == null) continue;
-      capitalUsed[ctx.srId] = Math.add(
-        capitalUsed[ctx.srId] ?? Decimal.zero,
-        tx.isRoot
-            ? (Math.multiply(tx.srAmount, (tx.balance >= tx.rrAmount) ? Decimal.one : Math.divide(tx.balance, tx.rrAmount)))
-            : calc.totalCapitalUsed(tx, txsMap: txsMap, txsByParent: txsByParent),
-      );
+      capitalUsed[ctx.srId] =
+          (capitalUsed[ctx.srId] ?? CoreDecimal.zero) +
+          (tx.isRoot
+              ? (tx.srAmount * ((tx.rrAmount.sign <= 0 || tx.balance >= tx.rrAmount) ? CoreDecimal.one : (tx.balance / tx.rrAmount)))
+              : calc.totalCapitalUsed(tx, txsMap: txsMap, txsByParent: txsByParent));
     }
 
     List<String> cptUsed = [];
     for (final entry in capitalUsed.entries) {
-      if (entry.value <= Decimal.zero) continue;
+      if (entry.value <= CoreDecimal.zero) continue;
       final symbol = cryptosController.getSymbol(entry.key) ?? 'Unknown Coin';
-      cptUsed.add("${Utils.formatSmartDecimal(entry.value)} $symbol");
+      cptUsed.add("${CoreUtils.formatSmartDecimal(entry.value)} $symbol");
     }
 
     return cptUsed;
@@ -264,17 +262,17 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
 
     for (final tx in txs) {
       final v = (_displayMode == TransactionsWidgetsBalanceBarDisplayType.profit) ? _getCompoundProfit(tx, txsMap) : tx.balance;
-      if (v == Decimal.zero) {
+      if (v == CoreDecimal.zero) {
         continue;
       }
 
-      amountUsed[tx.rrId] = Math.add(amountUsed[tx.rrId] ?? Decimal.zero, v);
+      amountUsed[tx.rrId] = (amountUsed[tx.rrId] ?? CoreDecimal.zero) + v;
     }
 
     final List<String> result = [];
     for (final entry in amountUsed.entries) {
       final symbol = cryptosController.getSymbol(entry.key) ?? 'Unknown Coin';
-      result.add("${Utils.formatSmartDecimal(entry.value)} $symbol");
+      result.add("${CoreUtils.formatSmartDecimal(entry.value)} $symbol");
     }
 
     return result;
@@ -292,40 +290,40 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
       }
     }
 
-    Decimal balance = Decimal.zero;
+    CoreDecimal balance = CoreDecimal.zero;
 
     for (final tx in txs) {
       final pair = "${tx.rrId}-825";
       final storedRate = rateController.getStoredRate(tx.rrId, 825);
-      if (storedRate > Decimal.zero) {
+      if (storedRate > CoreDecimal.zero) {
         _lastKnownRates[pair] = storedRate;
       } else {
         rateController.addQueue(tx.rrId, 825, force: true);
       }
 
-      final rate = storedRate > Decimal.zero ? storedRate : _lastKnownRates[pair];
+      final rate = storedRate > CoreDecimal.zero ? storedRate : _lastKnownRates[pair];
       if (rate == null) continue;
 
       final v = (_displayMode == TransactionsWidgetsBalanceBarDisplayType.profit) ? _getCompoundProfit(tx, txsMap) : tx.balance;
-      if (v == Decimal.zero) {
+      if (v == CoreDecimal.zero) {
         continue;
       }
 
-      balance = Math.add(balance, Math.multiply(v, rate));
+      balance = balance + (v * rate);
     }
 
-    return (balance > Decimal.zero) ? Utils.formatSmartDecimal(balance) : "";
+    return (balance > CoreDecimal.zero) ? CoreUtils.formatSmartDecimal(balance) : "";
   }
 
-  Decimal _getCompoundProfit(TransactionsModel tx, Map<String, TransactionsModel> txsMap) {
+  CoreDecimal _getCompoundProfit(TransactionsModel tx, Map<String, TransactionsModel> txsMap) {
     var cached = _compoundCache[tx.tid];
     if (cached == null) {
       final res = _calc.totalCompoundedProfitLoss(tx, txsMap: txsMap);
-      if (res != Decimal.zero) {
+      if (res != CoreDecimal.zero) {
         cached = _compoundCache[tx.tid] = res;
       }
     }
 
-    return cached ?? Decimal.zero;
+    return cached ?? CoreDecimal.zero;
   }
 }

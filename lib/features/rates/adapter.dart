@@ -12,10 +12,10 @@ class RatesAdapter extends TypeAdapter<RatesModel> {
     return RatesModel(
       sourceSymbol: reader.readString(),
       sourceId: reader.readInt(),
-      sourceAmount: reader.readDecimal(),
+      sourceAmount: reader.readCoreDecimal(),
       targetSymbol: reader.readString(),
       targetId: reader.readInt(),
-      targetAmount: reader.readDecimal(),
+      targetAmount: reader.readCoreDecimal(),
       timestamp: reader.readInt(),
     );
   }
@@ -24,10 +24,10 @@ class RatesAdapter extends TypeAdapter<RatesModel> {
   void write(BinaryWriter writer, RatesModel obj) {
     writer.writeString(obj.sourceSymbol);
     writer.writeInt(obj.sourceId);
-    writer.writeDecimal(obj.sourceAmount);
+    writer.writeCoreDecimal(obj.sourceAmount);
     writer.writeString(obj.targetSymbol);
     writer.writeInt(obj.targetId);
-    writer.writeDecimal(obj.targetAmount);
+    writer.writeCoreDecimal(obj.targetAmount);
     writer.writeInt(obj.timestamp);
   }
 }

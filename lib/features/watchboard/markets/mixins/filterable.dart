@@ -1,6 +1,6 @@
-import 'package:decimal/decimal.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/decimal.dart';
 import '../../../../mixins/state.dart';
 import '../model.dart';
 
@@ -47,9 +47,8 @@ mixin WatchboardMarketsMixinsFilterable<T extends StatefulWidget> on State<T>, M
       initialSelection: marketFilterablePercent,
       alignmentOffset: Offset(0, 3),
       requestFocusOnTap: false,
-      inputDecorationTheme: Theme.of(
-        context,
-      ).inputDecorationTheme.copyWith(isDense: true, constraints: BoxConstraints(maxHeight: 38, maxWidth: 60)),
+      inputDecorationTheme: Theme.of(context).inputDecorationTheme
+          .copyWith(isDense: true, constraints: BoxConstraints(maxHeight: 38, maxWidth: 60)),
       showTrailingIcon: false,
       dropdownMenuEntries: [
         DropdownMenuEntry<int>(value: 0, label: "1h"),
@@ -88,28 +87,28 @@ mixin WatchboardMarketsMixinsFilterable<T extends StatefulWidget> on State<T>, M
     return txs;
   }
 
-  Decimal marketFilterableGetPercentageValue(MarketsModel tx) {
+  CoreDecimal marketFilterableGetPercentageValue(MarketsModel tx) {
     switch (marketFilterablePercent) {
       case 0:
-        return tx.percent1h ?? Decimal.zero;
+        return tx.percent1h ?? CoreDecimal.zero;
 
       case 1:
-        return tx.percent24h ?? Decimal.zero;
+        return tx.percent24h ?? CoreDecimal.zero;
 
       case 2:
-        return tx.percent7d ?? Decimal.zero;
+        return tx.percent7d ?? CoreDecimal.zero;
 
       case 3:
-        return tx.percent30d ?? Decimal.zero;
+        return tx.percent30d ?? CoreDecimal.zero;
 
       case 4:
-        return tx.percent60d ?? Decimal.zero;
+        return tx.percent60d ?? CoreDecimal.zero;
 
       case 5:
-        return tx.percent90d ?? Decimal.zero;
+        return tx.percent90d ?? CoreDecimal.zero;
 
       default:
-        return Decimal.zero;
+        return CoreDecimal.zero;
     }
   }
 

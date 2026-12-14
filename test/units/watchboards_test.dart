@@ -1,7 +1,7 @@
-import 'package:decimal/decimal.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jxledger/app/exceptions.dart';
+import 'package:jxledger/core/decimal.dart';
 import 'package:jxledger/features/watchboard/markets/adapter.dart';
 import 'package:jxledger/features/watchboard/markets/controller.dart';
 import 'package:jxledger/features/watchboard/markets/model.dart';
@@ -26,11 +26,11 @@ import 'transactions/support.dart';
 
 PanelsModel panel({
   String tid = 'panel-1',
-  Decimal? srAmount,
+  CoreDecimal? srAmount,
   int srId = 1,
   int rrId = 2,
   int digit = 8,
-  Decimal? rate,
+  CoreDecimal? rate,
   int? order,
   Map<String, dynamic>? meta,
 }) => PanelsModel(
@@ -49,10 +49,10 @@ MarketsModel market({
   String name = 'Bitcoin',
   String symbol = 'BTC',
   int rank = 1,
-  Decimal? price,
-  Decimal? percent24h,
-  Decimal? marketCap,
-  Decimal? dominance,
+  CoreDecimal? price,
+  CoreDecimal? percent24h,
+  CoreDecimal? marketCap,
+  CoreDecimal? dominance,
   Map<String, dynamic>? meta,
 }) => MarketsModel(
   tid: tid,
@@ -82,17 +82,11 @@ void main() {
     test('validates model fields and exposes precision, status, and JSON', () {
       expect(() => panel(tid: ''), throwsA(isA<ValidationException>()));
       expect(() => panel(tid: '0'), throwsA(isA<ValidationException>()));
-      expect(
-        () => panel(srAmount: Decimal.zero),
-        throwsA(isA<ValidationException>()),
-      );
+      expect(() => panel(srAmount: CoreDecimal.zero), throwsA(isA<ValidationException>()));
       expect(() => panel(srId: 0), throwsA(isA<ValidationException>()));
       expect(() => panel(rrId: 0), throwsA(isA<ValidationException>()));
       expect(() => panel(digit: 1), throwsA(isA<ValidationException>()));
-      expect(
-        () => panel(srId: 2, rrId: 2),
-        throwsA(isA<ValidationException>()),
-      );
+      expect(() => panel(srId: 2, rrId: 2), throwsA(isA<ValidationException>()));
 
       final original = panel(
         srAmount: d('100.1234567890123456789'),
@@ -105,59 +99,33 @@ void main() {
       expect(original.status, 1);
       expect(original.oldRate, d('63.8281234567890123456'));
       expect(original.isLinked, isTrue);
-      expect(
-        PanelsModel.fromJson(original.toJson()).toJson(),
-        original.toJson(),
-      );
+      expect(PanelsModel.fromJson(original.toJson()).toJson(), original.toJson());
 
       original.setRate(d('63.9281234567890123456000000001'));
       expect(original.rate, d('63.9281234567890123456000000001'));
     });
 
-    test('persists Decimal values and uses a real panel controller', () async {
+    test('persists CoreDecimal values and uses a real panel controller', () async {
       final runtime = await bootTestRuntime();
       locator.registerSingleton<RatesController>(RatesControllerFaker());
       final transactionsRepository = TransactionsRepository()
         ..boxNameDefault = 'watchboards_units_transactions'
-        ..box = runtime.box<TransactionsModel>(
-          'watchboards_units_transactions',
-        );
-      final transactionController = TransactionsController(
-        transactionsRepository,
-      )..start();
+        ..box = runtime.box<TransactionsModel>('watchboards_units_transactions');
+      final transactionController = TransactionsController(transactionsRepository)..start();
       locator.registerSingleton<TransactionsController>(transactionController);
 
-      final panelRepository = PanelsRepository()
-        ..box = runtime.box<PanelsModel>('watchboards_units_panels');
-      final controller = PanelsController(
-        panelRepository,
-        transactionsRepository,
-      )..start();
+      final panelRepository = PanelsRepository()..box = runtime.box<PanelsModel>('watchboards_units_panels');
+      final controller = PanelsController(panelRepository, transactionsRepository)..start();
 
-      final precise = panel(
-        srAmount: d('100.1234567890123456789'),
-        rate: d('63.8281234567890123456'),
-      );
+      final precise = panel(srAmount: d('100.1234567890123456789'), rate: d('63.8281234567890123456'));
       await controller.update(precise);
 
-      expect(
-        panelRepository.get(precise.tid)!.srAmount,
-        d('100.1234567890123456789'),
-      );
-      expect(
-        panelRepository.get(precise.tid)!.rate,
-        d('63.8281234567890123456'),
-      );
+      expect(panelRepository.get(precise.tid)!.srAmount, d('100.1234567890123456789'));
+      expect(panelRepository.get(precise.tid)!.rate, d('63.8281234567890123456'));
       expect(controller.nextHighestOrder(), 1);
       expect(controller.hasLinked(), isFalse);
 
-      await controller.update(
-        panel(
-          tid: 'panel-linked',
-          order: 3,
-          meta: {'txLink': 'active-screen-1-2'},
-        ),
-      );
+      await controller.update(panel(tid: 'panel-linked', order: 3, meta: {'txLink': 'active-screen-1-2'}));
       expect(controller.hasLinked(), isTrue);
       expect(controller.getLinked('active-screen-1-2')!.tid, 'panel-linked');
       await controller.wipeLinked();
@@ -172,8 +140,7 @@ void main() {
   group('watchboard tickers', () {
     test('models, copies, formats, and persists tickers', () async {
       final runtime = await bootTestRuntime();
-      final repository = TickersRepository()
-        ..box = runtime.box<TickersModel>('watchboards_units_tickers');
+      final repository = TickersRepository()..box = runtime.box<TickersModel>('watchboards_units_tickers');
       final controller = TickersController(repository)..start();
 
       final ticker = TickersModel(
@@ -205,10 +172,7 @@ void main() {
       expect(() => market(symbol: ''), throwsA(isA<ValidationException>()));
       expect(() => market(rank: -1), throwsA(isA<ValidationException>()));
       expect(() => market(price: d('-1')), throwsA(isA<ValidationException>()));
-      expect(
-        () => market(dominance: d('-1')),
-        throwsA(isA<ValidationException>()),
-      );
+      expect(() => market(dominance: d('-1')), throwsA(isA<ValidationException>()));
 
       final btc = market();
       expect(btc.rankText, '1');
@@ -224,8 +188,7 @@ void main() {
 
     test('round-trips market adapter and controller repository', () async {
       final runtime = await bootTestRuntime();
-      final repository = MarketsRepository()
-        ..box = runtime.box<MarketsModel>('watchboards_units_markets');
+      final repository = MarketsRepository()..box = runtime.box<MarketsModel>('watchboards_units_markets');
       final btc = market();
       await repository.box.replace([btc]);
 
@@ -241,7 +204,7 @@ void main() {
       expect(decoded.percent24h, btc.percent24h);
       expect(decoded.marketCap, btc.marketCap);
       expect(decoded.dominance, btc.dominance);
-      expect(decoded.totalSupply, Decimal.zero);
+      expect(decoded.totalSupply, CoreDecimal.zero);
 
       controller.dispose();
       await runtime.dispose();

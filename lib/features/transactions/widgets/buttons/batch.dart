@@ -1,6 +1,6 @@
-import 'package:decimal/decimal.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/decimal.dart';
 import '../../../../core/locator.dart';
 import '../../../../mixins/actionable.dart';
 import '../../../../widgets/buttons/action.dart';
@@ -34,8 +34,8 @@ class TransactionsWidgetsButtonsBatch extends StatelessWidget with MixinsActiona
 
   final double menuWidth;
 
-  final Decimal? rate;
-  final Decimal? balance;
+  final CoreDecimal? rate;
+  final CoreDecimal? balance;
 
   final String? linkableKey;
 
@@ -174,7 +174,7 @@ class TransactionsWidgetsButtonsBatch extends StatelessWidget with MixinsActiona
       );
     }
 
-    if (isLinkable && balance != null && balance! > Decimal.zero) {
+    if (isLinkable && balance != null && balance! > CoreDecimal.zero) {
       buttons.add(
         WidgetsDialogsShowForm(
           key: const Key("add-watchboard-button"),
@@ -246,7 +246,7 @@ class TransactionsWidgetsButtonsBatch extends StatelessWidget with MixinsActiona
       if (isRefundable) WidgetsButtonActionState.error,
       if (isClosable) WidgetsButtonActionState.warning,
       if (isFinalizable) WidgetsButtonActionState.warning,
-      if (isLinkable && balance != null && balance! > Decimal.zero)
+      if (isLinkable && balance != null && balance! > CoreDecimal.zero)
         linkedPanel == null
             ? (controller.isOpen ? WidgetsButtonActionState.reversed : WidgetsButtonActionState.muted)
             : WidgetsButtonActionState.action,

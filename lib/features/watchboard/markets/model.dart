@@ -1,7 +1,6 @@
-import 'package:decimal/decimal.dart';
-
 import '../../../app/exceptions.dart';
 import '../../../core/abstracts/models/with_id.dart';
+import '../../../core/decimal.dart';
 import '../../../core/utils.dart';
 
 class MarketsModel implements CoreModelWithId {
@@ -10,19 +9,19 @@ class MarketsModel implements CoreModelWithId {
   final String symbol;
   final int rank;
   final bool isInfinite;
-  final Decimal? totalSupply;
-  final Decimal? maxSupply;
-  final Decimal? price;
-  final Decimal? volume24h;
-  final Decimal? volumeChange24h;
-  final Decimal? percent1h;
-  final Decimal? percent24h;
-  final Decimal? percent7d;
-  final Decimal? percent30d;
-  final Decimal? percent60d;
-  final Decimal? percent90d;
-  final Decimal? marketCap;
-  final Decimal? dominance;
+  final CoreDecimal? totalSupply;
+  final CoreDecimal? maxSupply;
+  final CoreDecimal? price;
+  final CoreDecimal? volume24h;
+  final CoreDecimal? volumeChange24h;
+  final CoreDecimal? percent1h;
+  final CoreDecimal? percent24h;
+  final CoreDecimal? percent7d;
+  final CoreDecimal? percent30d;
+  final CoreDecimal? percent60d;
+  final CoreDecimal? percent90d;
+  final CoreDecimal? marketCap;
+  final CoreDecimal? dominance;
   final Map<String, dynamic> meta;
 
   final String _rankText;
@@ -64,15 +63,15 @@ class MarketsModel implements CoreModelWithId {
     Map<String, dynamic>? meta,
   }) : meta = meta ?? {},
        _rankText = rank.toString(),
-       _priceText = Utils.formatSmartDecimal(price ?? Decimal.zero),
-       _percent1hText = Utils.formatSmartDecimal(percent1h ?? Decimal.zero, maxDecimals: 2, smartDecimal: false),
-       _percent24hText = Utils.formatSmartDecimal(percent24h ?? Decimal.zero, maxDecimals: 2, smartDecimal: false),
-       _percent7dText = Utils.formatSmartDecimal(percent7d ?? Decimal.zero, maxDecimals: 2, smartDecimal: false),
-       _percent30dText = Utils.formatSmartDecimal(percent30d ?? Decimal.zero, maxDecimals: 2, smartDecimal: false),
-       _percent60dText = Utils.formatSmartDecimal(percent60d ?? Decimal.zero, maxDecimals: 2, smartDecimal: false),
-       _percent90dText = Utils.formatSmartDecimal(percent90d ?? Decimal.zero, maxDecimals: 2, smartDecimal: false),
-       _marketCapText = Utils.formatShortCurrency(marketCap ?? Decimal.zero),
-       _dominanceText = Utils.formatSmartDecimal(dominance ?? Decimal.zero, maxDecimals: 2),
+       _priceText = CoreUtils.formatSmartDecimal(price ?? CoreDecimal.zero),
+       _percent1hText = CoreUtils.formatSmartDecimal(percent1h ?? CoreDecimal.zero, maxCoreDecimals: 2, smartCoreDecimal: false),
+       _percent24hText = CoreUtils.formatSmartDecimal(percent24h ?? CoreDecimal.zero, maxCoreDecimals: 2, smartCoreDecimal: false),
+       _percent7dText = CoreUtils.formatSmartDecimal(percent7d ?? CoreDecimal.zero, maxCoreDecimals: 2, smartCoreDecimal: false),
+       _percent30dText = CoreUtils.formatSmartDecimal(percent30d ?? CoreDecimal.zero, maxCoreDecimals: 2, smartCoreDecimal: false),
+       _percent60dText = CoreUtils.formatSmartDecimal(percent60d ?? CoreDecimal.zero, maxCoreDecimals: 2, smartCoreDecimal: false),
+       _percent90dText = CoreUtils.formatSmartDecimal(percent90d ?? CoreDecimal.zero, maxCoreDecimals: 2, smartCoreDecimal: false),
+       _marketCapText = CoreUtils.formatShortCurrency(marketCap ?? CoreDecimal.zero),
+       _dominanceText = CoreUtils.formatSmartDecimal(dominance ?? CoreDecimal.zero, maxCoreDecimals: 2),
        _tags = ((meta?['tags'] as List?)?.map((t) => t.toString().toLowerCase()).toList() ?? []) {
     if (tid.isEmpty) {
       throw ValidationException(AppErrorCode.marketInvalidTid, "tid cannot be empty.", "Please enter a market ID.");
@@ -89,16 +88,16 @@ class MarketsModel implements CoreModelWithId {
     if (rank < 0) {
       throw ValidationException(AppErrorCode.marketInvalidRank, "rank must be >= 0.", "Invalid ranking.");
     }
-    if (price != null && price! < Decimal.zero) {
+    if (price != null && price! < CoreDecimal.zero) {
       throw ValidationException(AppErrorCode.marketInvalidNumeric, "price must be non-negative.", "Invalid market data.");
     }
-    if (volume24h != null && volume24h! < Decimal.zero) {
+    if (volume24h != null && volume24h! < CoreDecimal.zero) {
       throw ValidationException(AppErrorCode.marketInvalidNumeric, "volume24h must be non-negative.", "Invalid market data.");
     }
-    if (marketCap != null && marketCap! < Decimal.zero) {
+    if (marketCap != null && marketCap! < CoreDecimal.zero) {
       throw ValidationException(AppErrorCode.marketInvalidNumeric, "marketCap must be non-negative.", "Invalid market data.");
     }
-    if (dominance != null && dominance! < Decimal.zero) {
+    if (dominance != null && dominance! < CoreDecimal.zero) {
       throw ValidationException(AppErrorCode.marketInvalidNumeric, "dominance must be non-negative.", "Invalid market data.");
     }
   }
@@ -134,19 +133,19 @@ class MarketsModel implements CoreModelWithId {
       symbol: map['symbol'] as String,
       rank: map['rank'] as int,
       isInfinite: map['isInfinite'] as bool,
-      totalSupply: map['totalSupply'] as Decimal?,
-      maxSupply: map['maxSupply'] as Decimal?,
-      price: map['price'] as Decimal?,
-      volume24h: map['volume24h'] as Decimal?,
-      volumeChange24h: map['volumeChange24h'] as Decimal?,
-      percent1h: map['percent1h'] as Decimal?,
-      percent24h: map['percent24h'] as Decimal?,
-      percent7d: map['percent7d'] as Decimal?,
-      percent30d: map['percent30d'] as Decimal?,
-      percent60d: map['percent60d'] as Decimal?,
-      percent90d: map['percent90d'] as Decimal?,
-      marketCap: map['marketCap'] as Decimal?,
-      dominance: map['dominance'] as Decimal?,
+      totalSupply: map['totalSupply'] as CoreDecimal?,
+      maxSupply: map['maxSupply'] as CoreDecimal?,
+      price: map['price'] as CoreDecimal?,
+      volume24h: map['volume24h'] as CoreDecimal?,
+      volumeChange24h: map['volumeChange24h'] as CoreDecimal?,
+      percent1h: map['percent1h'] as CoreDecimal?,
+      percent24h: map['percent24h'] as CoreDecimal?,
+      percent7d: map['percent7d'] as CoreDecimal?,
+      percent30d: map['percent30d'] as CoreDecimal?,
+      percent60d: map['percent60d'] as CoreDecimal?,
+      percent90d: map['percent90d'] as CoreDecimal?,
+      marketCap: map['marketCap'] as CoreDecimal?,
+      dominance: map['dominance'] as CoreDecimal?,
       meta: map['meta'] != null ? Map<String, dynamic>.from(map['meta']) : {},
     );
   }
@@ -157,19 +156,19 @@ class MarketsModel implements CoreModelWithId {
     String? symbol,
     int? rank,
     bool? isInfinite,
-    Decimal? totalSupply,
-    Decimal? maxSupply,
-    Decimal? price,
-    Decimal? volume24h,
-    Decimal? volumeChange24h,
-    Decimal? percent1h,
-    Decimal? percent24h,
-    Decimal? percent7d,
-    Decimal? percent30d,
-    Decimal? percent60d,
-    Decimal? percent90d,
-    Decimal? marketCap,
-    Decimal? dominance,
+    CoreDecimal? totalSupply,
+    CoreDecimal? maxSupply,
+    CoreDecimal? price,
+    CoreDecimal? volume24h,
+    CoreDecimal? volumeChange24h,
+    CoreDecimal? percent1h,
+    CoreDecimal? percent24h,
+    CoreDecimal? percent7d,
+    CoreDecimal? percent30d,
+    CoreDecimal? percent60d,
+    CoreDecimal? percent90d,
+    CoreDecimal? marketCap,
+    CoreDecimal? dominance,
     Map<String, dynamic>? meta,
   }) {
     return MarketsModel(

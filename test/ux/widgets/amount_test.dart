@@ -1,4 +1,4 @@
-import 'package:decimal/decimal.dart';
+import 'package:jxledger/core/decimal.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jxledger/widgets/fields/amount.dart';
@@ -6,9 +6,7 @@ import 'package:jxledger/widgets/fields/amount.dart';
 import '../../support/ux.dart';
 
 void main() {
-  testWidgets('amount field supports initial value, max, and clean actions', (
-    tester,
-  ) async {
+  testWidgets('amount field supports initial value, max, and clean actions', (tester) async {
     String? changed;
     await tester.pumpWidget(
       MaterialApp(
@@ -18,7 +16,7 @@ void main() {
             helperText: 'Enter amount',
             initialValue: '12.5',
             suffixText: 'USD',
-            useMax: Decimal.parse('100.123456789012345678'),
+            useMax: CoreDecimal.parse('100.123456789012345678'),
             allowClean: true,
             onChanged: (value) => changed = value,
           ),

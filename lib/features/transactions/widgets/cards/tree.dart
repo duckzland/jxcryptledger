@@ -1,7 +1,7 @@
-import 'package:decimal/decimal.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme.dart';
+import '../../../../core/decimal.dart';
 import '../../../../core/locator.dart';
 import '../../../../widgets/buttons/action.dart';
 import '../../../../widgets/header.dart';
@@ -162,7 +162,7 @@ class _TransactionsWidgetsCardsTreeState extends State<TransactionsWidgetsCardsT
       selectable: true,
     );
 
-    final balanceWidget = (_tx.balance > Decimal.zero)
+    final balanceWidget = (_tx.balance > CoreDecimal.zero)
         ? WidgetsHeader(
             titleColor: _fgColor,
             title: "${_tx.balanceText} $rrSymbol",

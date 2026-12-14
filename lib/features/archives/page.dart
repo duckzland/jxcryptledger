@@ -62,7 +62,7 @@ class _ArchivesPageState extends State<ArchivesPage>
   String get sortableKey => "ax-group";
 
   @override
-  final scrollToUtil = ScrollTo('ax-group-offset');
+  final scrollToUtil = CoreScrollTo('ax-group-offset');
 
   @override
   String get sortableDefaultKey => "timestamp";

@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'package:decimal/decimal.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
-import '../../core/math.dart';
+import '../../core/decimal.dart';
 import '../../mixins/suffix.dart';
 import '../context_menu.dart';
 import '../notify.dart';
@@ -20,7 +20,7 @@ class WidgetsFieldsAmount extends StatefulWidget {
   final bool allowCopy;
   final bool allowReverse;
   final bool allowRate;
-  final Decimal? useMax;
+  final CoreDecimal? useMax;
   final bool disposeController;
 
   final TextEditingController? controller;
@@ -74,7 +74,9 @@ class _WidgetsFieldsAmountState extends State<WidgetsFieldsAmount> with MixinsSu
 
     if (widget.initialValue != null) {
       final val = widget.initialValue!;
-      _controller.text = val.isEmpty ? val : Utils.formatSmartDecimal(Utils.parseDecimal(val), smartDecimal: false, maxDecimals: 18);
+      _controller.text = val.isEmpty
+          ? val
+          : CoreUtils.formatSmartDecimal(CoreUtils.parseDecimal(val), smartCoreDecimal: false, maxCoreDecimals: 18);
     }
 
     _helperText = widget.helperText;
@@ -93,10 +95,10 @@ class _WidgetsFieldsAmountState extends State<WidgetsFieldsAmount> with MixinsSu
 
   @override
   void suffixOnUseMax() {
-    final String maxValue = Utils.formatSmartDecimal(
-      widget.useMax ?? Decimal.zero,
-      smartDecimal: false,
-      maxDecimals: 18,
+    final String maxValue = CoreUtils.formatSmartDecimal(
+      widget.useMax ?? CoreDecimal.zero,
+      smartCoreDecimal: false,
+      maxCoreDecimals: 18,
     ).replaceAll(",", "");
 
     _controller.text = maxValue;
@@ -120,9 +122,9 @@ class _WidgetsFieldsAmountState extends State<WidgetsFieldsAmount> with MixinsSu
   @override
   void suffixOnReverse() {
     try {
-      final parsed = Utils.parseDecimal(_controller.text);
-      final reversed = Math.divide(Decimal.one, parsed);
-      _controller.text = Utils.formatSmartDecimal(reversed, smartDecimal: false, maxDecimals: 18).replaceAll(",", "");
+      final parsed = CoreUtils.parseDecimal(_controller.text);
+      final reversed = parsed.sign == 0 ? CoreDecimal.zero : (CoreDecimal.one / parsed);
+      _controller.text = CoreUtils.formatSmartDecimal(reversed, smartCoreDecimal: false, maxCoreDecimals: 18).replaceAll(",", "");
       widget.onChanged?.call(reversed.toString());
       widget.onReversing?.call();
       setState(() {});
@@ -195,17 +197,17 @@ class _WidgetsFieldsAmountState extends State<WidgetsFieldsAmount> with MixinsSu
       return 'Enter a valid number';
     }
 
-    final parsed = Utils.parseDecimal(value);
+    final parsed = CoreUtils.parseDecimal(value);
 
-    if (parsed == Decimal.zero && value.trim().isNotEmpty && value.trim() != '0' && value.trim() != '+0' && value.trim() != '-0') {
+    if (parsed == CoreDecimal.zero && value.trim().isNotEmpty && value.trim() != '0' && value.trim() != '+0' && value.trim() != '-0') {
       return 'Enter a valid number';
     }
 
-    if (!widget.allowNegative && parsed < Decimal.zero) {
+    if (!widget.allowNegative && parsed < CoreDecimal.zero) {
       return 'Negative not allowed';
     }
 
-    if (parsed == Decimal.zero) {
+    if (parsed == CoreDecimal.zero) {
       return 'Amount must not be zero';
     }
 

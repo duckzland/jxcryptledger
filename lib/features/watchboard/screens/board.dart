@@ -50,7 +50,7 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
   late final TickersController _tixController;
   late final CryptosController _cryptosController;
 
-  final scrollUtil = ScrollTo('px-group-offset-board');
+  final scrollUtil = CoreScrollTo('px-group-offset-board');
   late List<PanelsModel> txs;
   late List<TickersModel> tickers;
 

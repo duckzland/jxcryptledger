@@ -1,6 +1,6 @@
-import 'package:decimal/decimal.dart';
 import 'package:hive_ce/hive_ce.dart';
 
+import '../../core/decimal.dart';
 import '../../core/extensions/decimals.dart';
 import '../../core/mode.dart';
 import 'model.dart';
@@ -14,7 +14,7 @@ class WatchersAdapter extends TypeAdapter<WatchersModel> {
     final String wid;
     final int srId;
     final int rrId;
-    final Decimal rates;
+    final CoreDecimal rates;
     final int sent;
     final int operator;
     final int limit;
@@ -28,7 +28,7 @@ class WatchersAdapter extends TypeAdapter<WatchersModel> {
         wid = reader.readString();
         srId = reader.readInt();
         rrId = reader.readInt();
-        rates = Decimal.parse(reader.readDouble().toString());
+        rates = CoreDecimal.parse(reader.readDouble().toString());
         sent = reader.readInt();
         operator = reader.readInt();
         limit = reader.readInt();
@@ -42,7 +42,7 @@ class WatchersAdapter extends TypeAdapter<WatchersModel> {
         wid = reader.readString();
         srId = reader.readInt();
         rrId = reader.readInt();
-        rates = reader.readDecimal();
+        rates = reader.readCoreDecimal();
         sent = reader.readInt();
         operator = reader.readInt();
         limit = reader.readInt();
@@ -73,7 +73,7 @@ class WatchersAdapter extends TypeAdapter<WatchersModel> {
     writer.writeString(obj.wid);
     writer.writeInt(obj.srId);
     writer.writeInt(obj.rrId);
-    writer.writeDecimal(obj.rates);
+    writer.writeCoreDecimal(obj.rates);
     writer.writeInt(obj.sent);
     writer.writeInt(obj.operator);
     writer.writeInt(obj.limit);

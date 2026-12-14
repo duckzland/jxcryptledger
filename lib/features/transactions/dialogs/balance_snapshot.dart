@@ -1,8 +1,7 @@
-import 'package:decimal/decimal.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/decimal.dart';
 import '../../../core/locator.dart';
-import '../../../core/math.dart';
 import '../../../core/utils.dart';
 import '../../../mixins/state.dart';
 import '../../../mixins/table.dart';
@@ -34,11 +33,11 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
   TransactionsController get _txController => CoreLocator.getit<TransactionsController>();
   RatesController get _rateController => CoreLocator.getit<RatesController>();
 
-  final Map<int, Decimal> _cachedRates = {};
+  final Map<int, CoreDecimal> _cachedRates = {};
 
-  Decimal get tradeCapital {
+  CoreDecimal get tradeCapital {
     final data = widget.initialData;
-    return data?.srAmount ?? Decimal.zero;
+    return data?.srAmount ?? CoreDecimal.zero;
   }
 
   String get tradeSourceSymbol {
@@ -113,8 +112,8 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
 
   void _populateRates() {
     for (final tx in tradableLeaves) {
-      Decimal rate = _rateController.getStoredRate(tx.rrId, tradeSourceId);
-      if (rate == Decimal.fromInt(-9999)) {
+      CoreDecimal rate = _rateController.getStoredRate(tx.rrId, tradeSourceId);
+      if (rate == CoreDecimal.fromInt(-9999)) {
         _rateController.addQueue(tx.rrId, tradeSourceId, force: true);
       } else {
         _cachedRates[tx.rrId] = rate;
@@ -163,9 +162,9 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
     for (final tx in tradableLeaves) {
       final sourceSymbol = _cryptoController.getSymbol(tx.srId) ?? 'Unknown Coin';
       final resultSymbol = _cryptoController.getSymbol(tx.rrId) ?? 'Unknown Coin';
-      Decimal rate = _rateController.getStoredRate(tx.rrId, tradeSourceId);
+      CoreDecimal rate = _rateController.getStoredRate(tx.rrId, tradeSourceId);
 
-      if (rate == Decimal.fromInt(-9999)) {
+      if (rate == CoreDecimal.fromInt(-9999)) {
         if (_cachedRates[tx.rrId] != null) {
           rate = _cachedRates[tx.rrId]!;
         }
@@ -173,7 +172,7 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
         _cachedRates[tx.rrId] = rate;
       }
 
-      final amount = rate == Decimal.fromInt(-9999) ? Decimal.zero : tx.balance * rate;
+      final amount = rate == CoreDecimal.fromInt(-9999) ? CoreDecimal.zero : tx.balance * rate;
 
       tableData.add({
         'date': tx.timestampAsFormattedDate,
@@ -181,10 +180,10 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
             ? 'Balance ${tx.balanceText} $resultSymbol'
             : '${tx.srAmountText} $sourceSymbol → ${tx.rrAmountText} $resultSymbol',
         'balance': '${tx.balanceText} $resultSymbol',
-        'rate': rate == Decimal.fromInt(-9999) || tx.rrId == tradeSourceId
+        'rate': rate == CoreDecimal.fromInt(-9999) || tx.rrId == tradeSourceId
             ? "-"
-            : "1 $resultSymbol = ${Utils.formatSmartDecimal(rate)} $tradeSourceSymbol",
-        'amount': rate == Decimal.fromInt(-9999) ? "" : "${Utils.formatSmartDecimal(amount)} $tradeSourceSymbol",
+            : "1 $resultSymbol = ${CoreUtils.formatSmartDecimal(rate)} $tradeSourceSymbol",
+        'amount': rate == CoreDecimal.fromInt(-9999) ? "" : "${CoreUtils.formatSmartDecimal(amount)} $tradeSourceSymbol",
         'uuid': tx.uuid,
         'tx': tx,
       });
@@ -230,17 +229,17 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
         columnCount: tableColumns.length,
         lateRefresh: true,
         childBuilder: (rows, hController) {
-          final ttl = _getTotalAmount(tradableLeaves) ?? Decimal.zero;
-          final ttf = _getTotalFinalizedAmount(finalizedLeaves) ?? Decimal.zero;
-          final total = '${Utils.formatSmartDecimal(ttl)} $tradeSourceSymbol';
-          final totalFinalized = '${Utils.formatSmartDecimal(ttf)} $tradeSourceSymbol';
-          final pl = Math.subtract(ttl, tradeCapital);
+          final ttl = _getTotalAmount(tradableLeaves) ?? CoreDecimal.zero;
+          final ttf = _getTotalFinalizedAmount(finalizedLeaves) ?? CoreDecimal.zero;
+          final total = '${CoreUtils.formatSmartDecimal(ttl)} $tradeSourceSymbol';
+          final totalFinalized = '${CoreUtils.formatSmartDecimal(ttf)} $tradeSourceSymbol';
+          final pl = (ttl - tradeCapital);
 
           return WidgetsTable(
             vController: tableScrollController,
             hController: hController,
             minWidth: 800,
-            showFooter: ttl != Decimal.zero,
+            showFooter: ttl != CoreDecimal.zero,
             showCheckbox: false,
             empty: Center(
               child: Text("No transactions available", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
@@ -253,7 +252,7 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
                   Text('Total Capital', style: TextStyle(fontWeight: FontWeight.bold)),
                   Text('', style: TextStyle(fontWeight: FontWeight.bold)),
                   WidgetsTextSelectable(
-                    "${Utils.formatSmartDecimal(tradeCapital)} $tradeSourceSymbol",
+                    "${CoreUtils.formatSmartDecimal(tradeCapital)} $tradeSourceSymbol",
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                   Text('Total Return', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -264,7 +263,11 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
                 cells: [
                   Text('Profit/Loss', style: TextStyle(fontWeight: FontWeight.bold)),
                   Text('', style: TextStyle(fontWeight: FontWeight.bold)),
-                  WidgetsTextBalance(text: "${Utils.formatSmartDecimal(pl)} $tradeSourceSymbol", value: pl.toDouble(), selectable: true),
+                  WidgetsTextBalance(
+                    text: "${CoreUtils.formatSmartDecimal(pl)} $tradeSourceSymbol",
+                    value: pl.toDouble(),
+                    selectable: true,
+                  ),
                   Text('Total Finalized', style: TextStyle(fontWeight: FontWeight.bold)),
                   WidgetsTextSelectable(totalFinalized, style: TextStyle(fontWeight: FontWeight.bold)),
                 ],
@@ -294,41 +297,41 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
     );
   }
 
-  Decimal? _getTotalAmount(List<TransactionsModel> txs) {
-    Decimal? total;
+  CoreDecimal? _getTotalAmount(List<TransactionsModel> txs) {
+    CoreDecimal? total;
 
     for (final tx in txs) {
-      Decimal rate = _rateController.getStoredRate(tx.rrId, tradeSourceId);
+      CoreDecimal rate = _rateController.getStoredRate(tx.rrId, tradeSourceId);
 
-      if (rate == Decimal.fromInt(-9999) && _cachedRates[tx.rrId] != null) {
+      if (rate == CoreDecimal.fromInt(-9999) && _cachedRates[tx.rrId] != null) {
         rate = _cachedRates[tx.rrId]!;
       }
 
-      final amount = rate == Decimal.fromInt(-9999) ? Decimal.zero : tx.balance * rate;
+      final amount = rate == CoreDecimal.fromInt(-9999) ? CoreDecimal.zero : tx.balance * rate;
 
-      if (rate != Decimal.fromInt(-9999)) {
-        total = (total ?? Decimal.zero) + amount;
+      if (rate != CoreDecimal.fromInt(-9999)) {
+        total = (total ?? CoreDecimal.zero) + amount;
       }
     }
 
     return total;
   }
 
-  Decimal? _getTotalFinalizedAmount(List<TransactionsModel> txs) {
-    Decimal? total;
+  CoreDecimal? _getTotalFinalizedAmount(List<TransactionsModel> txs) {
+    CoreDecimal? total;
 
     for (final tx in txs) {
       if (!tx.isFinalized) continue;
-      Decimal rate = _rateController.getStoredRate(tx.rrId, tradeSourceId);
+      CoreDecimal rate = _rateController.getStoredRate(tx.rrId, tradeSourceId);
 
-      if (rate == Decimal.fromInt(-9999) && _cachedRates[tx.rrId] != null) {
+      if (rate == CoreDecimal.fromInt(-9999) && _cachedRates[tx.rrId] != null) {
         rate = _cachedRates[tx.rrId]!;
       }
 
-      final amount = rate == Decimal.fromInt(-9999) ? Decimal.zero : tx.balance * rate;
+      final amount = rate == CoreDecimal.fromInt(-9999) ? CoreDecimal.zero : tx.balance * rate;
 
-      if (rate != Decimal.fromInt(-9999)) {
-        total = (total ?? Decimal.zero) + amount;
+      if (rate != CoreDecimal.fromInt(-9999)) {
+        total = (total ?? CoreDecimal.zero) + amount;
       }
     }
 

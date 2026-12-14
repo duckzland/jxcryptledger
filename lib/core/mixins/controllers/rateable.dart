@@ -1,10 +1,9 @@
-import 'package:decimal/decimal.dart';
-
 import '../../../features/rates/controller.dart';
 import '../../abstracts/controller.dart';
 import '../../abstracts/models/with_id.dart';
 import '../../abstracts/models/rateable.dart';
 import '../../abstracts/repository.dart';
+import '../../decimal.dart';
 import '../../locator.dart';
 
 mixin CoreMixinsControllersRateable<T extends CoreModelWithId, R extends CoreBaseRepository<T>> on CoreBaseController<T, R> {
@@ -54,7 +53,7 @@ mixin CoreMixinsControllersRateable<T extends CoreModelWithId, R extends CoreBas
     for (final tx in items) {
       final rx = tx as CoreModelRateable;
       final current = rateableController.getStoredRate(rx.srId, rx.rrId);
-      if (current == Decimal.fromInt(-9999)) {
+      if (current == CoreDecimal.fromInt(-9999)) {
         rateableController.addQueue(rx.srId, rx.rrId);
         continue;
       }
@@ -71,7 +70,7 @@ mixin CoreMixinsControllersRateable<T extends CoreModelWithId, R extends CoreBas
     }
   }
 
-  Future<T?> processNewRate(T tx, Decimal newRate) async {
+  Future<T?> processNewRate(T tx, CoreDecimal newRate) async {
     return null;
   }
 

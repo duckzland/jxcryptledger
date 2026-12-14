@@ -1,9 +1,8 @@
 import 'dart:async';
 
-import 'package:decimal/decimal.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/math.dart';
+import '../../../../core/decimal.dart';
 import '../../../../core/utils.dart';
 import '../../../../core/locator.dart';
 
@@ -96,27 +95,27 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
         TransactionsMixinsActions,
         TransactionsMixinsFlags {
   final _calc = TransactionCalculation();
-  final Map<String, Decimal> _capitalCache = {};
-  final Map<String, Decimal> _compoundCache = {};
+  final Map<String, CoreDecimal> _capitalCache = {};
+  final Map<String, CoreDecimal> _compoundCache = {};
 
   late String _sourceSymbol;
   late String _resultSymbol;
 
   late final CryptosController _cryptosController;
 
-  Decimal _currentRate = Decimal.zero;
-  Decimal _averageRate = Decimal.zero;
-  Decimal _totalActiveBalance = Decimal.zero;
-  Decimal _totalSourceBalance = Decimal.zero;
-  Decimal _totalBalance = Decimal.zero;
-  Decimal _totalPL = Decimal.zero;
-  Decimal _totalProfit = Decimal.zero;
-  Decimal _totalLoss = Decimal.zero;
-  Decimal _totalGain = Decimal.zero;
-  Decimal _plPercentage = Decimal.zero;
-  Decimal _totalCapital = Decimal.zero;
-  Decimal _totalCapitalUsed = Decimal.zero;
-  Decimal? _customRate;
+  CoreDecimal _currentRate = CoreDecimal.zero;
+  CoreDecimal _averageRate = CoreDecimal.zero;
+  CoreDecimal _totalActiveBalance = CoreDecimal.zero;
+  CoreDecimal _totalSourceBalance = CoreDecimal.zero;
+  CoreDecimal _totalBalance = CoreDecimal.zero;
+  CoreDecimal _totalPL = CoreDecimal.zero;
+  CoreDecimal _totalProfit = CoreDecimal.zero;
+  CoreDecimal _totalLoss = CoreDecimal.zero;
+  CoreDecimal _totalGain = CoreDecimal.zero;
+  CoreDecimal _plPercentage = CoreDecimal.zero;
+  CoreDecimal _totalCapital = CoreDecimal.zero;
+  CoreDecimal _totalCapitalUsed = CoreDecimal.zero;
+  CoreDecimal? _customRate;
 
   bool _isReversed = false;
   bool _isOpen = true;
@@ -127,17 +126,21 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
 
   Timer? _debounce;
 
-  Decimal? get effectiveMarketRate {
+  CoreDecimal? get effectiveMarketRate {
     final m = rateableValue;
     if (m == null) return null;
 
-    return _isReversed ? (m == Decimal.zero ? null : Math.divide(Decimal.one, m)) : m;
+    return _isReversed ? (m == CoreDecimal.zero ? null : (CoreDecimal.one / m)) : m;
   }
 
-  Decimal? get nonReversedEffectiveRate {
+  CoreDecimal? get nonReversedEffectiveRate {
     final c = _customRate;
     if (c != null) {
-      return _isReversed ? Math.divide(Decimal.one, c) : c;
+      return _isReversed
+          ? c == CoreDecimal.zero
+                ? CoreDecimal.zero
+                : (CoreDecimal.one / c)
+          : c;
     }
 
     final m = rateableValue;
@@ -285,8 +288,8 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
       return tableData;
     }
 
-    final currentRate = _customRate ?? effectiveMarketRate ?? Decimal.zero;
-    final hasRate = currentRate != Decimal.zero;
+    final currentRate = _customRate ?? effectiveMarketRate ?? CoreDecimal.zero;
+    final hasRate = currentRate != CoreDecimal.zero;
     final txsMap = txController.getIndexedMap();
     final txsByParent = txController.getIndexedParentMap();
     final txsByRoot = txController.getIndexedRootMap();
@@ -299,41 +302,41 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
         txsByParent: txsByParent,
       );
 
-      Decimal rowRate = currentRate;
-      Decimal currentValue = Decimal.zero;
-      Decimal profitLoss = Decimal.zero;
-      Decimal currentSrAmount = tx.srAmount;
-      Decimal profitLossPercentage = Decimal.zero;
-      Decimal compoundedGain = Decimal.zero;
+      CoreDecimal rowRate = currentRate;
+      CoreDecimal currentValue = CoreDecimal.zero;
+      CoreDecimal profitLoss = CoreDecimal.zero;
+      CoreDecimal currentSrAmount = tx.srAmount;
+      CoreDecimal profitLossPercentage = CoreDecimal.zero;
+      CoreDecimal compoundedGain = CoreDecimal.zero;
 
       double profitLevel = 0;
       double gainLevel = 0;
 
       if (tx.isFinalized) {
-        profitLoss = Decimal.zero;
+        profitLoss = CoreDecimal.zero;
         profitLevel = 0;
         rowRate = tx.rate;
         currentValue = tx.balance;
-      } else if (hasRate && tx.balance != Decimal.zero && !tx.isClosed) {
+      } else if (hasRate && tx.balance.sign != 0 && !tx.isClosed) {
         if (tx.isPartial) {
-          currentSrAmount = Math.multiply(Math.divide(tx.balance, tx.rrAmount), tx.srAmount);
+          currentSrAmount = tx.rrAmount.sign == 0 ? CoreDecimal.zero : (tx.balance / tx.rrAmount) * tx.srAmount;
         }
 
-        currentValue = _isReversed ? Math.multiply(tx.balance, currentRate) : Math.divide(tx.balance, currentRate);
-        profitLoss = Math.subtract(currentValue, currentSrAmount);
-        profitLossPercentage = Math.multiply(Math.divide(profitLoss, currentSrAmount), Decimal.fromInt(100));
+        currentValue = _isReversed ? (tx.balance * currentRate) : (currentRate.sign <= 0 ? CoreDecimal.zero : (tx.balance / currentRate));
+        profitLoss = currentValue - currentSrAmount;
+        profitLossPercentage = currentSrAmount.sign == 0 ? CoreDecimal.zero : (profitLoss / currentSrAmount) * CoreDecimal.fromInt(100);
 
-        if (profitLoss > Decimal.zero) {
+        if (profitLoss > CoreDecimal.zero) {
           profitLevel = 1;
-        } else if (profitLoss < Decimal.zero) {
+        } else if (profitLoss < CoreDecimal.zero) {
           profitLevel = -1;
         }
 
         compoundedGain = _compoundCache[tx.tid] ??= _calc.totalCompoundedProfitLoss(tx, txsMap: branchMap);
 
-        if (compoundedGain > Decimal.zero) {
+        if (compoundedGain > CoreDecimal.zero) {
           gainLevel = 1;
-        } else if (profitLoss < Decimal.zero) {
+        } else if (profitLoss < CoreDecimal.zero) {
           gainLevel = -1;
         }
       }
@@ -342,12 +345,12 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
       final rootSymbol = _cryptosController.getSymbol(root?.srId ?? 0);
 
       if (!_hasCapital) {
-        _hasCapital = capitalUsed > Decimal.zero;
+        _hasCapital = capitalUsed > CoreDecimal.zero;
       }
 
       tableData.add({
-        'capitalRaw': capitalUsed == Decimal.zero ? null : capitalUsed,
-        'compoundRaw': compoundedGain == Decimal.zero ? null : compoundedGain,
+        'capitalRaw': capitalUsed == CoreDecimal.zero ? null : capitalUsed,
+        'compoundRaw': compoundedGain == CoreDecimal.zero ? null : compoundedGain,
         'rateRaw': !hasRate ? null : rowRate,
         'valueRaw': !hasRate ? null : currentValue,
         'profitLossRaw': !hasRate ? null : profitLoss,
@@ -475,19 +478,19 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
         WidgetsTextSelectable(_isReversed ? tx.rateReversedText : tx.rateText),
 
         WidgetsTextBalance(
-          text: row['rate'] ??= row['rateRaw'] == null ? '-' : Utils.formatSmartDecimal(row['rateRaw']),
+          text: row['rate'] ??= row['rateRaw'] == null ? '-' : CoreUtils.formatSmartDecimal(row['rateRaw']),
           value: row['profitLevel'],
           hidePrefix: true,
         ),
 
         WidgetsTextBalance(
-          text: row['value'] ??= row['valueRaw'] == null ? '-' : Utils.formatSmartDecimal(row['valueRaw']),
+          text: row['value'] ??= row['valueRaw'] == null ? '-' : CoreUtils.formatSmartDecimal(row['valueRaw']),
           value: row['profitLevel'],
           hidePrefix: true,
         ),
 
         WidgetsTextBalance(
-          text: row['profitLoss'] ??= row['profitLossRaw'] == null ? '-' : Utils.formatSmartDecimal(row['profitLossRaw']),
+          text: row['profitLoss'] ??= row['profitLossRaw'] == null ? '-' : CoreUtils.formatSmartDecimal(row['profitLossRaw']),
           value: row['profitLevel'],
           hidePrefix: true,
         ),
@@ -495,14 +498,14 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
         WidgetsTextBalance(
           text: row['profitLossPercentage'] ??= row['profitLossPercentageRaw'] == null
               ? '-'
-              : Utils.formatSmartDecimal(row['profitLossPercentageRaw'], maxDecimals: 2, limitDecimals: 4),
+              : CoreUtils.formatSmartDecimal(row['profitLossPercentageRaw'], maxCoreDecimals: 2, limitCoreDecimals: 4),
           value: row['profitLevel'],
           hidePrefix: true,
         ),
 
         if (_isCompound)
           WidgetsTextBalance(
-            text: row['compound'] ??= row['compoundRaw'] == null ? '-' : Utils.formatSmartDecimal(row['compoundRaw']),
+            text: row['compound'] ??= row['compoundRaw'] == null ? '-' : CoreUtils.formatSmartDecimal(row['compoundRaw']),
             value: row['gainLevel'],
             hidePrefix: true,
           ),
@@ -513,7 +516,9 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
       ...cells,
       if (_hasCapital)
         WidgetsTextSelectable(
-          row['capital'] ??= row['capitalRaw'] == null ? '-' : "${Utils.formatSmartDecimal(row['capitalRaw'])} ${row['_capitalSymbol']}",
+          row['capital'] ??= row['capitalRaw'] == null
+              ? '-'
+              : "${CoreUtils.formatSmartDecimal(row['capitalRaw'])} ${row['_capitalSymbol']}",
         ),
 
       Row(
@@ -621,50 +626,50 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
       ],
       middle: (isNarrow, constraints) => [
         if (isCapital)
-          TransactionsWidgetsPanelItem(title: 'Total Capital', subtitle: '${Utils.formatSmartDecimal(_totalCapital)} $_sourceSymbol'),
+          TransactionsWidgetsPanelItem(title: 'Total Capital', subtitle: '${CoreUtils.formatSmartDecimal(_totalCapital)} $_sourceSymbol'),
 
-        if (_totalBalance != Decimal.zero || _totalSourceBalance != Decimal.zero)
+        if (_totalBalance != CoreDecimal.zero || _totalSourceBalance != CoreDecimal.zero)
           TransactionsWidgetsPanelItem(
             title: 'Total Balance',
             subtitle: isCapital
-                ? '${Utils.formatSmartDecimal(_totalBalance)} $_sourceSymbol'
-                : '${Utils.formatSmartDecimal(_totalSourceBalance)} $_sourceSymbol - ${Utils.formatSmartDecimal(_totalBalance)} $_resultSymbol',
+                ? '${CoreUtils.formatSmartDecimal(_totalBalance)} $_sourceSymbol'
+                : '${CoreUtils.formatSmartDecimal(_totalSourceBalance)} $_sourceSymbol - ${CoreUtils.formatSmartDecimal(_totalBalance)} $_resultSymbol',
           ),
 
         if (isCapital)
-          TransactionsWidgetsPanelItem(title: 'Total Used', subtitle: '${Utils.formatSmartDecimal(_totalCapitalUsed)} $_sourceSymbol'),
+          TransactionsWidgetsPanelItem(title: 'Total Used', subtitle: '${CoreUtils.formatSmartDecimal(_totalCapitalUsed)} $_sourceSymbol'),
 
-        if (!isCapital && _averageRate != Decimal.zero)
-          TransactionsWidgetsPanelItem(title: 'Avg Rate', subtitle: Utils.formatSmartDecimal(_averageRate)),
+        if (!isCapital && _averageRate != CoreDecimal.zero)
+          TransactionsWidgetsPanelItem(title: 'Avg Rate', subtitle: CoreUtils.formatSmartDecimal(_averageRate)),
 
-        if (_totalProfit != Decimal.zero)
+        if (_totalProfit != CoreDecimal.zero)
           TransactionsWidgetsPanelItem(
             title: 'Profit',
-            subtitle: "${Utils.formatSmartDecimal(_totalProfit)} $_sourceSymbol",
+            subtitle: "${CoreUtils.formatSmartDecimal(_totalProfit)} $_sourceSymbol",
             value: _totalProfit.toDouble(),
           ),
 
-        if (_totalLoss != Decimal.zero)
-          TransactionsWidgetsPanelItem(title: 'Loss', subtitle: Utils.formatSmartDecimal(_totalLoss), value: _totalLoss.toDouble()),
+        if (_totalLoss != CoreDecimal.zero)
+          TransactionsWidgetsPanelItem(title: 'Loss', subtitle: CoreUtils.formatSmartDecimal(_totalLoss), value: _totalLoss.toDouble()),
 
-        if (_totalPL != Decimal.zero)
+        if (_totalPL != CoreDecimal.zero)
           TransactionsWidgetsPanelItem(
             title: 'Total P/L',
-            subtitle: "${Utils.formatSmartDecimal(_totalPL)} $_sourceSymbol",
+            subtitle: "${CoreUtils.formatSmartDecimal(_totalPL)} $_sourceSymbol",
             value: _plPercentage.toDouble(),
           ),
 
-        if (_plPercentage != Decimal.zero)
+        if (_plPercentage != CoreDecimal.zero)
           TransactionsWidgetsPanelItem(
             title: 'P/L %',
-            subtitle: '${Utils.formatSmartDecimal(_plPercentage, maxDecimals: 2)}%',
+            subtitle: '${CoreUtils.formatSmartDecimal(_plPercentage, maxCoreDecimals: 2)}%',
             value: _plPercentage.toDouble(),
           ),
 
-        if (_totalGain != Decimal.zero)
+        if (_totalGain != CoreDecimal.zero)
           TransactionsWidgetsPanelItem(
             title: 'Total Gain',
-            subtitle: "${Utils.formatSmartDecimal(_totalGain)} $_resultSymbol",
+            subtitle: "${CoreUtils.formatSmartDecimal(_totalGain)} $_resultSymbol",
             value: _totalGain.toDouble(),
           ),
       ],
@@ -682,7 +687,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
                   title: "Custom Rates",
                   suffixText: _isReversed ? _resultSymbol : _sourceSymbol,
                   helperText: _averageRate.toStringAsFixed(8),
-                  initialValue: _customRate != null ? Utils.formatSmartDecimal(_customRate!) : "",
+                  initialValue: _customRate != null ? CoreUtils.formatSmartDecimal(_customRate!) : "",
                   allowCopy: false,
                   allowRate: true,
                   onRetrievingRate: _rateAmountRetrieveAction,
@@ -707,7 +712,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
           srid: widget.srid,
           rrid: widget.rrid,
           txs: txs,
-          rate: nonReversedEffectiveRate ?? Decimal.zero,
+          rate: nonReversedEffectiveRate ?? CoreDecimal.zero,
           balance: _totalActiveBalance,
           linkableKey: "active-screen",
           selectedRows: selectableSelectedRows,
@@ -745,18 +750,18 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
 
     final txsMap = txController.getIndexedMap();
 
-    _totalGain = Decimal.zero;
+    _totalGain = CoreDecimal.zero;
     _isCompound = false;
 
     for (final tx in atxs) {
       final gain = _compoundCache[tx.tid] ??= _calc.totalCompoundedProfitLoss(tx, txsMap: txsMap);
-      if (gain != Decimal.zero) {
-        _totalGain = Math.add(_totalGain, gain);
+      if (gain != CoreDecimal.zero) {
+        _totalGain = (_totalGain + gain);
         _isCompound = true;
       }
     }
     _averageRate = _calc.averageExchangedRate(ftxs, reverse: _isReversed);
-    _currentRate = _customRate ?? effectiveMarketRate ?? Decimal.zero;
+    _currentRate = _customRate ?? effectiveMarketRate ?? CoreDecimal.zero;
     _totalActiveBalance = _calc.totalActiveSourceBalance(txs);
     _totalSourceBalance = _calc.totalSourceBalance(ftxs, shrinkPartial: true);
     _totalBalance = _calc.totalBalance(stxs);
@@ -765,23 +770,23 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
     _totalLoss = _calc.totalLoss(atxs, _currentRate, reverse: _isReversed, shrinkPartial: true);
     _plPercentage = _calc.profitLossPercentage(atxs, _currentRate, reverse: _isReversed, shrinkPartial: true);
     _totalCapital = _calc.totalCapitalAmount(ftxs);
-    _totalCapitalUsed = Math.subtract(_totalCapital, _totalBalance);
+    _totalCapitalUsed = (_totalCapital - _totalBalance);
 
     if (isCapital) {
-      _totalProfit = (_totalCapital < _totalBalance) ? (_totalBalance - _totalCapital) : Decimal.zero;
+      _totalProfit = _totalCapital < _totalBalance ? (_totalBalance - _totalCapital) : CoreDecimal.zero;
       _totalPL = _totalProfit;
-      _plPercentage = _totalProfit > Decimal.zero ? Math.divide(_totalCapital, _totalProfit) : Decimal.zero;
+      _plPercentage = _totalProfit.sign > 0 ? (_totalCapital / _totalProfit) : CoreDecimal.zero;
     }
   }
 
   void _reverseRateAction(WidgetsButtonsActionState s) {
     _isReversed = !_isReversed;
     if (_customRate != null) {
-      _setCustomRate(Math.divide(Decimal.one, _customRate!));
+      _setCustomRate((CoreDecimal.one / _customRate!));
     }
 
     // BugFix: Dont link to rateable to prevent double inversing!
-    _currentRate = _customRate ?? effectiveMarketRate ?? Decimal.zero;
+    _currentRate = _customRate ?? effectiveMarketRate ?? CoreDecimal.zero;
     _calculateProfitLoss();
     tablePopulateData();
     sortableApplySorting();
@@ -803,7 +808,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
 
     if (_debounce?.isActive ?? false) _debounce!.cancel();
 
-    final newValue = Decimal.tryParse(value);
+    final newValue = CoreDecimal.tryParse(value);
     if (_customRate != newValue) {
       _debounce = Timer(Duration(milliseconds: 100), () {
         _setCustomRate(newValue);
@@ -832,7 +837,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
     widget.onToggleChanged.call();
   }
 
-  void _setCustomRate(Decimal? rate) {
+  void _setCustomRate(CoreDecimal? rate) {
     _customRate = rate;
     if (_customRate == null) {
       states.remove("[np]-$cardKey-custom-rate");

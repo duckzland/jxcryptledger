@@ -52,7 +52,7 @@ class _TransactionsActiveViewState extends State<TransactionsActiveView>
   int _txsVersion = 0;
 
   @override
-  final scrollToUtil = ScrollTo('tx-group-offset-active');
+  final scrollToUtil = CoreScrollTo('tx-group-offset-active');
 
   @override
   void initState() {

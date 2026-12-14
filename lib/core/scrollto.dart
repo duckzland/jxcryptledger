@@ -1,15 +1,16 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+
 import '../mixins/state.dart';
 
-class ScrollTo with MixinsState {
+class CoreScrollTo with MixinsState {
   String? storeKey;
 
   late ScrollController controller;
   Timer? _debounce;
 
-  ScrollTo([this.storeKey, bootAndScroll = true]) {
+  CoreScrollTo([this.storeKey, bootAndScroll = true]) {
     controller = ScrollController(initialScrollOffset: bootAndScroll ? states.get(storeKey ?? "", defaultValue: 0.0) : 0.0);
 
     if (storeKey != null) {

@@ -1,10 +1,10 @@
-import 'package:decimal/decimal.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/utils.dart';
 import '../../../../widgets/fields/amount.dart';
 import '../../../../widgets/fields/crypto_search.dart';
 import '../../../app/exceptions.dart';
+import '../../../core/decimal.dart';
 import '../../../core/locator.dart';
 import '../../../widgets/buttons/action.dart';
 import '../../../widgets/context_menu.dart';
@@ -18,7 +18,7 @@ class PanelsForm extends StatefulWidget {
   final void Function(Object? error)? onSave;
   final PanelsModel? initialData;
   final int? initialSrId;
-  final Decimal? initialSrAmount;
+  final CoreDecimal? initialSrAmount;
   final int? initialRrId;
   final String? linkedToTx;
 
@@ -50,7 +50,7 @@ class _PanelsFormState extends State<PanelsForm> {
   String? _srAmountText;
   String? _sourceSymbol;
 
-  Decimal? _rate;
+  CoreDecimal? _rate;
 
   final _formKey = GlobalKey<FormState>();
 
@@ -68,9 +68,9 @@ class _PanelsFormState extends State<PanelsForm> {
     _selectedRrId = widget.initialRrId ?? data?.rrId;
     _digit = data?.digit ?? 6;
     _order = data?.order ?? _tixController.nextHighestOrder();
-    _rate = data?.rate ?? Decimal.fromInt(-9999);
+    _rate = data?.rate ?? CoreDecimal.fromInt(-9999);
 
-    _srAmountText = Utils.sanitizeNumber((widget.initialSrAmount ?? data?.srAmount ?? "").toString());
+    _srAmountText = CoreUtils.sanitizeNumber((widget.initialSrAmount ?? data?.srAmount ?? "").toString());
 
     if (widget.linkedToTx != null || (data != null && data.isLinked)) {
       _sourceSymbol = _selectedSrId != null ? _cryptosController.getSymbol(_selectedSrId!) : "";
@@ -82,7 +82,7 @@ class _PanelsFormState extends State<PanelsForm> {
     final Map<String, dynamic> meta = {};
     final rate = _rateController.getStoredRate(_selectedSrId!, _selectedRrId!);
 
-    if (rate == Decimal.fromInt(-9999)) {
+    if (rate == CoreDecimal.fromInt(-9999)) {
       _rateController.addQueue(_selectedSrId!, _selectedRrId!);
       meta["oldRate"] = rate.toString();
     } else {
@@ -96,11 +96,11 @@ class _PanelsFormState extends State<PanelsForm> {
     try {
       final model = PanelsModel(
         tid: _tid!,
-        srAmount: Decimal.tryParse(Utils.sanitizeNumber(_srAmountText ?? '0')) ?? Decimal.zero,
+        srAmount: CoreDecimal.tryParse(CoreUtils.sanitizeNumber(_srAmountText ?? '0')) ?? CoreDecimal.zero,
         srId: _selectedSrId!,
         rrId: _selectedRrId!,
         digit: _digit!,
-        rate: _rate ?? Decimal.zero,
+        rate: _rate ?? CoreDecimal.zero,
         order: _order,
         meta: meta,
       );
@@ -194,7 +194,7 @@ class _PanelsFormState extends State<PanelsForm> {
               initialValue: _srAmountText,
               allowClean: _sourceSymbol == null,
               allowCopy: _sourceSymbol == null,
-              onChanged: (v) => _srAmountText = Utils.sanitizeNumber(v),
+              onChanged: (v) => _srAmountText = CoreUtils.sanitizeNumber(v),
             ),
           ),
           if (_sourceSymbol == null)

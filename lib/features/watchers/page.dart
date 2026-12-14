@@ -59,7 +59,7 @@ class _WatchersPageState extends State<WatchersPage>
   String get sortableDefaultKey => "srId";
 
   @override
-  final scrollToUtil = ScrollTo('wx-group-offset');
+  final scrollToUtil = CoreScrollTo('wx-group-offset');
 
   @override
   void initState() {
@@ -208,7 +208,7 @@ class _WatchersPageState extends State<WatchersPage>
         WidgetsTextSelectable(_cryptosController.getSymbol(tx.srId) ?? 'Unknown Coin'),
         WidgetsTextSelectable(_cryptosController.getSymbol(tx.rrId) ?? 'Unknown Coin'),
         WidgetsTextSelectable(tx.operatorText),
-        WidgetsTextSelectable(Utils.formatSmartDecimal(tx.rates)),
+        WidgetsTextSelectable(CoreUtils.formatSmartDecimal(tx.rates)),
         WidgetsTextSelectable(tx.sent.toString()),
         WidgetsTextSelectable(tx.limit.toString()),
         WidgetsTextSelectable("${tx.duration}m"),

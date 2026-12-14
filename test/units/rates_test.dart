@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:decimal/decimal.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
+import 'package:jxledger/core/decimal.dart';
 import 'package:jxledger/features/rates/adapter.dart';
 import 'package:jxledger/features/rates/model.dart';
 import 'package:jxledger/features/rates/parsers/v3.dart';
@@ -27,29 +27,21 @@ void main() {
       repo.box = HiveBoxFaker<RatesModel>('rates_test', hiveBoxOverride: box);
     });
 
-    test('stores parsed rates without rounding their Decimal values', () async {
+    test('stores parsed rates without rounding their CoreDecimal values', () async {
       final body = jsonEncode({
         'data': {
           'symbol': 'BTC',
           'id': 1,
           'amount': '1.2345678901234567890123456789',
           'quote': [
-            {
-              'symbol': 'USD',
-              'cryptoId': 2,
-              'price': '3.1415926535897932384626433832795',
-            },
+            {'symbol': 'USD', 'cryptoId': 2, 'price': '3.1415926535897932384626433832795'},
           ],
         },
       });
 
       final parsed = parseRatesJsonV3(body);
-      final directRate = parsed.rates.firstWhere(
-        (rate) => rate.sourceId == 1 && rate.targetId == 2,
-      );
-      final reversedRate = parsed.rates.firstWhere(
-        (rate) => rate.sourceId == 2 && rate.targetId == 1,
-      );
+      final directRate = parsed.rates.firstWhere((rate) => rate.sourceId == 1 && rate.targetId == 2);
+      final reversedRate = parsed.rates.firstWhere((rate) => rate.sourceId == 2 && rate.targetId == 1);
 
       await repo.add(directRate);
       await repo.add(reversedRate);
@@ -63,9 +55,7 @@ void main() {
       expect(storedReverse.sourceAmount, d('1.2345678901234567890123456789'));
       expect(
         storedReverse.targetAmount,
-        (Decimal.one / d('3.1415926535897932384626433832795')).toDecimal(
-          scaleOnInfinitePrecision: 18,
-        ),
+        (CoreDecimal.one / d('3.1415926535897932384626433832795')).toDecimal(scaleOnInfinitePrecision: 18),
       );
     });
   });

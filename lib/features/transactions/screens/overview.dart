@@ -53,7 +53,7 @@ class _TransactionsOverviewViewState extends State<TransactionsOverviewView>
   int _txsVersion = 0;
 
   @override
-  final scrollToUtil = ScrollTo('tx-group-offset-overview');
+  final scrollToUtil = CoreScrollTo('tx-group-offset-overview');
 
   @override
   void initState() {

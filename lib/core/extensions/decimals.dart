@@ -1,32 +1,36 @@
-import 'package:decimal/decimal.dart';
 import 'package:hive_ce/hive.dart';
 
+import '../decimal.dart';
 import '../utils.dart';
 
-extension CoreExtensionsDecimalReader on BinaryReader {
-  Decimal readDecimal() {
+extension CoreExtensionsCoreDecimalReader on BinaryReader {
+  CoreDecimal readCoreDecimal() {
     final String rawStr = readString();
-    return Decimal.tryParse(rawStr) ?? Decimal.zero;
+    return CoreDecimal.tryParse(rawStr) ?? CoreDecimal.zero;
   }
 }
 
-extension CoreExtensionsDecimalWriter on BinaryWriter {
-  void writeDecimal(Decimal value) {
-    writeString(value.toString());
+extension CoreExtensionsCoreDecimalWriter on BinaryWriter {
+  void writeCoreDecimal(CoreDecimal value) {
+    writeString(value.sign == 0 ? '0' : value.toString());
   }
 }
 
-extension CoreExtensionsDecimalObject on Object? {
-  Decimal? toDecimal() {
-    if (this == null) return null;
-    if (this is Decimal) {
-      return this as Decimal;
+extension CoreExtensionsCoreDecimalObject on Object? {
+  CoreDecimal? toDecimal() {
+    final self = this;
+    if (self == null) return null;
+    if (self is CoreDecimal) return self;
+    if (self is int) return CoreDecimal.fromInt(self);
+    if (self is double) {
+      return self.isFinite ? CoreDecimal.fromDouble(self) : CoreDecimal.zero;
     }
-    if (this is num) {
-      return Utils.parseDecimalFromObject(this);
-    }
-    if (this is String) {
-      return Utils.parseDecimal(this as String);
+    if (self is String) {
+      final parsed = CoreDecimal.tryParse(self);
+      if (parsed != null) return parsed;
+      final sanitized = CoreUtils.sanitizeNumber(self);
+      if (sanitized.isEmpty) return CoreDecimal.zero;
+      return CoreDecimal.tryParse(sanitized) ?? CoreDecimal.zero;
     }
     return null;
   }

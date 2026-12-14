@@ -1,5 +1,5 @@
-import 'package:decimal/decimal.dart';
 import 'package:flutter/foundation.dart';
+import 'package:jxledger/core/decimal.dart';
 import 'package:jxledger/features/cryptos/controller.dart';
 import 'package:jxledger/features/cryptos/model.dart';
 import 'package:jxledger/features/rates/controller.dart';
@@ -11,39 +11,22 @@ final List<CryptosModel> testCryptos = List.unmodifiable([
   CryptosModel(id: 1, name: 'Bitcoin', symbol: 'BTC', status: 1, active: 1),
   CryptosModel(id: 2, name: 'US Dollar', symbol: 'USD', status: 1, active: 1),
   CryptosModel(id: 3, name: 'Euro', symbol: 'EUR', status: 1, active: 1),
-  CryptosModel(
-    id: 36645,
-    name: 'Test source crypto',
-    symbol: 'TSC',
-    status: 1,
-    active: 1,
-  ),
-  CryptosModel(
-    id: 1437,
-    name: 'Test reference crypto',
-    symbol: 'TRC',
-    status: 1,
-    active: 1,
-  ),
+  CryptosModel(id: 36645, name: 'Test source crypto', symbol: 'TSC', status: 1, active: 1),
+  CryptosModel(id: 1437, name: 'Test reference crypto', symbol: 'TRC', status: 1, active: 1),
 ]);
 
-class CryptosControllerFaker extends ChangeNotifier
-    implements CryptosController {
+class CryptosControllerFaker extends ChangeNotifier implements CryptosController {
   final List<CryptosModel> cryptos;
   final List<CryptosModel>? _fetchResult;
   bool _isFetching = false;
   int fetchCount = 0;
   int symbolMapGenerationCount = 0;
 
-  CryptosControllerFaker({
-    Iterable<CryptosModel>? cryptos,
-    Iterable<CryptosModel>? fetchResult,
-  }) : cryptos = (cryptos ?? testCryptos).toList(),
-       _fetchResult = fetchResult?.toList();
-
-  CryptosControllerFaker.empty({Iterable<CryptosModel>? fetchResult})
-    : cryptos = [],
+  CryptosControllerFaker({Iterable<CryptosModel>? cryptos, Iterable<CryptosModel>? fetchResult})
+    : cryptos = (cryptos ?? testCryptos).toList(),
       _fetchResult = fetchResult?.toList();
+
+  CryptosControllerFaker.empty({Iterable<CryptosModel>? fetchResult}) : cryptos = [], _fetchResult = fetchResult?.toList();
 
   @override
   bool get hasCryptos => cryptos.isNotEmpty;
@@ -58,19 +41,15 @@ class CryptosControllerFaker extends ChangeNotifier
   bool isNotEmpty() => cryptos.isNotEmpty;
 
   @override
-  CryptosModel? get(String id) =>
-      cryptos.where((crypto) => crypto.id.toString() == id).firstOrNull;
+  CryptosModel? get(String id) => cryptos.where((crypto) => crypto.id.toString() == id).firstOrNull;
 
   @override
-  String? getSymbol(int id) =>
-      cryptos.where((crypto) => crypto.id == id).firstOrNull?.symbol;
+  String? getSymbol(int id) => cryptos.where((crypto) => crypto.id == id).firstOrNull?.symbol;
 
   @override
   List<CryptosModel> filter(String query) {
     final normalizedQuery = query.toLowerCase();
-    return cryptos
-        .where((crypto) => crypto.searchKey.contains(normalizedQuery))
-        .toList();
+    return cryptos.where((crypto) => crypto.searchKey.contains(normalizedQuery)).toList();
   }
 
   @override
@@ -107,27 +86,23 @@ class CryptosControllerFaker extends ChangeNotifier
 }
 
 class RatesControllerFaker extends ChangeNotifier implements RatesController {
-  final Map<(int sourceId, int targetId), Decimal> storedRates;
+  final Map<(int sourceId, int targetId), CoreDecimal> storedRates;
   final List<(int sourceId, int targetId)> queuedPairs = [];
   final List<(int sourceId, int targetId)> deletedPairs = [];
-  Decimal? _defaultRate;
+  CoreDecimal? _defaultRate;
   int needRatesUpdateCount = 0;
 
-  RatesControllerFaker({
-    Map<(int sourceId, int targetId), Decimal> storedRates = const {},
-    this._defaultRate,
-  }) : storedRates = Map.of(storedRates);
+  RatesControllerFaker({Map<(int sourceId, int targetId), CoreDecimal> storedRates = const {}, this._defaultRate})
+    : storedRates = Map.of(storedRates);
 
   int get queueRequests => queuedPairs.length;
 
   @override
-  Decimal getStoredRate(int sourceId, int targetId, {bool throwable = false}) {
+  CoreDecimal getStoredRate(int sourceId, int targetId, {bool throwable = false}) {
     if (sourceId == targetId) {
-      return Decimal.one;
+      return CoreDecimal.one;
     }
-    return storedRates[(sourceId, targetId)] ??
-        _defaultRate ??
-        Decimal.fromInt(-9999);
+    return storedRates[(sourceId, targetId)] ?? _defaultRate ?? CoreDecimal.fromInt(-9999);
   }
 
   @override
@@ -145,12 +120,12 @@ class RatesControllerFaker extends ChangeNotifier implements RatesController {
     needRatesUpdateCount++;
   }
 
-  void storeRate(Decimal value) {
+  void storeRate(CoreDecimal value) {
     _defaultRate = value;
     notifyListeners();
   }
 
-  void setStoredRate(int sourceId, int targetId, Decimal value) {
+  void setStoredRate(int sourceId, int targetId, CoreDecimal value) {
     storedRates[(sourceId, targetId)] = value;
     notifyListeners();
   }
@@ -165,12 +140,10 @@ class RatesControllerFaker extends ChangeNotifier implements RatesController {
 class StateControllerFaker implements StateController {
   final Map<String, dynamic> values;
 
-  StateControllerFaker({Map<String, dynamic> initialValues = const {}})
-    : values = Map.of(initialValues);
+  StateControllerFaker({Map<String, dynamic> initialValues = const {}}) : values = Map.of(initialValues);
 
   @override
-  dynamic get(String key, {dynamic defaultValue}) =>
-      values[key] ?? defaultValue;
+  dynamic get(String key, {dynamic defaultValue}) => values[key] ?? defaultValue;
 
   @override
   void set(String key, dynamic value) {

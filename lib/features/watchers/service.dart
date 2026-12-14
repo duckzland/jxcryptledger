@@ -1,7 +1,6 @@
-import 'package:decimal/decimal.dart';
-
 import '../../../core/abstracts/service.dart';
 import '../../../core/mixins/services/rateable.dart';
+import '../../core/decimal.dart';
 import '../../core/log.dart';
 import '../../core/utils.dart';
 import '../cryptos/service.dart';
@@ -17,12 +16,12 @@ class WatchersService extends CoreBaseService<WatchersModel, WatchersRepository>
   WatchersService(super.repo, this.notificationService, this.cryptosService);
 
   @override
-  Future<WatchersModel?> processNewRate(WatchersModel tx, Decimal newRate) async {
+  Future<WatchersModel?> processNewRate(WatchersModel tx, CoreDecimal newRate) async {
     logln("Evaluating ${tx.srId}-${tx.rrId}", "WATCHERS");
     if (tx.isSpent) return null;
 
     final now = DateTime.now().toUtc().microsecondsSinceEpoch;
-    final last = Utils.sanitizeTimestamp(tx.timestamp);
+    final last = CoreUtils.sanitizeTimestamp(tx.timestamp);
     final nextAllowed = last + (tx.duration * 60000000);
     if (now < nextAllowed) return null;
 
@@ -51,7 +50,7 @@ class WatchersService extends CoreBaseService<WatchersModel, WatchersRepository>
       final sourceSymbol = cryptosService.getSymbol(tx.srId) ?? "UNK";
       final targetSymbol = cryptosService.getSymbol(tx.rrId) ?? "UNK";
 
-      message = "$sourceSymbol to $targetSymbol is ${tx.operatorMessage} ${Utils.formatSmartDecimal(tx.rates)}.";
+      message = "$sourceSymbol to $targetSymbol is ${tx.operatorMessage} ${CoreUtils.formatSmartDecimal(tx.rates)}.";
     }
 
     await notificationService.show(message);

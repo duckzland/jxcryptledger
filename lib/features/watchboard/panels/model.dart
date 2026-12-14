@@ -1,15 +1,15 @@
-import 'package:decimal/decimal.dart';
 import '../../../app/exceptions.dart';
 import '../../../core/abstracts/models/exportable.dart';
 import '../../../core/abstracts/models/with_id.dart';
 import '../../../core/abstracts/models/rateable.dart';
+import '../../../core/decimal.dart';
 import '../../../core/extensions/decimals.dart';
 
 class PanelsModel implements CoreModelWithId, CoreModelExportable, CoreModelRateable {
   final String tid;
-  final Decimal srAmount;
+  final CoreDecimal srAmount;
   final int digit;
-  Decimal rate;
+  CoreDecimal rate;
   int? order;
   Map<String, dynamic> meta;
 
@@ -40,7 +40,7 @@ class PanelsModel implements CoreModelWithId, CoreModelExportable, CoreModelRate
       throw ValidationException(AppErrorCode.panelBasicInvalidTid, "tid cannot be '0'.", "This watchboard panel ID is not allowed.");
     }
 
-    if (srAmount <= Decimal.zero) {
+    if (srAmount <= CoreDecimal.zero) {
       throw ValidationException(AppErrorCode.panelBasicInvalidSrAmount, "srAmount must be > 0.", "Invalid watchboard data.");
     }
 
@@ -75,11 +75,11 @@ class PanelsModel implements CoreModelWithId, CoreModelExportable, CoreModelRate
   factory PanelsModel.fromMap(Map<String, dynamic> map) {
     return PanelsModel(
       tid: map['tid'] as String,
-      srAmount: map['srAmount'] as Decimal,
+      srAmount: map['srAmount'] as CoreDecimal,
       srId: map['srId'] as int,
       rrId: map['rrId'] as int,
       digit: map['digit'] as int,
-      rate: map['rate'] as Decimal,
+      rate: map['rate'] as CoreDecimal,
       order: map['order'] as int?,
       meta: map['meta'] != null ? Map<String, dynamic>.from(map['meta']) : {},
     );
@@ -108,7 +108,7 @@ class PanelsModel implements CoreModelWithId, CoreModelExportable, CoreModelRate
       throw ValidationException(AppErrorCode.panelBasicInvalidTid, "tid must be a string.", "Invalid watchboard data.");
     }
 
-    if (json['srAmount'] is! num && !(json['srAmount'] is String && Decimal.tryParse(json['srAmount'] as String) != null)) {
+    if (json['srAmount'] is! num && !(json['srAmount'] is String && CoreDecimal.tryParse(json['srAmount'] as String) != null)) {
       throw ValidationException(AppErrorCode.panelBasicInvalidSrAmount, "srAmount must be numeric.", "Invalid watchboard data.");
     }
 
@@ -124,17 +124,17 @@ class PanelsModel implements CoreModelWithId, CoreModelExportable, CoreModelRate
       throw ValidationException(AppErrorCode.panelBasicInvalidDigit, "digit must be numeric.", "Invalid watchboard data.");
     }
 
-    if (json['rate'] is! num && !(json['rate'] is String && Decimal.tryParse(json['rate'] as String) != null)) {
+    if (json['rate'] is! num && !(json['rate'] is String && CoreDecimal.tryParse(json['rate'] as String) != null)) {
       throw ValidationException(AppErrorCode.panelBasicInvalidRate, "rate must be numeric.", "Invalid watchboard data.");
     }
 
     return PanelsModel(
       tid: json['tid'] as String,
-      srAmount: (json['srAmount'] as Object?).toDecimal() ?? Decimal.zero,
+      srAmount: (json['srAmount'] as Object?).toDecimal() ?? CoreDecimal.zero,
       srId: (json['srId'] as num).toInt(),
       rrId: (json['rrId'] as num).toInt(),
       digit: (json['digit'] as num).toInt(),
-      rate: (json['rate'] as Object?).toDecimal() ?? Decimal.zero,
+      rate: (json['rate'] as Object?).toDecimal() ?? CoreDecimal.zero,
       order: json['order'] as int?,
       meta: json['meta'] != null ? Map<String, dynamic>.from(json['meta']) : {},
     );
@@ -143,11 +143,11 @@ class PanelsModel implements CoreModelWithId, CoreModelExportable, CoreModelRate
   PanelsModel copyWith({
     String? tid,
     int? type,
-    Decimal? srAmount,
+    CoreDecimal? srAmount,
     int? srId,
     int? rrId,
     int? digit,
-    Decimal? rate,
+    CoreDecimal? rate,
     String? value,
     int? order,
     Map<String, dynamic>? meta,
@@ -164,11 +164,11 @@ class PanelsModel implements CoreModelWithId, CoreModelExportable, CoreModelRate
     );
   }
 
-  void setRate(Decimal newRate) {
+  void setRate(CoreDecimal newRate) {
     final oldRateStr = meta["oldRate"]?.toString();
-    final oldRate = oldRateStr != null ? Decimal.tryParse(oldRateStr) : null;
+    final oldRate = oldRateStr != null ? CoreDecimal.tryParse(oldRateStr) : null;
 
-    if (newRate == Decimal.fromInt(-9999) && oldRate != Decimal.fromInt(-9999)) {
+    if (newRate == CoreDecimal.fromInt(-9999) && oldRate != CoreDecimal.fromInt(-9999)) {
       return;
     }
 
@@ -179,14 +179,14 @@ class PanelsModel implements CoreModelWithId, CoreModelExportable, CoreModelRate
   }
 
   int get status {
-    if (rate == Decimal.fromInt(-9999)) {
+    if (rate == CoreDecimal.fromInt(-9999)) {
       return 0;
     }
 
     final oldRateStr = meta["oldRate"]?.toString();
     if (oldRateStr == null || oldRateStr.isEmpty) return 0;
 
-    final prevRate = Decimal.tryParse(oldRateStr);
+    final prevRate = CoreDecimal.tryParse(oldRateStr);
     if (prevRate == null) return 0;
 
     if (rate > prevRate) return 1;
@@ -203,10 +203,10 @@ class PanelsModel implements CoreModelWithId, CoreModelExportable, CoreModelRate
     return meta.containsKey('txLink');
   }
 
-  Decimal get oldRate {
+  CoreDecimal get oldRate {
     final oldRateStr = meta["oldRate"]?.toString();
-    if (oldRateStr == null || oldRateStr.isEmpty) return Decimal.zero;
+    if (oldRateStr == null || oldRateStr.isEmpty) return CoreDecimal.zero;
 
-    return Decimal.tryParse(oldRateStr) ?? Decimal.zero;
+    return CoreDecimal.tryParse(oldRateStr) ?? CoreDecimal.zero;
   }
 }

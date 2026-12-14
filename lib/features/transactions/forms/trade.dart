@@ -1,8 +1,8 @@
-import 'package:decimal/decimal.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/exceptions.dart';
 import '../../../app/theme.dart';
+import '../../../core/decimal.dart';
 import '../../../core/locator.dart';
 import '../../../core/utils.dart';
 import '../../../widgets/buttons/action.dart';
@@ -45,7 +45,7 @@ class _TransactionFormTradeState extends State<TransactionFormTrade> {
   Color? _accentColor;
 
   bool _isTakeProfit = false;
-  Decimal _compoundedProfit = Decimal.zero;
+  CoreDecimal _compoundedProfit = CoreDecimal.zero;
 
   final _formKey = GlobalKey<FormState>();
 
@@ -76,7 +76,7 @@ class _TransactionFormTradeState extends State<TransactionFormTrade> {
     }
 
     if (widget.initialData != null) {
-      _compoundedProfit = Utils.sanitizeFractalDecimal(
+      _compoundedProfit = CoreUtils.sanitizeFractalDecimal(
         _calc.totalCompoundedProfitLoss(
           widget.initialData!,
           txsMap: _txController.getIndexedRootMap()[widget.initialData!.pid] ?? _txController.getIndexedMap(),
@@ -196,7 +196,7 @@ class _TransactionFormTradeState extends State<TransactionFormTrade> {
       children: [
         Text("From:", style: TextStyle(fontSize: 13, color: AppTheme.textMuted)),
         Spacer(),
-        if (_compoundedProfit > Decimal.zero) ...[
+        if (_compoundedProfit > CoreDecimal.zero) ...[
           SizedBox(
             height: 20,
             child: Checkbox(
@@ -218,7 +218,7 @@ class _TransactionFormTradeState extends State<TransactionFormTrade> {
 
   Widget _buildSourceAmountField() {
     final data = widget.initialData;
-    final balance = data?.balance ?? Decimal.zero;
+    final balance = data?.balance ?? CoreDecimal.zero;
     final rrid = data?.rrId ?? 0;
     final symbol = _cryptoController.getSymbol(rrid);
 
@@ -317,14 +317,14 @@ class _TransactionFormTradeState extends State<TransactionFormTrade> {
     if (!_formKey.currentState!.validate() || widget.initialData == null) return;
 
     final otx = widget.initialData!;
-    final sa = _srAmount == null ? Decimal.zero : Utils.parseDecimal(_srAmount);
+    final sa = _srAmount == null ? CoreDecimal.zero : CoreUtils.parseDecimal(_srAmount);
 
     bool cp = _isTakeProfit;
     TransactionsModel? parent = _isTakeProfit
         ? TransactionsHelper.getCloseTargetParent(otx, txsMap: _txController.getIndexedRootMap()[otx.rid] ?? _txController.getIndexedMap())
         : otx;
 
-    if (_isTakeProfit && otx.profitAmount != Decimal.zero && otx.profitAmount >= sa) {
+    if (_isTakeProfit && otx.profitAmount != CoreDecimal.zero && otx.profitAmount >= sa) {
       cp = false;
       parent = otx;
     }
@@ -339,12 +339,12 @@ class _TransactionFormTradeState extends State<TransactionFormTrade> {
         rid: _saveRidField(),
         pid: parent.tid,
         srId: parent.rrId,
-        srAmount: _srAmount == null ? Decimal.zero : Utils.parseDecimal(_srAmount),
+        srAmount: _srAmount == null ? CoreDecimal.zero : CoreUtils.parseDecimal(_srAmount),
         rrId: _selectedRrId ?? 0,
-        rrAmount: _rrAmount == null ? Decimal.zero : Utils.parseDecimal(_rrAmount),
-        balance: _rrAmount == null ? Decimal.zero : Utils.parseDecimal(_rrAmount),
+        rrAmount: _rrAmount == null ? CoreDecimal.zero : CoreUtils.parseDecimal(_rrAmount),
+        balance: _rrAmount == null ? CoreDecimal.zero : CoreUtils.parseDecimal(_rrAmount),
         status: TransactionStatus.active.index,
-        timestamp: Utils.dateToTimestamp(_selectedDate),
+        timestamp: CoreUtils.dateToTimestamp(_selectedDate),
         closable: false,
         meta: _saveMetaField(),
       );

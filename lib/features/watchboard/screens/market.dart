@@ -49,7 +49,7 @@ class _WatchboardScreensMarketState extends State<WatchboardScreensMarket>
   String get sortableKey => "px-group-market";
 
   @override
-  final scrollToUtil = ScrollTo('px-group-offset-market');
+  final scrollToUtil = CoreScrollTo('px-group-offset-market');
 
   @override
   String get marketFilterableKey => "px-group-market";

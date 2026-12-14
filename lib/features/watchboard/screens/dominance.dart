@@ -1,7 +1,7 @@
-import 'package:decimal/decimal.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/content.dart';
+import '../../../core/decimal.dart';
 import '../../../core/locator.dart';
 import '../../../../mixins/action_bar.dart';
 import '../../../app/theme.dart';
@@ -28,7 +28,7 @@ class _WatchboardScreensDominanceState extends State<WatchboardScreensDominance>
 
   MarketsController get _controller => CoreLocator.getit<MarketsController>();
 
-  final scrollUtil = ScrollTo('px-group-offset-dominance');
+  final scrollUtil = CoreScrollTo('px-group-offset-dominance');
 
   @override
   String get marketFilterableKey => "px-group-dominance";
@@ -87,8 +87,8 @@ class _WatchboardScreensDominanceState extends State<WatchboardScreensDominance>
               itemBuilder: (context, index) {
                 final tx = txs[index];
 
-                final Decimal percent1h = tx.percent1h ?? Decimal.zero;
-                final Decimal rawDominance = tx.dominance ?? Decimal.zero;
+                final CoreDecimal percent1h = tx.percent1h ?? CoreDecimal.zero;
+                final CoreDecimal rawDominance = tx.dominance ?? CoreDecimal.zero;
                 final double progressFraction = ((rawDominance.toDouble() / 100.0) + 0.01).clamp(0.01, 1.00);
 
                 return Padding(
@@ -111,7 +111,7 @@ class _WatchboardScreensDominanceState extends State<WatchboardScreensDominance>
                         child: LinearProgressIndicator(
                           minHeight: barHeight,
                           value: progressFraction,
-                          valueColor: AlwaysStoppedAnimation<Color>(percent1h >= Decimal.zero ? AppTheme.green : AppTheme.red),
+                          valueColor: AlwaysStoppedAnimation<Color>(percent1h >= CoreDecimal.zero ? AppTheme.green : AppTheme.red),
                           backgroundColor: AppTheme.inputBg,
                           borderRadius: AppTheme.borderRadius,
                         ),

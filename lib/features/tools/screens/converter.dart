@@ -1,11 +1,10 @@
 import 'dart:async';
 
-import 'package:decimal/decimal.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/decimal.dart';
 import '../../../core/locator.dart';
-import '../../../core/math.dart';
 import '../../../mixins/rateable.dart';
 import '../../../mixins/state.dart';
 import '../../../widgets/buttons/action.dart';
@@ -32,7 +31,7 @@ class _ToolsConverterViewState extends State<ToolsConverterView> with MixinsRate
   late final CryptosController _cryptosController;
 
   String? _sourceAmount;
-  Decimal? _reversedRate;
+  CoreDecimal? _reversedRate;
 
   Timer? _debounce;
 
@@ -103,7 +102,9 @@ class _ToolsConverterViewState extends State<ToolsConverterView> with MixinsRate
                         evaluator: (s) {
                           final int source = rateableSource ?? -1;
                           final int target = rateableTarget ?? -1;
-                          final double amount = _sourceAmount == null ? -1 : double.tryParse(Utils.sanitizeNumber(_sourceAmount!)) ?? -1;
+                          final double amount = _sourceAmount == null
+                              ? -1
+                              : double.tryParse(CoreUtils.sanitizeNumber(_sourceAmount!)) ?? -1;
 
                           if (source < 0 || target < 0 || amount < 0) {
                             s.disable();
@@ -149,7 +150,7 @@ class _ToolsConverterViewState extends State<ToolsConverterView> with MixinsRate
                   evaluator: (s) {
                     final int source = rateableSource ?? -1;
                     final int target = rateableTarget ?? -1;
-                    final double amount = _sourceAmount == null ? -1 : double.tryParse(Utils.sanitizeNumber(_sourceAmount!)) ?? -1;
+                    final double amount = _sourceAmount == null ? -1 : double.tryParse(CoreUtils.sanitizeNumber(_sourceAmount!)) ?? -1;
 
                     if (source < 0 || target < 0 || amount < 0) {
                       s.disable();
@@ -268,15 +269,17 @@ class _ToolsConverterViewState extends State<ToolsConverterView> with MixinsRate
   }
 
   Widget _buildCalculatedResult({bool mini = false}) {
-    final Decimal source = _sourceAmount == null ? Decimal.zero : Decimal.tryParse(Utils.sanitizeNumber(_sourceAmount!)) ?? Decimal.zero;
-    final Decimal rate = rateableValue ?? Decimal.fromInt(-1);
-    final Decimal reversedRate = _reversedRate ?? Decimal.fromInt(-1);
+    final CoreDecimal source = _sourceAmount == null
+        ? CoreDecimal.zero
+        : CoreDecimal.tryParse(CoreUtils.sanitizeNumber(_sourceAmount!)) ?? CoreDecimal.zero;
+    final CoreDecimal rate = rateableValue ?? CoreDecimal.fromInt(-1);
+    final CoreDecimal reversedRate = _reversedRate ?? CoreDecimal.fromInt(-1);
     final String sourceSymbol = rateableSource != null ? _cryptosController.getSymbol(rateableSource!) ?? "UNK" : "UNK";
     final String targetSymbol = rateableTarget != null ? _cryptosController.getSymbol(rateableTarget!) ?? "UNK" : "UNK";
 
-    if (source <= Decimal.zero ||
-        rate < Decimal.zero ||
-        reversedRate < Decimal.zero ||
+    if (source <= CoreDecimal.zero ||
+        rate < CoreDecimal.zero ||
+        reversedRate < CoreDecimal.zero ||
         sourceSymbol == "UNK" ||
         targetSymbol == "UNK" ||
         targetSymbol == "" ||
@@ -284,8 +287,8 @@ class _ToolsConverterViewState extends State<ToolsConverterView> with MixinsRate
       return Text("");
     }
 
-    final Decimal resultValue = source * rate;
-    final Decimal reverseRate = _reversedRate!;
+    final CoreDecimal resultValue = source * rate;
+    final CoreDecimal reverseRate = _reversedRate!;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -295,7 +298,7 @@ class _ToolsConverterViewState extends State<ToolsConverterView> with MixinsRate
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             WidgetsTextSelectable(
-              "${Utils.formatSmartDecimal(source)} $sourceSymbol to $targetSymbol",
+              "${CoreUtils.formatSmartDecimal(source)} $sourceSymbol to $targetSymbol",
               style: TextStyle(fontSize: mini ? 13 : 16, fontWeight: FontWeight.w500, color: AppTheme.textMuted, letterSpacing: 0.5),
             ),
             IconButton(
@@ -328,17 +331,17 @@ class _ToolsConverterViewState extends State<ToolsConverterView> with MixinsRate
         SizedBox(height: 4),
         WidgetsNumbersFlow(
           begin: "",
-          end: Utils.formatSmartDecimal(resultValue),
+          end: CoreUtils.formatSmartDecimal(resultValue),
           suffix: " $targetSymbol",
           style: TextStyle(fontSize: mini ? 28 : 42, fontWeight: FontWeight.bold, letterSpacing: -0.5),
         ),
 
         WidgetsTextSelectable(
-          "1 $targetSymbol = ${Utils.formatSmartDecimal(rate)} $sourceSymbol",
+          "1 $targetSymbol = ${CoreUtils.formatSmartDecimal(rate)} $sourceSymbol",
           style: TextStyle(fontSize: mini ? 12 : 14, fontWeight: FontWeight.w500, color: AppTheme.textMuted, letterSpacing: 0.5),
         ),
         WidgetsTextSelectable(
-          "1 $sourceSymbol = ${Utils.formatSmartDecimal(reverseRate)} $targetSymbol",
+          "1 $sourceSymbol = ${CoreUtils.formatSmartDecimal(reverseRate)} $targetSymbol",
           style: TextStyle(fontSize: mini ? 11 : 13, fontWeight: FontWeight.w500, color: AppTheme.textMuted, letterSpacing: 0.5),
         ),
       ],
@@ -346,18 +349,18 @@ class _ToolsConverterViewState extends State<ToolsConverterView> with MixinsRate
   }
 
   Future<void> _copyConversionSummary({
-    required Decimal source,
+    required CoreDecimal source,
     required String sourceSymbol,
     required String targetSymbol,
-    required Decimal rate,
-    required Decimal reverseRate,
-    required Decimal result,
+    required CoreDecimal rate,
+    required CoreDecimal reverseRate,
+    required CoreDecimal result,
   }) async {
     final summary =
-        'Converted ${Utils.formatSmartDecimal(source)} $sourceSymbol to '
-        '${Utils.formatSmartDecimal(result)} $targetSymbol at a rate of '
-        '${Utils.formatSmartDecimal(rate)} $targetSymbol per $sourceSymbol '
-        '(reverse rate: ${Utils.formatSmartDecimal(reverseRate)} $sourceSymbol per $targetSymbol).';
+        'Converted ${CoreUtils.formatSmartDecimal(source)} $sourceSymbol to '
+        '${CoreUtils.formatSmartDecimal(result)} $targetSymbol at a rate of '
+        '${CoreUtils.formatSmartDecimal(rate)} $targetSymbol per $sourceSymbol '
+        '(reverse rate: ${CoreUtils.formatSmartDecimal(reverseRate)} $sourceSymbol per $targetSymbol).';
 
     await Clipboard.setData(ClipboardData(text: summary));
     widgetsNotifySuccess('Conversion summary copied to clipboard.');
@@ -365,8 +368,8 @@ class _ToolsConverterViewState extends State<ToolsConverterView> with MixinsRate
 
   @override
   void rateableGetCallback(bool hasNewRate) {
-    if (rateableValue != null && rateableValue! > Decimal.zero) {
-      _reversedRate = Math.divide(Decimal.one, rateableValue!);
+    if (rateableValue != null && rateableValue! > CoreDecimal.zero) {
+      _reversedRate = (CoreDecimal.one / rateableValue!);
     }
   }
 }

@@ -1,7 +1,5 @@
-import 'package:decimal/decimal.dart';
-
 import '../../../app/exceptions.dart';
-import '../../../core/math.dart';
+import '../../../core/decimal.dart';
 import '../helper.dart';
 import '../model.dart';
 
@@ -63,7 +61,7 @@ abstract class TransactionsRulesBase {
   }
 
   void txCheckHasEnoughBalance(int code, String message) {
-    if (tx.balance <= Decimal.zero) {
+    if (tx.balance <= CoreDecimal.zero) {
       throw ValidationException(code, "$mode transaction has negative balance (tid=${tx.tid})", message, silent: silent);
     }
   }
@@ -190,7 +188,7 @@ abstract class TransactionsRulesBase {
         ptx != null &&
         otx.srAmount != tx.srAmount &&
         otx.srAmount < tx.srAmount &&
-        ptx.balance < Math.subtract(tx.srAmount, otx.srAmount)) {
+        ptx.balance < (tx.srAmount - otx.srAmount)) {
       throw ValidationException(
         AppErrorCode.txUpdateParentInsufficientBalance,
         "$mode parent has insufficient balance (tid=${tx.tid})",
@@ -225,7 +223,7 @@ abstract class TransactionsRulesBase {
 
   void otxCheckPositiveBalance(int code, String message) {
     final TransactionsModel? otx = origTx;
-    if (otx != null && otx.balance <= Decimal.zero) {
+    if (otx != null && otx.balance <= CoreDecimal.zero) {
       throw ValidationException(code, "$mode balance <= 0 (tid=${tx.tid})", message, silent: silent);
     }
   }
@@ -233,10 +231,10 @@ abstract class TransactionsRulesBase {
   void otxCheckBalanceIsZero(int code, String message) {
     final TransactionsModel? otx = origTx;
     final childList = leafChildren;
-    final spent = childList.fold<Decimal>(Decimal.zero, (sum, leaf) => Math.add(sum, leaf.srAmount));
-    final balance = otx == null ? Decimal.fromInt(-99999) : Math.subtract(otx.rrAmount, spent);
+    final spent = childList.fold<CoreDecimal>(CoreDecimal.zero, (sum, leaf) => (sum + leaf.srAmount));
+    final balance = otx == null ? CoreDecimal.fromInt(-99999) : (otx.rrAmount - spent);
 
-    if (balance > Decimal.zero) {
+    if (balance > CoreDecimal.zero) {
       throw ValidationException(
         AppErrorCode.txUpdateInactiveRequiresZeroBalance,
         "$mode balance is not zero. (tid=${tx.tid})",

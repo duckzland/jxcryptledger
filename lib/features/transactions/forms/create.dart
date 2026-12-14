@@ -1,8 +1,8 @@
-import 'package:decimal/decimal.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/exceptions.dart';
 import '../../../app/theme.dart';
+import '../../../core/decimal.dart';
 import '../../../core/locator.dart';
 import '../../../core/utils.dart';
 import '../../../widgets/buttons/action.dart';
@@ -289,12 +289,12 @@ class _TransactionFormCreateState extends State<TransactionFormCreate> {
         rid: '0',
         pid: '0',
         srId: _selectedSrId ?? 0,
-        srAmount: _srAmount == null ? Decimal.zero : Utils.parseDecimal(_srAmount),
+        srAmount: _srAmount == null ? CoreDecimal.zero : CoreUtils.parseDecimal(_srAmount),
         rrId: _selectedRrId ?? 0,
-        rrAmount: _rrAmount == null ? Decimal.zero : Utils.parseDecimal(_rrAmount),
-        balance: _rrAmount == null ? Decimal.zero : Utils.parseDecimal(_rrAmount),
+        rrAmount: _rrAmount == null ? CoreDecimal.zero : CoreUtils.parseDecimal(_rrAmount),
+        balance: _rrAmount == null ? CoreDecimal.zero : CoreUtils.parseDecimal(_rrAmount),
         status: TransactionStatus.active.index,
-        timestamp: Utils.dateToTimestamp(_selectedDate),
+        timestamp: CoreUtils.dateToTimestamp(_selectedDate),
         closable: true,
         meta: meta,
       );

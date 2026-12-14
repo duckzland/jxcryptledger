@@ -1,7 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
-import 'package:decimal/decimal.dart';
+
 import 'package:jxledger/app/exceptions.dart';
+import 'package:jxledger/core/decimal.dart';
 import 'package:jxledger/features/rates/controller.dart';
 import 'package:jxledger/features/transactions/batch/ops.dart';
 import 'package:jxledger/features/transactions/calculations.dart';
@@ -296,7 +297,7 @@ void main() {
       parent.copyWith(tid: 'batch-third-row-3'),
     ]);
 
-    expect(allocations.values.fold<Decimal>(Decimal.zero, (sum, amount) => sum + amount), d('1'));
+    expect(allocations.values.fold<CoreDecimal>(CoreDecimal.zero, (sum, amount) => sum + amount), d('1'));
 
     final sourceAmounts = [d('0.333333333333333333'), d('0.333333333333333333'), d('0.333333333333333334')];
 
@@ -323,9 +324,8 @@ void main() {
     expect(ops.isAllSuccess, isTrue, reason: ops.failedMessages.join('\n'));
     expect(context.hiveBox.get(parent.tid)!.balance, d('0'));
     expect(
-      [
-        for (var i = 0; i < sourceAmounts.length; i++) context.hiveBox.get('batch-third-child-$i')!.srAmount,
-      ].fold<Decimal>(Decimal.zero, (sum, amount) => sum + amount),
+      [for (var i = 0; i < sourceAmounts.length; i++) context.hiveBox.get('batch-third-child-$i')!.srAmount]
+          .fold<CoreDecimal>(CoreDecimal.zero, (sum, amount) => sum + amount),
       d('1'),
     );
   });

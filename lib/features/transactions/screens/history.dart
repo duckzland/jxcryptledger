@@ -43,7 +43,7 @@ class _TransactionHistoryState extends State<TransactionHistory>
   int _txsVersion = 0;
 
   @override
-  final scrollToUtil = ScrollTo('tx-group-offset-history');
+  final scrollToUtil = CoreScrollTo('tx-group-offset-history');
 
   @override
   void initState() {

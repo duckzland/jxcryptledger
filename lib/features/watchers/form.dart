@@ -1,4 +1,3 @@
-import 'package:decimal/decimal.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/utils.dart';
@@ -6,6 +5,7 @@ import '../../../widgets/fields/amount.dart';
 import '../../../widgets/fields/crypto_search.dart';
 import '../../../widgets/fields/textarea.dart';
 import '../../app/exceptions.dart';
+import '../../core/decimal.dart';
 import '../../core/locator.dart';
 import '../../mixins/rateable.dart';
 import '../../widgets/buttons/action.dart';
@@ -19,7 +19,7 @@ class WatchersForm extends StatefulWidget {
   final WatchersModel? initialData;
   final int? initialSrId;
   final int? initialRrId;
-  final Decimal? initialRate;
+  final CoreDecimal? initialRate;
   final String? linkedToTx;
 
   const WatchersForm({
@@ -58,13 +58,13 @@ class _WatchersFormState extends State<WatchersForm> with MixinsRateable<Watcher
 
     rateableSource = data?.srId;
     rateableTarget = data?.rrId;
-    rateableAmount = Utils.sanitizeNumber(data?.rates.toString() ?? "");
+    rateableAmount = CoreUtils.sanitizeNumber(data?.rates.toString() ?? "");
 
     _wid = data?.wid ?? generateWid();
     _sent = 0;
     _operator = data?.operator.toString() ?? WatchersOperator.greaterThan.index.toString();
-    _limitCount = Utils.sanitizeNumber(data?.limit.toString() ?? "3");
-    _durationMinutes = Utils.sanitizeNumber(data?.duration.toString() ?? "60");
+    _limitCount = CoreUtils.sanitizeNumber(data?.limit.toString() ?? "3");
+    _durationMinutes = CoreUtils.sanitizeNumber(data?.duration.toString() ?? "60");
     _message = data?.message ?? "";
 
     if (widget.initialSrId != null) {
@@ -75,8 +75,8 @@ class _WatchersFormState extends State<WatchersForm> with MixinsRateable<Watcher
       rateableTarget = widget.initialRrId;
     }
 
-    if (widget.initialRate != null && widget.initialRate! > Decimal.zero) {
-      rateableAmount = Utils.sanitizeNumber(widget.initialRate.toString());
+    if (widget.initialRate != null && widget.initialRate! > CoreDecimal.zero) {
+      rateableAmount = CoreUtils.sanitizeNumber(widget.initialRate.toString());
     }
   }
 
@@ -340,7 +340,7 @@ class _WatchersFormState extends State<WatchersForm> with MixinsRateable<Watcher
         wid: _wid!,
         srId: rateableSource!,
         rrId: rateableTarget!,
-        rates: Decimal.tryParse(Utils.sanitizeNumber(rateableAmount ?? "0")) ?? Decimal.zero,
+        rates: CoreDecimal.tryParse(CoreUtils.sanitizeNumber(rateableAmount ?? "0")) ?? CoreDecimal.zero,
         sent: _sent!,
         operator: int.tryParse(_operator ?? "2") ?? 2,
         limit: int.tryParse(_limitCount ?? "0") ?? 0,

@@ -60,7 +60,7 @@ class _TransactionsJournalViewState extends State<TransactionsJournalView>
   String get sortableKey => "tx-group-journal";
 
   @override
-  final scrollToUtil = ScrollTo('tx-group-offset-journal');
+  final scrollToUtil = CoreScrollTo('tx-group-offset-journal');
 
   @override
   bool get wantKeepAlive => _shouldKeepAlive;

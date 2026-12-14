@@ -1,11 +1,9 @@
-import 'package:decimal/decimal.dart';
-
 import '../../app/exceptions.dart';
 import '../../core/abstracts/models/exportable.dart';
 import '../../core/abstracts/models/with_id.dart';
 import '../../core/abstracts/models/rateable.dart';
+import '../../core/decimal.dart';
 import '../../core/extensions/decimals.dart';
-import '../../core/math.dart';
 import '../../core/utils.dart';
 
 enum TransactionStatus { inactive, active, partial, closed, finalized, unknown }
@@ -14,9 +12,9 @@ class TransactionsModel implements CoreModelWithId, CoreModelExportable, CoreMod
   final String tid;
   final String rid;
   final String pid;
-  final Decimal srAmount;
-  final Decimal rrAmount;
-  final Decimal balance;
+  final CoreDecimal srAmount;
+  final CoreDecimal rrAmount;
+  final CoreDecimal balance;
   final int status;
   final bool closable;
   final int timestamp;
@@ -35,18 +33,18 @@ class TransactionsModel implements CoreModelWithId, CoreModelExportable, CoreMod
     required this.tid,
     required this.rid,
     required this.pid,
-    required Decimal srAmount,
+    required CoreDecimal srAmount,
     required this.srId,
-    required Decimal rrAmount,
+    required CoreDecimal rrAmount,
     required this.rrId,
-    required Decimal balance,
+    required CoreDecimal balance,
     required this.status,
     required this.closable,
     required this.timestamp,
     required this.meta,
-  }) : srAmount = Utils.sanitizeFractalDecimal(srAmount),
-       rrAmount = Utils.sanitizeFractalDecimal(rrAmount),
-       balance = Utils.sanitizeFractalDecimal(balance) {
+  }) : srAmount = srAmount.round(scale: 18),
+       rrAmount = rrAmount.round(scale: 18),
+       balance = balance.round(scale: 18) {
     // --- Basic ID checks ---
     if (tid.isEmpty) {
       throw ValidationException(AppErrorCode.txBasicInvalidTid, "tid cannot be empty.", "Please enter a transaction ID.");
@@ -76,7 +74,7 @@ class TransactionsModel implements CoreModelWithId, CoreModelExportable, CoreMod
     }
 
     // --- Amounts ---
-    if (srAmount <= Decimal.zero) {
+    if (srAmount <= CoreDecimal.zero) {
       throw ValidationException(
         AppErrorCode.txBasicInvalidSrAmount,
         "srAmount must be > 0 (srAmount=$srAmount).",
@@ -84,7 +82,7 @@ class TransactionsModel implements CoreModelWithId, CoreModelExportable, CoreMod
       );
     }
 
-    if (rrAmount <= Decimal.zero) {
+    if (rrAmount <= CoreDecimal.zero) {
       throw ValidationException(
         AppErrorCode.txBasicInvalidRrAmount,
         "rrAmount must be > 0 (rrAmount=$rrAmount).",
@@ -92,7 +90,7 @@ class TransactionsModel implements CoreModelWithId, CoreModelExportable, CoreMod
       );
     }
 
-    if (balance < Decimal.zero) {
+    if (balance < CoreDecimal.zero) {
       throw ValidationException(
         AppErrorCode.txBasicInvalidBalance,
         "balance must be >= 0 (balance=$balance).",
@@ -160,11 +158,11 @@ class TransactionsModel implements CoreModelWithId, CoreModelExportable, CoreMod
       tid: map['tid'] as String,
       rid: map['rid'] as String,
       pid: map['pid'] as String,
-      srAmount: map['srAmount'] as Decimal,
+      srAmount: map['srAmount'] as CoreDecimal,
       srId: map['srId'] as int,
-      rrAmount: map['rrAmount'] as Decimal,
+      rrAmount: map['rrAmount'] as CoreDecimal,
       rrId: map['rrId'] as int,
-      balance: map['balance'] as Decimal,
+      balance: map['balance'] as CoreDecimal,
       status: map['status'] as int,
       closable: map['closable'] as bool,
       timestamp: map['timestamp'] as int,
@@ -176,11 +174,11 @@ class TransactionsModel implements CoreModelWithId, CoreModelExportable, CoreMod
     String? tid,
     String? rid,
     String? pid,
-    Decimal? srAmount,
+    CoreDecimal? srAmount,
     int? srId,
-    Decimal? rrAmount,
+    CoreDecimal? rrAmount,
     int? rrId,
-    Decimal? balance,
+    CoreDecimal? balance,
     int? timestamp,
     int? status,
     bool? closable,
@@ -254,15 +252,15 @@ class TransactionsModel implements CoreModelWithId, CoreModelExportable, CoreMod
       throw ValidationException(AppErrorCode.txJsonInvalidPidType, "pid must be a string.", "Invalid transaction data.");
     }
 
-    if (json['srAmount'] is! num && !(json['srAmount'] is String && Decimal.tryParse(json['srAmount'] as String) != null)) {
+    if (json['srAmount'] is! num && !(json['srAmount'] is String && CoreDecimal.tryParse(json['srAmount'] as String) != null)) {
       throw ValidationException(AppErrorCode.txJsonInvalidSrAmountType, "srAmount must be numeric.", "Invalid transaction data.");
     }
 
-    if (json['rrAmount'] is! num && !(json['rrAmount'] is String && Decimal.tryParse(json['rrAmount'] as String) != null)) {
+    if (json['rrAmount'] is! num && !(json['rrAmount'] is String && CoreDecimal.tryParse(json['rrAmount'] as String) != null)) {
       throw ValidationException(AppErrorCode.txJsonInvalidRrAmountType, "rrAmount must be numeric.", "Invalid transaction data.");
     }
 
-    if (json['balance'] is! num && !(json['balance'] is String && Decimal.tryParse(json['balance'] as String) != null)) {
+    if (json['balance'] is! num && !(json['balance'] is String && CoreDecimal.tryParse(json['balance'] as String) != null)) {
       throw ValidationException(AppErrorCode.txJsonInvalidBalanceType, "balance must be numeric.", "Invalid transaction data.");
     }
 
@@ -293,11 +291,11 @@ class TransactionsModel implements CoreModelWithId, CoreModelExportable, CoreMod
       tid: json['tid'] as String,
       rid: json['rid'] as String,
       pid: json['pid'] as String,
-      srAmount: (json['srAmount'] as Object?).toDecimal() ?? Decimal.zero,
+      srAmount: (json['srAmount'] as Object?).toDecimal() ?? CoreDecimal.zero,
       srId: (json['srId'] as num).toInt(),
-      rrAmount: (json['rrAmount'] as Object?).toDecimal() ?? Decimal.zero,
+      rrAmount: (json['rrAmount'] as Object?).toDecimal() ?? CoreDecimal.zero,
       rrId: (json['rrId'] as num).toInt(),
-      balance: (json['balance'] as Object?).toDecimal() ?? Decimal.zero,
+      balance: (json['balance'] as Object?).toDecimal() ?? CoreDecimal.zero,
       status: (json['status'] as num).toInt(),
       closable: json['closable'] as bool,
       timestamp: (json['timestamp'] as num).toInt(),
@@ -305,11 +303,11 @@ class TransactionsModel implements CoreModelWithId, CoreModelExportable, CoreMod
     );
   }
 
-  late final String srAmountText = Utils.formatSmartDecimal(srAmount);
-  late final String rrAmountText = Utils.formatSmartDecimal(rrAmount);
-  late final String balanceText = Utils.formatSmartDecimal(balance);
-  late final String rateText = Utils.formatSmartDecimal(rate);
-  late final String rateReversedText = Utils.formatSmartDecimal(reverseRate);
+  late final String srAmountText = CoreUtils.formatSmartDecimal(srAmount);
+  late final String rrAmountText = CoreUtils.formatSmartDecimal(rrAmount);
+  late final String balanceText = CoreUtils.formatSmartDecimal(balance);
+  late final String rateText = CoreUtils.formatSmartDecimal(rate);
+  late final String rateReversedText = CoreUtils.formatSmartDecimal(reverseRate);
 
   late final String srAmountTextRaw = srAmount.toString();
   late final String rrAmountTextRaw = rrAmount.toString();
@@ -317,18 +315,14 @@ class TransactionsModel implements CoreModelWithId, CoreModelExportable, CoreMod
   late final String rateTextRaw = rate.toString();
   late final String rateReversedTextRaw = reverseRate.toString();
 
-  late final String timestampAsFormattedDate = Utils.timestampToFormattedDate(timestamp);
-  late final int sanitizedTimestamp = Utils.sanitizeTimestamp(timestamp);
+  late final String timestampAsFormattedDate = CoreUtils.timestampToFormattedDate(timestamp);
+  late final int sanitizedTimestamp = CoreUtils.sanitizeTimestamp(timestamp);
 
-  late final Decimal rate = (srAmount <= Decimal.zero || rrAmount <= Decimal.zero)
-      ? Decimal.zero
-      : Utils.sanitizeFractalDecimal(Math.divide(rrAmount, srAmount));
+  late final CoreDecimal rate = (srAmount.sign <= 0 || rrAmount.sign <= 0) ? CoreDecimal.zero : rrAmount / srAmount;
 
-  late final Decimal reverseRate = (srAmount <= Decimal.zero || rrAmount <= Decimal.zero)
-      ? Decimal.zero
-      : Utils.sanitizeFractalDecimal(Math.divide(srAmount, rrAmount));
+  late final CoreDecimal reverseRate = (srAmount.sign <= 0 || rrAmount.sign <= 0) ? CoreDecimal.zero : srAmount / rrAmount;
 
-  late final Decimal profitAmount = balance > rrAmount ? Utils.sanitizeFractalDecimal(Math.subtract(balance, rrAmount)) : Decimal.zero;
+  late final CoreDecimal profitAmount = balance > rrAmount ? balance - rrAmount : CoreDecimal.zero;
 
   late final TransactionStatus statusEnum = switch (status) {
     0 => TransactionStatus.inactive,
@@ -431,6 +425,6 @@ class TransactionsModel implements CoreModelWithId, CoreModelExportable, CoreMod
   }
 
   bool get hasBalance {
-    return balance > Decimal.zero;
+    return balance > CoreDecimal.zero;
   }
 }

@@ -1,10 +1,8 @@
-import 'package:decimal/decimal.dart' show Decimal;
-
+import '../../core/decimal.dart';
 import '../../core/mixins/repositories/exportable.dart';
 import '../../core/mixins/repositories/id_generator.dart';
 import '../../core/abstracts/repository.dart';
 import '../../core/log.dart';
-import '../../core/math.dart';
 import '../../ipc/status/op.dart';
 import 'helper.dart';
 import 'index.dart';
@@ -122,10 +120,10 @@ class TransactionsRepository extends CoreBaseRepository<TransactionsModel>
 
       // Update the parent balance and status
       // This is important to preserve valid tree structure!
-      final balance = Math.subtract(ptx.balance, ntx.srAmount);
+      final balance = (ptx.balance - ntx.srAmount);
       final nptx = ptx.copyWith(
         balance: balance,
-        status: balance <= Decimal.zero ? TransactionStatus.inactive.index : TransactionStatus.partial.index,
+        status: balance <= CoreDecimal.zero ? TransactionStatus.inactive.index : TransactionStatus.partial.index,
       );
 
       logln("Rebalancing amount $balance|${ptx.balance}|${ntx.srAmount}|${ptx.rrId}|${ntx.srId}", "ADD");
@@ -179,20 +177,20 @@ class TransactionsRepository extends CoreBaseRepository<TransactionsModel>
       _cache.update(ntx);
 
       if (otx.srAmount != tx.srAmount && ptx.rrId == otx.srId) {
-        Decimal balance = ptx.balance;
+        CoreDecimal balance = ptx.balance;
         if (otx.srAmount > tx.srAmount) {
-          balance = Math.add(balance, Math.subtract(otx.srAmount, tx.srAmount));
+          balance = balance + (otx.srAmount - tx.srAmount);
         } else {
-          Decimal spent = Math.subtract(tx.srAmount, otx.srAmount);
+          CoreDecimal spent = (tx.srAmount - otx.srAmount);
           if (balance >= spent) {
-            balance = Math.subtract(balance, spent);
+            balance = (balance - spent);
           }
         }
 
         logln("Rebalancing amount ${otx.srAmount}|${tx.srAmount}|${ptx.rrId}|${otx.srId}|${tx.balance}|${otx.balance}|$balance", "UPDATE");
         final nptx = ptx.copyWith(
           balance: balance,
-          status: balance > Decimal.zero ? TransactionStatus.partial.index : TransactionStatus.inactive.index,
+          status: balance > CoreDecimal.zero ? TransactionStatus.partial.index : TransactionStatus.inactive.index,
         );
 
         // Force to revalidate!
@@ -326,8 +324,8 @@ class TransactionsRepository extends CoreBaseRepository<TransactionsModel>
     }
 
     final newStatus = allClosed ? TransactionStatus.active.index : TransactionStatus.partial.index;
-    final utx = target.copyWith(balance: Math.add(target.balance, tx.balance), status: newStatus);
-    final ctx = tx.copyWith(balance: Decimal.zero, status: TransactionStatus.closed.index, closable: false);
+    final utx = target.copyWith(balance: (target.balance + tx.balance), status: newStatus);
+    final ctx = tx.copyWith(balance: CoreDecimal.zero, status: TransactionStatus.closed.index, closable: false);
 
     if (debugLogs) {
       logln(
@@ -363,7 +361,7 @@ class TransactionsRepository extends CoreBaseRepository<TransactionsModel>
             .every((leaf) => leaf.statusEnum == TransactionStatus.closed);
 
     final newStatus = allClosed ? TransactionStatus.active.index : TransactionStatus.partial.index;
-    final utx = ptx.copyWith(balance: Math.add(ptx.balance, tx.srAmount), status: newStatus);
+    final utx = ptx.copyWith(balance: (ptx.balance + tx.srAmount), status: newStatus);
 
     if (debugLogs) {
       logln(

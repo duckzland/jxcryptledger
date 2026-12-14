@@ -1,9 +1,9 @@
 //
-import 'package:decimal/decimal.dart';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/decimal.dart';
 import '../../../../core/locator.dart';
-import '../../../../core/math.dart';
 import '../../../../core/utils.dart';
 import '../../../../mixins/selectable_table.dart';
 import '../../../../mixins/sortable_table.dart';
@@ -84,7 +84,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
         TransactionsMixinsActions,
         TransactionsMixinsFlags {
   final TransactionCalculation _calc = TransactionCalculation();
-  final Map<String, Decimal> _capitalCache = {};
+  final Map<String, CoreDecimal> _capitalCache = {};
 
   CryptosController get _cryptosController => CoreLocator.getit<CryptosController>();
 
@@ -357,17 +357,17 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
       if (ctx == null) continue;
 
       final used = _capitalCache[tx.tid] ??= tx.isRoot
-          ? Math.multiply(tx.srAmount, tx.balance >= tx.rrAmount ? Decimal.one : Math.divide(tx.balance, tx.rrAmount))
+          ? tx.srAmount * (tx.balance >= tx.rrAmount ? CoreDecimal.one : (tx.balance / tx.rrAmount))
           : _calc.totalCapitalUsed(tx, txsMap: txsMap, txsByParent: txsByParent);
 
-      data[ctx.srId] = Math.add(data[ctx.srId] ?? Decimal.zero, used);
+      data[ctx.srId] = (data[ctx.srId] ?? CoreDecimal.zero) + used;
     }
 
     List<String> result = [];
     for (final entry in data.entries) {
-      if (entry.value <= Decimal.zero) continue;
+      if (entry.value <= CoreDecimal.zero) continue;
       final symbol = _cryptosController.getSymbol(entry.key) ?? 'Unknown Coin';
-      result.add("${Utils.formatSmartDecimal(entry.value)} $symbol");
+      result.add("${CoreUtils.formatSmartDecimal(entry.value)} $symbol");
     }
 
     return result;
@@ -385,13 +385,13 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
     }
 
     for (final tx in stxs) {
-      data[tx.rrId] = Math.add(data[tx.rrId] ?? Decimal.zero, tx.balance);
+      data[tx.rrId] = (data[tx.rrId] ?? CoreDecimal.zero) + tx.balance;
     }
 
     List<String> result = [];
     for (final entry in data.entries) {
       final symbol = _cryptosController.getSymbol(entry.key) ?? 'Unknown Coin';
-      result.add("${Utils.formatSmartDecimal(entry.value)} $symbol");
+      result.add("${CoreUtils.formatSmartDecimal(entry.value)} $symbol");
     }
 
     return result;

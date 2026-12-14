@@ -1,9 +1,7 @@
-import 'package:decimal/decimal.dart';
-
 import '../../../core/abstracts/controller.dart';
+import '../../../core/decimal.dart';
 import '../../../ipc/status/op.dart';
 import '../../../ipc/protocol/event.dart';
-import '../../../core/math.dart';
 import '../../../core/mixins/controllers/exportable.dart';
 import '../../../core/mixins/controllers/id_generator.dart';
 import '../../../core/mixins/controllers/rateable.dart';
@@ -32,7 +30,7 @@ class PanelsController extends CoreBaseController<PanelsModel, PanelsRepository>
   }
 
   @override
-  Future<PanelsModel?> processNewRate(PanelsModel tx, Decimal newRate) async {
+  Future<PanelsModel?> processNewRate(PanelsModel tx, CoreDecimal newRate) async {
     if (newRate != tx.rate) {
       tx.setRate(newRate);
       return tx;
@@ -80,16 +78,16 @@ class PanelsController extends CoreBaseController<PanelsModel, PanelsRepository>
 
   Future<bool> updateLinked() async {
     final txs = _txRepo.extract();
-    final grouped = <String, Decimal>{};
-    final groupedByBalance = <int, Decimal>{};
+    final grouped = <String, CoreDecimal>{};
+    final groupedByBalance = <int, CoreDecimal>{};
     int updateCount = 0;
 
     for (final tx in txs) {
       if (!tx.isActive && !tx.isPartial) continue;
 
       final pairKey = "${tx.srId}-${tx.rrId}";
-      grouped[pairKey] = Math.add(grouped[pairKey] ?? Decimal.zero, tx.srAmount);
-      groupedByBalance[tx.rrId] = Math.add(groupedByBalance[tx.rrId] ?? Decimal.zero, tx.balance);
+      grouped[pairKey] = (grouped[pairKey] ?? CoreDecimal.zero) + tx.srAmount;
+      groupedByBalance[tx.rrId] = (groupedByBalance[tx.rrId] ?? CoreDecimal.zero) + tx.balance;
     }
 
     for (final wx in items) {
@@ -106,17 +104,17 @@ class PanelsController extends CoreBaseController<PanelsModel, PanelsRepository>
       final srid = int.tryParse(match.group(1) ?? "-1") ?? -1;
       final rrid = int.tryParse(match.group(2) ?? "-1") ?? -1;
 
-      Decimal totalAmount;
+      CoreDecimal totalAmount;
 
       if (txlink.contains("active-screen-")) {
-        totalAmount = grouped["$srid-$rrid"] ?? Decimal.zero;
+        totalAmount = grouped["$srid-$rrid"] ?? CoreDecimal.zero;
       } else if (txlink.contains("overview-screen-")) {
-        totalAmount = groupedByBalance[rrid] ?? Decimal.zero;
+        totalAmount = groupedByBalance[rrid] ?? CoreDecimal.zero;
       } else {
         continue;
       }
 
-      if (totalAmount == Decimal.zero) {
+      if (totalAmount == CoreDecimal.zero) {
         final meta = {...wx.meta}..remove('txLink');
         await update(wx.copyWith(meta: meta));
         updateCount++;

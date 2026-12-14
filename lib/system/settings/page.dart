@@ -28,7 +28,7 @@ class _SettingsPageState extends State<SettingsPage> with MixinsActionBar<Settin
   late Map<SettingKey, dynamic> _buffer = {};
   SettingsController get _controller => CoreLocator.getit<SettingsController>();
 
-  final scrollToUtil = ScrollTo('sx-offset');
+  final scrollToUtil = CoreScrollTo('sx-offset');
 
   int _buildCount = 0;
 

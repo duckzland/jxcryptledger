@@ -45,7 +45,7 @@ class _TransactionsFinalizedViewState extends State<TransactionsFinalizedView>
   int _txsVersion = 0;
 
   @override
-  final scrollToUtil = ScrollTo('tx-group-offset-finalized');
+  final scrollToUtil = CoreScrollTo('tx-group-offset-finalized');
 
   @override
   void initState() {

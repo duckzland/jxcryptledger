@@ -5,7 +5,7 @@ import '../app/theme.dart';
 import '../core/abstracts/models/with_id.dart';
 
 mixin MixinsScrollToTable<T extends StatefulWidget, K extends CoreModelWithId> {
-  ScrollTo get scrollToUtil;
+  CoreScrollTo get scrollToUtil;
 
   List<Map<String, dynamic>> tableData = <Map<String, dynamic>>[];
 

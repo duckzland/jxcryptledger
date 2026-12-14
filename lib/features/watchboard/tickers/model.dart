@@ -1,7 +1,6 @@
-import 'package:decimal/decimal.dart';
-
 import '../../../app/exceptions.dart';
 import '../../../core/abstracts/models/with_id.dart';
+import '../../../core/decimal.dart';
 import '../../../core/utils.dart';
 
 enum TickerType {
@@ -178,7 +177,7 @@ class TickersModel implements CoreModelWithId {
   String formatValue(String raw) {
     final fmt = (format >= 0 && format < TickerFormat.values.length) ? TickerFormat.values[format] : TickerFormat.raw;
 
-    final val = Decimal.tryParse(raw);
+    final val = CoreDecimal.tryParse(raw);
     if (val == null) {
       return raw;
     }
@@ -191,13 +190,13 @@ class TickersModel implements CoreModelWithId {
         return val.toStringAsFixed(2);
 
       case TickerFormat.normalCurrency:
-        return "\$${Utils.formatSmartDecimal(val, limitDecimals: 2)}";
+        return "\$${CoreUtils.formatSmartDecimal(val, limitCoreDecimals: 2)}";
 
       case TickerFormat.shortCurrency:
         return _formatShortCurrency(val);
 
       case TickerFormat.shortCurrencyWithSign:
-        final sign = val < Decimal.zero ? "-" : "+";
+        final sign = val < CoreDecimal.zero ? "-" : "+";
         return "$sign${_formatShortCurrency(val.abs())}";
 
       case TickerFormat.percentage:
@@ -207,7 +206,7 @@ class TickersModel implements CoreModelWithId {
         return "${val.toStringAsFixed(2)}%";
 
       case TickerFormat.shortPercentageWithSign:
-        final sign = val < Decimal.zero ? "" : "+";
+        final sign = val < CoreDecimal.zero ? "" : "+";
         return "$sign${val.toStringAsFixed(2)}%";
 
       case TickerFormat.raw:
@@ -215,11 +214,11 @@ class TickersModel implements CoreModelWithId {
     }
   }
 
-  String _formatShortCurrency(Decimal val) {
-    final thousand = Decimal.fromInt(1000);
-    final million = Decimal.fromInt(1000000);
-    final billion = Decimal.fromInt(1000000000);
-    final trillion = Decimal.fromInt(1000000000000);
+  String _formatShortCurrency(CoreDecimal val) {
+    final thousand = CoreDecimal.fromInt(1000);
+    final million = CoreDecimal.fromInt(1000000);
+    final billion = CoreDecimal.fromInt(1000000000);
+    final trillion = CoreDecimal.fromInt(1000000000000);
 
     if (val >= trillion) {
       return "${(val / trillion).toDecimal().round(scale: 2)}T";

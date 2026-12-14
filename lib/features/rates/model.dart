@@ -1,5 +1,4 @@
-import 'package:decimal/decimal.dart';
-
+import '../../core/decimal.dart';
 import '../../core/extensions/decimals.dart';
 import '../../core/abstracts/models/with_id.dart';
 import '../../core/utils.dart';
@@ -7,11 +6,11 @@ import '../../core/utils.dart';
 class RatesModel implements CoreModelWithId {
   final String sourceSymbol;
   final int sourceId;
-  final Decimal sourceAmount;
+  final CoreDecimal sourceAmount;
 
   final String targetSymbol;
   final int targetId;
-  final Decimal targetAmount;
+  final CoreDecimal targetAmount;
 
   final int timestamp;
 
@@ -44,12 +43,12 @@ class RatesModel implements CoreModelWithId {
     return RatesModel(
       sourceSymbol: map['sourceSymbol'] as String,
       sourceId: map['sourceId'] is int ? map['sourceId'] as int : 0,
-      sourceAmount: (map['sourceAmount'] as Object?).toDecimal() ?? Decimal.zero,
+      sourceAmount: (map['sourceAmount'] as Object?).toDecimal() ?? CoreDecimal.zero,
       targetSymbol: map['targetSymbol'] as String,
       targetId: map['sourceId'] is int ? map['sourceId'] as int : 0,
-      targetAmount: (map['targetAmount'] as Object?).toDecimal() ?? Decimal.zero,
+      targetAmount: (map['targetAmount'] as Object?).toDecimal() ?? CoreDecimal.zero,
       timestamp: map['timestamp'] != null
-          ? Utils.sanitizeTimestamp((map['timestamp'] as num).toInt())
+          ? CoreUtils.sanitizeTimestamp((map['timestamp'] as num).toInt())
           : DateTime.now().toUtc().microsecondsSinceEpoch,
     );
   }
@@ -57,10 +56,10 @@ class RatesModel implements CoreModelWithId {
   RatesModel copyWith({
     String? sourceSymbol,
     int? sourceId,
-    Decimal? sourceAmount,
+    CoreDecimal? sourceAmount,
     String? targetSymbol,
     int? targetId,
-    Decimal? targetAmount,
+    CoreDecimal? targetAmount,
     int? timestamp,
   }) {
     return RatesModel(
@@ -74,11 +73,11 @@ class RatesModel implements CoreModelWithId {
     );
   }
 
-  String get rateText => Utils.formatSmartDecimal(rate, smartDecimal: false, maxDecimals: 18);
+  String get rateText => CoreUtils.formatSmartDecimal(rate, smartCoreDecimal: false, maxCoreDecimals: 18);
 
-  Decimal get rate {
-    if (sourceAmount <= Decimal.zero || targetAmount <= Decimal.zero) {
-      return Decimal.zero;
+  CoreDecimal get rate {
+    if (sourceAmount <= CoreDecimal.zero || targetAmount <= CoreDecimal.zero) {
+      return CoreDecimal.zero;
     }
 
     return (targetAmount / sourceAmount).toDecimal(scaleOnInfinitePrecision: 18);

@@ -1,10 +1,9 @@
 import 'dart:async';
 
-import 'package:decimal/decimal.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/exceptions.dart';
-import '../core/math.dart';
+import '../core/decimal.dart';
 import '../core/utils.dart';
 import '../core/locator.dart';
 import '../features/rates/controller.dart';
@@ -21,7 +20,7 @@ mixin MixinsRateable<T extends StatefulWidget> on State<T> {
 
   int? rateableSource;
   int? rateableTarget;
-  Decimal? rateableValue;
+  CoreDecimal? rateableValue;
   String? rateableAmount;
 
   bool get rateableAllow => (rateableSource ?? 0) > 0 && (rateableTarget ?? 0) > 0;
@@ -68,7 +67,7 @@ mixin MixinsRateable<T extends StatefulWidget> on State<T> {
       }
 
       final rate = rateableController.getStoredRate(reversed ? target : source, reversed ? source : target, throwable: true);
-      if (rate == Decimal.fromInt(-9999)) {
+      if (rate == CoreDecimal.fromInt(-9999)) {
         rateableController.addQueue(source, target, force: rateableForceFetch);
         if (rateableIsTemporary) {
           rateableTemporary.add((source, target));
@@ -77,7 +76,7 @@ mixin MixinsRateable<T extends StatefulWidget> on State<T> {
       }
 
       final hasNewRate = rate != rateableValue;
-      rateableAmount = Utils.formatSmartDecimal(rate, smartDecimal: false, maxDecimals: 18).replaceAll(",", "");
+      rateableAmount = CoreUtils.formatSmartDecimal(rate, smartCoreDecimal: false, maxCoreDecimals: 18).replaceAll(",", "");
       rateableValue = rate;
 
       rateableGetCallback.call(hasNewRate);
@@ -110,25 +109,25 @@ mixin MixinsRateable<T extends StatefulWidget> on State<T> {
   }
 
   String rateableParseToString(String text, {bool reverse = false}) {
-    Decimal parsed = Utils.parseDecimal(text);
-    if (reverse && parsed != Decimal.zero && parsed != Decimal.one) {
-      parsed = Math.divide(Decimal.one, parsed);
+    CoreDecimal parsed = CoreUtils.parseDecimal(text);
+    if (reverse && parsed != CoreDecimal.zero && parsed != CoreDecimal.one) {
+      parsed = (CoreDecimal.one / parsed);
     }
-    return Utils.formatSmartDecimal(parsed, smartDecimal: false, maxDecimals: 18).replaceAll(",", "");
+    return CoreUtils.formatSmartDecimal(parsed, smartCoreDecimal: false, maxCoreDecimals: 18).replaceAll(",", "");
   }
 
-  Decimal rateableParseToDecimal(String text, {bool reverse = false}) {
-    Decimal parsed = Utils.parseDecimal(text);
+  CoreDecimal rateableParseToCoreDecimal(String text, {bool reverse = false}) {
+    CoreDecimal parsed = CoreUtils.parseDecimal(text);
 
-    if (reverse && parsed != Decimal.zero && parsed != Decimal.one) {
-      parsed = Math.divide(Decimal.one, parsed);
+    if (reverse && parsed != CoreDecimal.zero && parsed != CoreDecimal.one) {
+      parsed = (CoreDecimal.one / parsed);
     }
     return parsed;
   }
 
   void rateableAddToQueue(int source, int target, bool force) {
     final rate = rateableController.getStoredRate(source, target);
-    if (rate == Decimal.fromInt(-9999)) {
+    if (rate == CoreDecimal.fromInt(-9999)) {
       rateableController.addQueue(source, target, force: force);
     }
   }

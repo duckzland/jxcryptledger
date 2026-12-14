@@ -1,6 +1,6 @@
-import 'package:decimal/decimal.dart';
 import 'package:hive_ce/hive_ce.dart';
 
+import '../../core/decimal.dart';
 import '../../core/extensions/decimals.dart';
 import '../../core/mode.dart';
 import '../../core/utils.dart';
@@ -15,11 +15,11 @@ class TransactionsAdapter extends TypeAdapter<TransactionsModel> {
     final String tid;
     final String rid;
     final String pid;
-    final Decimal srAmount;
+    final CoreDecimal srAmount;
     final int srId;
-    final Decimal rrAmount;
+    final CoreDecimal rrAmount;
     final int rrId;
-    final Decimal balance;
+    final CoreDecimal balance;
     final int status;
     final bool closable;
     final int timestamp;
@@ -30,11 +30,11 @@ class TransactionsAdapter extends TypeAdapter<TransactionsModel> {
         tid = reader.readString();
         rid = reader.readString();
         pid = reader.readString();
-        srAmount = Decimal.parse(reader.readDouble().toString());
+        srAmount = CoreDecimal.parse(reader.readDouble().toString());
         srId = reader.readInt();
-        rrAmount = Decimal.parse(reader.readDouble().toString());
+        rrAmount = CoreDecimal.parse(reader.readDouble().toString());
         rrId = reader.readInt();
-        balance = Decimal.parse(reader.readDouble().toString());
+        balance = CoreDecimal.parse(reader.readDouble().toString());
         status = reader.readInt();
         closable = reader.readBool();
         timestamp = reader.readInt();
@@ -45,11 +45,11 @@ class TransactionsAdapter extends TypeAdapter<TransactionsModel> {
         tid = reader.readString();
         rid = reader.readString();
         pid = reader.readString();
-        srAmount = reader.readDecimal();
+        srAmount = reader.readCoreDecimal();
         srId = reader.readInt();
-        rrAmount = reader.readDecimal();
+        rrAmount = reader.readCoreDecimal();
         rrId = reader.readInt();
-        balance = reader.readDecimal();
+        balance = reader.readCoreDecimal();
         status = reader.readInt();
         closable = reader.readBool();
         timestamp = reader.readInt();
@@ -61,11 +61,11 @@ class TransactionsAdapter extends TypeAdapter<TransactionsModel> {
       tid: tid,
       rid: rid,
       pid: pid,
-      srAmount: Utils.sanitizeFractalDecimal(srAmount),
+      srAmount: CoreUtils.sanitizeFractalDecimal(srAmount),
       srId: srId,
-      rrAmount: Utils.sanitizeFractalDecimal(rrAmount),
+      rrAmount: CoreUtils.sanitizeFractalDecimal(rrAmount),
       rrId: rrId,
-      balance: Utils.sanitizeFractalDecimal(balance),
+      balance: CoreUtils.sanitizeFractalDecimal(balance),
       status: status,
       closable: closable,
       timestamp: timestamp,
@@ -78,11 +78,11 @@ class TransactionsAdapter extends TypeAdapter<TransactionsModel> {
     writer.writeString(obj.tid);
     writer.writeString(obj.rid);
     writer.writeString(obj.pid);
-    writer.writeDecimal(Utils.sanitizeFractalDecimal(obj.srAmount));
+    writer.writeCoreDecimal(CoreUtils.sanitizeFractalDecimal(obj.srAmount));
     writer.writeInt(obj.srId);
-    writer.writeDecimal(Utils.sanitizeFractalDecimal(obj.rrAmount));
+    writer.writeCoreDecimal(CoreUtils.sanitizeFractalDecimal(obj.rrAmount));
     writer.writeInt(obj.rrId);
-    writer.writeDecimal(Utils.sanitizeFractalDecimal(obj.balance));
+    writer.writeCoreDecimal(CoreUtils.sanitizeFractalDecimal(obj.balance));
     writer.writeInt(obj.status);
     writer.writeBool(obj.closable);
     writer.writeInt(obj.timestamp);

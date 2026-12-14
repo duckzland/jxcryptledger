@@ -1,9 +1,8 @@
-import 'package:decimal/decimal.dart';
-
 import '../../app/exceptions.dart';
 import '../../core/abstracts/models/exportable.dart';
 import '../../core/abstracts/models/with_id.dart';
 import '../../core/abstracts/models/rateable.dart';
+import '../../core/decimal.dart';
 import '../../core/extensions/decimals.dart';
 
 enum WatchersOperator { equal, lessThan, greaterThan }
@@ -13,7 +12,7 @@ class WatchersModel implements CoreModelWithId, CoreModelExportable, CoreModelRa
   final int sent;
   final int operator;
   final int limit;
-  final Decimal rates;
+  final CoreDecimal rates;
   final int duration;
   final String message;
   final int timestamp;
@@ -61,7 +60,7 @@ class WatchersModel implements CoreModelWithId, CoreModelExportable, CoreModelRa
       );
     }
 
-    if (rates <= Decimal.zero) {
+    if (rates <= CoreDecimal.zero) {
       throw ValidationException(AppErrorCode.watcherRateInvalid, "rates must be greater than zero.", "Enter a valid target rate.");
     }
 
@@ -97,7 +96,7 @@ class WatchersModel implements CoreModelWithId, CoreModelExportable, CoreModelRa
       wid: json['wid'] as String,
       srId: json['srId'] as int,
       rrId: json['rrId'] as int,
-      rates: (json['rates'] as Object?).toDecimal() ?? Decimal.zero,
+      rates: (json['rates'] as Object?).toDecimal() ?? CoreDecimal.zero,
       sent: json['sent'] as int,
       operator: json['operator'] as int,
       limit: json['limit'] as int,
@@ -129,7 +128,7 @@ class WatchersModel implements CoreModelWithId, CoreModelExportable, CoreModelRa
     String? wid,
     int? srId,
     int? rrId,
-    Decimal? rates,
+    CoreDecimal? rates,
     int? sent,
     int? operator,
     int? limit,

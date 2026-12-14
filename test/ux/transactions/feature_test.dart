@@ -91,7 +91,7 @@ void main() {
       TransactionsOverviewView(transactions: const [], txsFlags: commonFlags, filterMode: 0, sortMode: 0, onStatusChanged: () {}),
       TransactionsJournalView(transactions: const [], txsFlags: commonFlags, filterMode: 0, onStatusChanged: () {}),
       TransactionHistory(transactions: const [], sortMode: 0, onStatusChanged: () {}, txsFlags: commonFlags),
-      TransactionsFinalizedView(transactions: const [], txsFlags: commonFlags, sortMode: 0, onStatusChanged: () {}),
+      TransactionsFinalizedView(transactions: const [], txsFlags: commonFlags, filterMode: 0, onStatusChanged: () {}),
     ];
 
     const emptyMessages = [

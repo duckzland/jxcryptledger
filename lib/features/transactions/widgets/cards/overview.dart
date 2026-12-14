@@ -1,8 +1,7 @@
-import 'package:decimal/decimal.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/decimal.dart';
 import '../../../../core/locator.dart';
-import '../../../../core/math.dart';
 import '../../../../core/utils.dart';
 
 import '../../../../mixins/actionable.dart';
@@ -91,16 +90,16 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
         TransactionsMixinsActions,
         TransactionsMixinsFlags {
   final TransactionCalculation _calc = TransactionCalculation();
-  final Map<String, Decimal> _capitalCache = {};
-  final Map<String, Decimal> _compoundCache = {};
+  final Map<String, CoreDecimal> _capitalCache = {};
+  final Map<String, CoreDecimal> _compoundCache = {};
 
   late String _resultSymbol;
 
-  Decimal _totalGain = Decimal.zero;
-  Decimal _currentHolding = Decimal.zero;
-  Decimal _currentUsd = Decimal.zero;
-  Decimal _finalizedBalance = Decimal.zero;
-  Decimal _acquiredAmount = Decimal.zero;
+  CoreDecimal _totalGain = CoreDecimal.zero;
+  CoreDecimal _currentHolding = CoreDecimal.zero;
+  CoreDecimal _currentUsd = CoreDecimal.zero;
+  CoreDecimal _finalizedBalance = CoreDecimal.zero;
+  CoreDecimal _acquiredAmount = CoreDecimal.zero;
 
   bool _isOpen = true;
   bool _isCompound = false;
@@ -228,21 +227,21 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
 
     for (final tx in txs) {
       final sourceCoinSymbol = _cryptosController.getSymbol(tx.srId);
-      final usdValue = Math.multiply(tx.balance, rateableValue ?? Decimal.zero);
+      final usdValue = (tx.balance * (rateableValue ?? CoreDecimal.zero));
       final capitalUsed = _capitalCache[tx.tid] ??= _calc.totalCapitalUsed(tx, txsMap: txsMap, txsByParent: txsByParent);
       final root = tx.isRoot ? tx : txController.getRoot(tx);
       final rootSymbol = _cryptosController.getSymbol(root?.srId ?? 0);
       final compoundedGain = _compoundCache[tx.tid] ??= _calc.totalCompoundedProfitLoss(tx, txsMap: txsByRoot[tx.rid] ?? txsMap);
-      final gainLevel = compoundedGain > Decimal.zero ? (compoundedGain == Decimal.zero ? 0.0 : 1.0) : -1.0;
+      final gainLevel = compoundedGain > CoreDecimal.zero ? (compoundedGain == CoreDecimal.zero ? 0.0 : 1.0) : -1.0;
 
       if (!_hasCapital) {
-        _hasCapital = capitalUsed > Decimal.zero;
+        _hasCapital = capitalUsed > CoreDecimal.zero;
       }
 
       tableData.add({
-        'usdRaw': usdValue == Decimal.zero ? null : usdValue,
-        'capitalRaw': capitalUsed == Decimal.zero ? null : capitalUsed,
-        'compoundRaw': compoundedGain == Decimal.zero ? null : compoundedGain,
+        'usdRaw': usdValue == CoreDecimal.zero ? null : usdValue,
+        'capitalRaw': capitalUsed == CoreDecimal.zero ? null : capitalUsed,
+        'compoundRaw': compoundedGain == CoreDecimal.zero ? null : compoundedGain,
         'gainLevel': gainLevel,
         'tx': tx,
 
@@ -321,7 +320,9 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
 
         WidgetsTextSelectable(tx.balanceText),
 
-        WidgetsTextSelectable(row['usd'] ??= row['usdRaw'] == null ? '-' : Utils.formatSmartDecimal(row['usdRaw'], limitDecimals: 2)),
+        WidgetsTextSelectable(
+          row['usd'] ??= row['usdRaw'] == null ? '-' : CoreUtils.formatSmartDecimal(row['usdRaw'], limitCoreDecimals: 2),
+        ),
 
         WidgetsTextSelectable(row['rate'] ??= tx.isCapital ? ' - ' : '${tx.rateText} $_resultSymbol/${row['_sourceSymbol']}'),
 
@@ -329,12 +330,12 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
           WidgetsTextSelectable(
             row['capital'] ??= row['capitalRaw'] == null
                 ? ' - '
-                : "${Utils.formatSmartDecimal(row['capitalRaw'])} ${row['_capitalSymbol']}",
+                : "${CoreUtils.formatSmartDecimal(row['capitalRaw'])} ${row['_capitalSymbol']}",
           ),
 
         if (_isCompound)
           WidgetsTextBalance(
-            text: row['compound'] ??= row['compoundRaw'] == null ? '-' : Utils.formatSmartDecimal(row['compoundRaw']),
+            text: row['compound'] ??= row['compoundRaw'] == null ? '-' : CoreUtils.formatSmartDecimal(row['compoundRaw']),
             value: row['gainLevel'],
             hidePrefix: true,
           ),
@@ -422,20 +423,26 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
         ),
       ],
       middle: (isNarrow, constraints) => [
-        TransactionsWidgetsPanelItem(title: "Total Acquired", subtitle: "${Utils.formatSmartDecimal(_acquiredAmount)} $_resultSymbol"),
+        TransactionsWidgetsPanelItem(title: "Total Acquired", subtitle: "${CoreUtils.formatSmartDecimal(_acquiredAmount)} $_resultSymbol"),
 
-        TransactionsWidgetsPanelItem(title: "Total Balance", subtitle: "${Utils.formatSmartDecimal(_currentHolding)} $_resultSymbol"),
+        TransactionsWidgetsPanelItem(title: "Total Balance", subtitle: "${CoreUtils.formatSmartDecimal(_currentHolding)} $_resultSymbol"),
 
-        if (_currentUsd > Decimal.zero && _resultSymbol != "USDT")
-          TransactionsWidgetsPanelItem(title: "Current Value", subtitle: "${Utils.formatSmartDecimal(_currentUsd, limitDecimals: 2)} USDT"),
+        if (_currentUsd > CoreDecimal.zero && _resultSymbol != "USDT")
+          TransactionsWidgetsPanelItem(
+            title: "Current Value",
+            subtitle: "${CoreUtils.formatSmartDecimal(_currentUsd, limitCoreDecimals: 2)} USDT",
+          ),
 
-        if (_finalizedBalance > Decimal.zero)
-          TransactionsWidgetsPanelItem(title: "Total Finalized", subtitle: "${Utils.formatSmartDecimal(_finalizedBalance)} $_resultSymbol"),
+        if (_finalizedBalance > CoreDecimal.zero)
+          TransactionsWidgetsPanelItem(
+            title: "Total Finalized",
+            subtitle: "${CoreUtils.formatSmartDecimal(_finalizedBalance)} $_resultSymbol",
+          ),
 
-        if (_totalGain != Decimal.zero)
+        if (_totalGain != CoreDecimal.zero)
           TransactionsWidgetsPanelItem(
             title: 'Total Gain',
-            subtitle: "${Utils.formatSmartDecimal(_totalGain)} $_resultSymbol",
+            subtitle: "${CoreUtils.formatSmartDecimal(_totalGain)} $_resultSymbol",
             value: _totalGain.toDouble(),
           ),
       ],
@@ -444,7 +451,7 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
           parentContext: widget.parentContext,
           srid: 0,
           rrid: widget.id,
-          rate: Decimal.fromInt(-1),
+          rate: CoreDecimal.fromInt(-1),
           txs: txs,
           linkableKey: "overview-screen",
           balance: _currentHolding,
@@ -484,15 +491,15 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
     _acquiredAmount = _calc.totalAquiredAmount(stxs);
     _currentHolding = _calc.totalActiveBalance(atxs);
     _finalizedBalance = _calc.totalFinalizedBalance(atxs);
-    _currentUsd = Math.multiply(_currentHolding, rateableValue ?? Decimal.zero);
-    _totalGain = Decimal.zero;
+    _currentUsd = (_currentHolding * (rateableValue ?? CoreDecimal.zero));
+    _totalGain = CoreDecimal.zero;
     _isCompound = false;
 
     for (final tx in stxs) {
       if (tx.isFinalized) continue;
       final gain = _compoundCache[tx.tid] ??= _calc.totalCompoundedProfitLoss(tx, txsMap: txsMap);
-      if (gain != Decimal.zero) {
-        _totalGain = Math.add(_totalGain, gain);
+      if (gain != CoreDecimal.zero) {
+        _totalGain = (_totalGain + gain);
         _isCompound = true;
       }
     }

@@ -1,114 +1,55 @@
-import 'package:decimal/decimal.dart';
+import 'decimal.dart';
 
-class Utils {
-  Utils._();
+class CoreUtils {
+  CoreUtils._();
 
   static String formatSmartDecimal(
-    Decimal value, {
-    int maxDecimals = 6,
-    int minDecimals = 0,
-    int limitDecimals = 18,
-    bool smartDecimal = true,
+    CoreDecimal value, {
+    int maxCoreDecimals = 6,
+    int minCoreDecimals = 0,
+    int limitCoreDecimals = 18,
+    bool smartCoreDecimal = true,
   }) {
-    if (value == Decimal.zero) return "0";
+    if (value.sign == 0) {
+      return minCoreDecimals > 0 ? '0.${'0' * minCoreDecimals}' : '0';
+    }
 
-    Decimal dec = value.round(scale: limitDecimals);
+    final dec = value.round(scale: limitCoreDecimals);
+    final absVal = dec.abs();
+    var effectivePrecision = maxCoreDecimals;
 
-    int effectivePrecision = maxDecimals;
-
-    if (value.abs() > Decimal.zero && value.abs() < Decimal.one) {
-      String s = dec.toString();
-      if (s.contains('.')) {
-        String fraction = s.split('.')[1];
-        int firstSignificantIndex = fraction.indexOf(RegExp(r'[1-9]'));
-        if (firstSignificantIndex != -1) {
-          effectivePrecision = firstSignificantIndex + maxDecimals;
+    if (absVal < CoreDecimal.one) {
+      final s = dec.toString();
+      final dotIdx = s.indexOf('.');
+      if (dotIdx != -1) {
+        final firstSignificant = s.indexOf(RegExp(r'[1-9]'), dotIdx + 1);
+        if (firstSignificant != -1) {
+          effectivePrecision = (firstSignificant - dotIdx - 1) + maxCoreDecimals;
         }
+      }
+    } else if (smartCoreDecimal) {
+      if (absVal > CoreDecimal.fromInt(1000)) {
+        effectivePrecision = 2;
+      } else if (absVal > CoreDecimal.fromInt(100)) {
+        effectivePrecision = 4;
       }
     }
 
-    if (effectivePrecision > limitDecimals) {
-      effectivePrecision = limitDecimals;
+    if (effectivePrecision > limitCoreDecimals) {
+      effectivePrecision = limitCoreDecimals;
     }
 
-    if (smartDecimal && value.abs() > Decimal.fromInt(100)) {
-      effectivePrecision = 4;
+    final fixed = dec.toStringAsFixed(effectivePrecision);
+    final parts = fixed.split('.');
+    final intPart = parts[0].replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
+
+    if (parts.length == 1) {
+      return minCoreDecimals > 0 ? '$intPart.${'0' * minCoreDecimals}' : intPart;
     }
 
-    if (smartDecimal && value.abs() > Decimal.fromInt(1000)) {
-      effectivePrecision = 2;
-    }
-
-    dec = dec.round(scale: effectivePrecision);
-
-    String s = dec.toString();
-
-    if (!s.contains('.')) {
-      return s.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => ',');
-    }
-
-    final parts = s.split('.');
-    String intPart = parts[0].replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => ',');
-    String fracPart = parts[1];
-
-    fracPart = fracPart.replaceFirst(RegExp(r'0+$'), '');
-    if (fracPart.length < minDecimals) {
-      fracPart = fracPart.padRight(minDecimals, '0');
-    }
-
-    return fracPart.isEmpty ? intPart : '$intPart.$fracPart';
-  }
-
-  static String formatSmartDouble(double value, {int maxDecimals = 6, int minDecimals = 0, int limitDecimals = 18, smartDecimal = true}) {
-    if (!value.isFinite) {
-      if (value.isNaN) return 'NaN';
-      return value >= 0 ? '∞' : '-∞';
-    }
-
-    Decimal dec = Decimal.parse(value.toStringAsFixed(limitDecimals));
-    if (dec == Decimal.zero) return "0";
-
-    int effectivePrecision = maxDecimals;
-
-    if (value.abs() > 0 && value.abs() < 1) {
-      String s = dec.toString();
-      if (s.contains('.')) {
-        String fraction = s.split('.')[1];
-        int firstSignificantIndex = fraction.indexOf(RegExp(r'[1-9]'));
-
-        if (firstSignificantIndex != -1) {
-          effectivePrecision = firstSignificantIndex + maxDecimals;
-        }
-      }
-    }
-
-    if (effectivePrecision > limitDecimals) {
-      effectivePrecision = limitDecimals;
-    }
-
-    if (smartDecimal && value.abs() > 100) {
-      effectivePrecision = 4;
-    }
-
-    if (smartDecimal && value.abs() > 1000) {
-      effectivePrecision = 2;
-    }
-
-    dec = dec.round(scale: effectivePrecision);
-
-    String s = dec.toString();
-
-    if (!s.contains('.')) {
-      return s.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => ',');
-    }
-
-    final parts = s.split('.');
-    String intPart = parts[0].replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => ',');
-    String fracPart = parts[1];
-
-    fracPart = fracPart.replaceFirst(RegExp(r'0+$'), '');
-    if (fracPart.length < minDecimals) {
-      fracPart = fracPart.padRight(minDecimals, '0');
+    var fracPart = parts[1];
+    while (fracPart.length > minCoreDecimals && fracPart.endsWith('0')) {
+      fracPart = fracPart.substring(0, fracPart.length - 1);
     }
 
     return fracPart.isEmpty ? intPart : '$intPart.$fracPart';
@@ -118,39 +59,35 @@ class Utils {
     return input.replaceAll(RegExp(r'[^0-9\+\.\-]'), '');
   }
 
-  static Decimal parseDecimal(String? input, {Decimal? fallback}) {
-    if (input == null) return fallback ?? Decimal.zero;
+  static CoreDecimal parseDecimal(String? input, {CoreDecimal? fallback}) {
+    if (input == null) return fallback ?? CoreDecimal.zero;
 
-    final sanitized = sanitizeNumber(input.trim());
-    if (sanitized.isEmpty) return fallback ?? Decimal.zero;
+    final trimmed = input.trim();
+    if (trimmed.isEmpty) return fallback ?? CoreDecimal.zero;
 
-    try {
-      return Decimal.parse(sanitized);
-    } catch (_) {
-      return fallback ?? Decimal.zero;
-    }
+    final direct = CoreDecimal.tryParse(trimmed);
+    if (direct != null) return direct;
+
+    final sanitized = sanitizeNumber(trimmed);
+    if (sanitized.isEmpty) return fallback ?? CoreDecimal.zero;
+
+    return CoreDecimal.tryParse(sanitized) ?? fallback ?? CoreDecimal.zero;
   }
 
-  static Decimal parseDecimalFromObject(Object? value, {Decimal? fallback}) {
-    if (value is Decimal) return value;
-    if (value is String) return parseDecimal(value, fallback: fallback);
-    if (value is num) return Decimal.parse(value.toString());
-    return fallback ?? Decimal.zero;
-  }
-
-  static Decimal sanitizeFractalDecimal(Decimal value, {int maxDecimals = 18}) {
-    if (value == Decimal.zero) return Decimal.zero;
+  static CoreDecimal sanitizeFractalDecimal(CoreDecimal value, {int maxCoreDecimals = 18}) {
+    if (value.sign == 0) return CoreDecimal.zero;
+    if (maxCoreDecimals >= 18) return value.round(scale: 18);
 
     final abs = value.abs();
-    var effectivePrecision = maxDecimals;
+    var effectivePrecision = maxCoreDecimals;
 
-    if (abs < Decimal.one) {
+    if (abs < CoreDecimal.one) {
       final s = value.round(scale: 18).toString();
       final dotIndex = s.indexOf('.');
       if (dotIndex != -1) {
         final firstSignificant = s.indexOf(RegExp(r'[1-9]'), dotIndex + 1);
         if (firstSignificant != -1) {
-          effectivePrecision = (firstSignificant - dotIndex - 1) + maxDecimals;
+          effectivePrecision = (firstSignificant - dotIndex - 1) + maxCoreDecimals;
         }
       }
     }
@@ -197,19 +134,19 @@ class Utils {
     return timestamp;
   }
 
-  static String formatShortCurrency(Decimal val) {
+  static String formatShortCurrency(CoreDecimal val) {
     final abs = val.abs();
 
-    if (abs >= Decimal.fromInt(1000000000000)) {
+    if (abs >= CoreDecimal.fromInt(1000000000000)) {
       return '${val.shift(-12).round(scale: 2)}T';
     }
-    if (abs >= Decimal.fromInt(1000000000)) {
+    if (abs >= CoreDecimal.fromInt(1000000000)) {
       return '${val.shift(-9).round(scale: 2)}B';
     }
-    if (abs >= Decimal.fromInt(1000000)) {
+    if (abs >= CoreDecimal.fromInt(1000000)) {
       return '${val.shift(-6).round(scale: 2)}M';
     }
-    if (abs >= Decimal.fromInt(1000)) {
+    if (abs >= CoreDecimal.fromInt(1000)) {
       return '${val.shift(-3).round(scale: 2)}K';
     }
 

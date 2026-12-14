@@ -40,7 +40,7 @@ class WatchersController extends CoreBaseController<WatchersModel, WatchersRepos
       final sourceSymbol = _cryptosController.getSymbol(tx.srId) ?? "UNK";
       final targetSymbol = _cryptosController.getSymbol(tx.rrId) ?? "UNK";
 
-      message = "$sourceSymbol to $targetSymbol is ${tx.operatorMessage} ${Utils.formatSmartDecimal(tx.rates)}.";
+      message = "$sourceSymbol to $targetSymbol is ${tx.operatorMessage} ${CoreUtils.formatSmartDecimal(tx.rates)}.";
     }
 
     await ipcClient.send(op: IpcStatusOp.getCode("notification"), action: 'action', key: "notification", payload: message);

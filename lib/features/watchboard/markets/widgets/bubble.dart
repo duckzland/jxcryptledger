@@ -1,8 +1,9 @@
 import 'dart:math' as math;
-import 'package:decimal/decimal.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme.dart';
+import '../../../../core/decimal.dart';
 import '../../../../widgets/backgrounds/pixelated.dart';
 import '../../../../widgets/text/selectable.dart';
 import '../model.dart';
@@ -12,7 +13,7 @@ class WatchboardsMarketsWidgetsBubble extends StatefulWidget {
   final double x;
   final double y;
   final double radius;
-  final Decimal value;
+  final CoreDecimal value;
   final String text;
 
   const WatchboardsMarketsWidgetsBubble({
@@ -49,7 +50,7 @@ class _WatchboardsMarketsWidgetsBubbleState extends State<WatchboardsMarketsWidg
     double left = widget.x - widget.radius;
     double top = widget.y - widget.radius;
 
-    final currentColor = widget.value >= Decimal.zero ? AppTheme.green : AppTheme.red;
+    final currentColor = widget.value >= CoreDecimal.zero ? AppTheme.green : AppTheme.red;
     final fontSizeSymbol = (widget.radius * 0.36).clamp(8.0, 50.0);
     final fontSizePercent = (widget.radius * 0.28).clamp(8.0, 16.0);
     final showPercentage = widget.radius > 30.0;
@@ -111,7 +112,7 @@ class _WatchboardsMarketsWidgetsBubbleState extends State<WatchboardsMarketsWidg
 
                   if (showPercentage)
                     WidgetsTextSelectable(
-                      "${widget.value >= Decimal.zero ? '+' : ''}${widget.text}%",
+                      "${widget.value >= CoreDecimal.zero ? '+' : ''}${widget.text}%",
                       textAlign: TextAlign.center,
                       style: percentStyle,
                     ),
@@ -133,9 +134,9 @@ class _WatchboardsMarketsWidgetsBubbleState extends State<WatchboardsMarketsWidg
     return painter.size;
   }
 
-  double _calcExtraRadius(Decimal value) {
+  double _calcExtraRadius(CoreDecimal value) {
     final double maxRadius = 10.0;
-    if (value == Decimal.zero) return 0.0;
+    if (value == CoreDecimal.zero) return 0.0;
 
     double absVal = value.toDouble().abs();
     double magnitude = math.pow(10, (math.log(absVal) / math.log(10)).floor()).toDouble();

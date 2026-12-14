@@ -1,7 +1,7 @@
-import 'package:decimal/decimal.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jxledger/app/exceptions.dart';
+import 'package:jxledger/core/decimal.dart';
 import 'package:jxledger/features/cryptos/model.dart';
 import 'package:jxledger/features/cryptos/repository.dart';
 import 'package:jxledger/features/cryptos/service.dart';
@@ -23,7 +23,7 @@ WatchersModel _watcher({
   String wid = 'watcher-1',
   int srId = 1,
   int rrId = 2,
-  Decimal? rates,
+  CoreDecimal? rates,
   int sent = 0,
   int operator = 2,
   int limit = 3,
@@ -42,12 +42,7 @@ WatchersModel _watcher({
     limit: limit,
     duration: duration,
     message: message,
-    timestamp:
-        timestamp ??
-        DateTime.now()
-            .toUtc()
-            .subtract(const Duration(hours: 1))
-            .microsecondsSinceEpoch,
+    timestamp: timestamp ?? DateTime.now().toUtc().subtract(const Duration(hours: 1)).microsecondsSinceEpoch,
     meta: meta,
   );
 }
@@ -68,137 +63,64 @@ void main() {
     test('validates watcher identity, pair, threshold, and timing', () {
       expect(
         () => _watcher(wid: ''),
-        throwsA(
-          isA<ValidationException>().having(
-            (error) => error.code,
-            'code',
-            AppErrorCode.watcherWidEmpty,
-          ),
-        ),
+        throwsA(isA<ValidationException>().having((error) => error.code, 'code', AppErrorCode.watcherWidEmpty)),
       );
       expect(
         () => _watcher(srId: 0),
-        throwsA(
-          isA<ValidationException>().having(
-            (error) => error.code,
-            'code',
-            AppErrorCode.watcherSourceInvalid,
-          ),
-        ),
+        throwsA(isA<ValidationException>().having((error) => error.code, 'code', AppErrorCode.watcherSourceInvalid)),
       );
       expect(
         () => _watcher(rrId: 0),
-        throwsA(
-          isA<ValidationException>().having(
-            (error) => error.code,
-            'code',
-            AppErrorCode.watcherReferenceInvalid,
-          ),
-        ),
+        throwsA(isA<ValidationException>().having((error) => error.code, 'code', AppErrorCode.watcherReferenceInvalid)),
       );
       expect(
         () => _watcher(srId: 1, rrId: 1),
-        throwsA(
-          isA<ValidationException>().having(
-            (error) => error.code,
-            'code',
-            AppErrorCode.watcherPairSame,
-          ),
-        ),
+        throwsA(isA<ValidationException>().having((error) => error.code, 'code', AppErrorCode.watcherPairSame)),
       );
       expect(
-        () => _watcher(rates: Decimal.zero),
-        throwsA(
-          isA<ValidationException>().having(
-            (error) => error.code,
-            'code',
-            AppErrorCode.watcherRateInvalid,
-          ),
-        ),
+        () => _watcher(rates: CoreDecimal.zero),
+        throwsA(isA<ValidationException>().having((error) => error.code, 'code', AppErrorCode.watcherRateInvalid)),
       );
       expect(
         () => _watcher(limit: 0),
-        throwsA(
-          isA<ValidationException>().having(
-            (error) => error.code,
-            'code',
-            AppErrorCode.watcherLimitInvalid,
-          ),
-        ),
+        throwsA(isA<ValidationException>().having((error) => error.code, 'code', AppErrorCode.watcherLimitInvalid)),
       );
       expect(
         () => _watcher(duration: 0),
-        throwsA(
-          isA<ValidationException>().having(
-            (error) => error.code,
-            'code',
-            AppErrorCode.watcherDurationInvalid,
-          ),
-        ),
+        throwsA(isA<ValidationException>().having((error) => error.code, 'code', AppErrorCode.watcherDurationInvalid)),
       );
       expect(
         () => _watcher(operator: WatchersOperator.values.length),
-        throwsA(
-          isA<ValidationException>().having(
-            (error) => error.code,
-            'code',
-            AppErrorCode.watcherInvalidOperator,
-          ),
-        ),
+        throwsA(isA<ValidationException>().having((error) => error.code, 'code', AppErrorCode.watcherInvalidOperator)),
       );
       expect(
         () => _watcher(timestamp: 0),
-        throwsA(
-          isA<ValidationException>().having(
-            (error) => error.code,
-            'code',
-            AppErrorCode.watcherInvalidTimestamp,
-          ),
-        ),
+        throwsA(isA<ValidationException>().having((error) => error.code, 'code', AppErrorCode.watcherInvalidTimestamp)),
       );
       expect(
-        () => _watcher(
-          timestamp: DateTime.now()
-              .toUtc()
-              .add(const Duration(minutes: 1))
-              .microsecondsSinceEpoch,
-        ),
-        throwsA(
-          isA<ValidationException>().having(
-            (error) => error.code,
-            'code',
-            AppErrorCode.watcherTimestampInFuture,
-          ),
-        ),
+        () => _watcher(timestamp: DateTime.now().toUtc().add(const Duration(minutes: 1)).microsecondsSinceEpoch),
+        throwsA(isA<ValidationException>().having((error) => error.code, 'code', AppErrorCode.watcherTimestampInFuture)),
       );
     });
 
-    test(
-      'exposes operator labels, spent, rateable, and transaction-link state',
-      () {
-        final equal = _watcher(
-          operator: WatchersOperator.equal.index,
-          meta: {'txLink': 'tx-1'},
-        );
-        final lessThan = _watcher(operator: WatchersOperator.lessThan.index);
-        final greaterThan = _watcher(
-          operator: WatchersOperator.greaterThan.index,
-        );
+    test('exposes operator labels, spent, rateable, and transaction-link state', () {
+      final equal = _watcher(operator: WatchersOperator.equal.index, meta: {'txLink': 'tx-1'});
+      final lessThan = _watcher(operator: WatchersOperator.lessThan.index);
+      final greaterThan = _watcher(operator: WatchersOperator.greaterThan.index);
 
-        expect(equal.operatorEnum, WatchersOperator.equal);
-        expect(equal.operatorText, '=');
-        expect(equal.operatorMessage, 'equal to');
-        expect(equal.isLinked, isTrue);
-        expect(equal.isRateable, isTrue);
-        expect(lessThan.operatorText, '<');
-        expect(lessThan.operatorMessage, 'less than');
-        expect(greaterThan.operatorText, '>');
-        expect(greaterThan.operatorMessage, 'greater than');
-        expect(_watcher(sent: 2, limit: 3).isSpent, isFalse);
-        expect(_watcher(sent: 3, limit: 3).isSpent, isTrue);
-        expect(_watcher(sent: 3, limit: 3).isRateable, isFalse);
-      },
-    );
+      expect(equal.operatorEnum, WatchersOperator.equal);
+      expect(equal.operatorText, '=');
+      expect(equal.operatorMessage, 'equal to');
+      expect(equal.isLinked, isTrue);
+      expect(equal.isRateable, isTrue);
+      expect(lessThan.operatorText, '<');
+      expect(lessThan.operatorMessage, 'less than');
+      expect(greaterThan.operatorText, '>');
+      expect(greaterThan.operatorMessage, 'greater than');
+      expect(_watcher(sent: 2, limit: 3).isSpent, isFalse);
+      expect(_watcher(sent: 3, limit: 3).isSpent, isTrue);
+      expect(_watcher(sent: 3, limit: 3).isRateable, isFalse);
+    });
 
     test('copies and JSON round-trips all watcher fields', () {
       final original = _watcher(
@@ -239,8 +161,7 @@ void main() {
       runtime = await bootTestRuntime();
       cryptos = CryptosControllerFaker();
       locator.registerSingleton<RatesController>(RatesControllerFaker());
-      repository = WatchersRepository()
-        ..box = runtime.box<WatchersModel>('watchers_test');
+      repository = WatchersRepository()..box = runtime.box<WatchersModel>('watchers_test');
       controller = WatchersController(repository, cryptos)..start();
     });
 
@@ -262,23 +183,20 @@ void main() {
       expect(repository.get(watcher.wid)?.toJson(), watcher.toJson());
     });
 
-    test(
-      'finds transaction-linked watchers and restarts spent watchers',
-      () async {
-        final watcher = _watcher(sent: 3, limit: 3, meta: {'txLink': 'tx-1'});
-        await controller.add(watcher);
+    test('finds transaction-linked watchers and restarts spent watchers', () async {
+      final watcher = _watcher(sent: 3, limit: 3, meta: {'txLink': 'tx-1'});
+      await controller.add(watcher);
 
-        expect(controller.getLinked('tx-1')?.wid, watcher.wid);
-        expect(controller.getLinked('missing'), isNull);
-        expect(controller.hasRestartable(), isTrue);
+      expect(controller.getLinked('tx-1')?.wid, watcher.wid);
+      expect(controller.getLinked('missing'), isNull);
+      expect(controller.hasRestartable(), isTrue);
 
-        await controller.restart();
+      await controller.restart();
 
-        expect(controller.items.single.sent, 0);
-        expect(controller.items.single.timestamp, 1);
-        expect(controller.hasRestartable(), isFalse);
-      },
-    );
+      expect(controller.items.single.sent, 0);
+      expect(controller.items.single.timestamp, 1);
+      expect(controller.hasRestartable(), isFalse);
+    });
 
     test('sends a generated notification message over IPC', () async {
       await controller.sendNotification(_watcher(message: '  '));
@@ -301,11 +219,9 @@ void main() {
       runtime = await bootTestRuntime();
       ratesService = RatesService(RatesRepository(), SettingsRepository());
       locator.registerSingleton<RatesService>(ratesService);
-      final repository = WatchersRepository()
-        ..box = runtime.box<WatchersModel>('watchers_service_test');
+      final repository = WatchersRepository()..box = runtime.box<WatchersModel>('watchers_service_test');
       notifications = _NotificationServiceFaker();
-      final cryptosRepository = CryptosRepository()
-        ..box = runtime.box<CryptosModel>('cryptos_service_test');
+      final cryptosRepository = CryptosRepository()..box = runtime.box<CryptosModel>('cryptos_service_test');
       await cryptosRepository.box.replace(testCryptos);
       cryptosService = CryptosService(cryptosRepository, SettingsRepository());
       service = WatchersService(repository, notifications, cryptosService);
@@ -320,21 +236,9 @@ void main() {
     });
 
     test('matches each rate operator and ignores non-matching rates', () async {
-      final equal = _watcher(
-        operator: WatchersOperator.equal.index,
-        rates: d('2'),
-        message: 'equal matched',
-      );
-      final lessThan = _watcher(
-        operator: WatchersOperator.lessThan.index,
-        rates: d('2'),
-        message: 'less matched',
-      );
-      final greaterThan = _watcher(
-        operator: WatchersOperator.greaterThan.index,
-        rates: d('2'),
-        message: 'greater matched',
-      );
+      final equal = _watcher(operator: WatchersOperator.equal.index, rates: d('2'), message: 'equal matched');
+      final lessThan = _watcher(operator: WatchersOperator.lessThan.index, rates: d('2'), message: 'less matched');
+      final greaterThan = _watcher(operator: WatchersOperator.greaterThan.index, rates: d('2'), message: 'greater matched');
 
       expect((await service.processNewRate(equal, d('2')))?.sent, 1);
       expect(await service.processNewRate(equal, d('2.1')), isNull);
@@ -342,33 +246,23 @@ void main() {
       expect(await service.processNewRate(lessThan, d('2')), isNull);
       expect((await service.processNewRate(greaterThan, d('2.1')))?.sent, 1);
       expect(await service.processNewRate(greaterThan, d('2')), isNull);
-      expect(notifications.messages, [
-        'equal matched',
-        'less matched',
-        'greater matched',
-      ]);
+      expect(notifications.messages, ['equal matched', 'less matched', 'greater matched']);
     });
 
-    test(
-      'skips spent watchers and watchers inside the retry duration',
-      () async {
-        final now = DateTime.now().toUtc().microsecondsSinceEpoch;
-        final spent = _watcher(sent: 3, limit: 3);
-        final coolingDown = _watcher(timestamp: now, duration: 30);
+    test('skips spent watchers and watchers inside the retry duration', () async {
+      final now = DateTime.now().toUtc().microsecondsSinceEpoch;
+      final spent = _watcher(sent: 3, limit: 3);
+      final coolingDown = _watcher(timestamp: now, duration: 30);
 
-        expect(await service.processNewRate(spent, d('3')), isNull);
-        expect(await service.processNewRate(coolingDown, d('3')), isNull);
-        expect(notifications.messages, isEmpty);
-      },
-    );
+      expect(await service.processNewRate(spent, d('3')), isNull);
+      expect(await service.processNewRate(coolingDown, d('3')), isNull);
+      expect(notifications.messages, isEmpty);
+    });
 
-    test(
-      'builds a default notification using crypto symbols and threshold',
-      () async {
-        await service.sendNotification(_watcher());
+    test('builds a default notification using crypto symbols and threshold', () async {
+      await service.sendNotification(_watcher());
 
-        expect(notifications.messages, ['BTC to USD is greater than 2.5.']);
-      },
-    );
+      expect(notifications.messages, ['BTC to USD is greater than 2.5.']);
+    });
   });
 }

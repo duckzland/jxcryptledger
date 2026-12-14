@@ -1,6 +1,6 @@
 import 'dart:convert';
-import 'package:decimal/decimal.dart';
 
+import '../../../core/decimal.dart';
 import '../../../core/extensions/decimals.dart';
 import '../model.dart';
 import 'result.dart';
@@ -40,7 +40,7 @@ RatesParserResult parseRatesJsonV3(String body) {
       continue;
     }
 
-    final reversed = (Decimal.one / targetAmount).toDecimal(scaleOnInfinitePrecision: 18);
+    final reversed = (CoreDecimal.one / targetAmount).toDecimal(scaleOnInfinitePrecision: 18);
 
     rates.add(
       RatesModel(
