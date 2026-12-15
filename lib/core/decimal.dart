@@ -43,6 +43,8 @@ class CoreDecimal implements Comparable<CoreDecimal> {
 
   factory CoreDecimal.fromInt(int value) => CoreDecimal.fromBigInt(BigInt.from(value));
 
+  factory CoreDecimal.fromJson(String value) => CoreDecimal.parse(value);
+
   static CoreDecimal fromDouble(double value) {
     if (value == 0.0) return zero;
     if (value == 1.0) return one;
@@ -61,8 +63,6 @@ class CoreDecimal implements Comparable<CoreDecimal> {
 
     return parse(value.toString());
   }
-
-  factory CoreDecimal.fromJson(String value) => CoreDecimal.parse(value);
 
   static CoreDecimal parse(String? source, {CoreDecimal? fallback}) {
     if (source == null || source.isEmpty) {
@@ -157,7 +157,6 @@ class CoreDecimal implements Comparable<CoreDecimal> {
         scale -= expNeg ? -expVal : expVal;
         break;
       } else {
-        // Skip non-numeric formatting characters ($, commas, spaces, etc.)
         i++;
       }
     }
@@ -194,7 +193,7 @@ class CoreDecimal implements Comparable<CoreDecimal> {
   static final hundred = CoreDecimal.fromInt(100);
   static final thousand = CoreDecimal.fromInt(1000);
 
-  late final String _string = _buildString();
+  late final String _string = _asString();
   late final CoreDecimal rescaled = () {
     if (_value == _i0) return zero;
     if (_value.isOdd) return this;
@@ -240,76 +239,6 @@ class CoreDecimal implements Comparable<CoreDecimal> {
 
   @override
   String toString() => _string;
-
-  String _buildString() {
-    if (_value == _i0) return '0';
-
-    final isNeg = _value.isNegative;
-    final absVal = isNeg ? -_value : _value;
-
-    // Fast path: int.toString() is ~3x faster than BigInt.toString() on 64-bit VMs
-    final raw = absVal.isValidInt ? absVal.toInt().toString() : absVal.toString();
-
-    var s = _scale;
-    var end = raw.length;
-    while (s > 0 && end > 1 && raw.codeUnitAt(end - 1) == 48) {
-      end--;
-      s--;
-    }
-
-    // Fast path for pure integers (no decimal point or trailing zero padding needed)
-    if (s == 0) {
-      if (!isNeg && end == raw.length) return raw;
-      final v = end == raw.length ? raw : raw.substring(0, end);
-      return isNeg ? '-$v' : v;
-    }
-
-    final signLen = isNeg ? 1 : 0;
-
-    // Positive exponent (e.g., 1200 with s = -2 -> "1200")
-    if (s < 0) {
-      final totalLen = signLen + end - s;
-      final buf = Uint8List(totalLen)..fillRange(signLen + end, totalLen, 48);
-      if (isNeg) buf[0] = 45; // '-'
-      for (var i = 0; i < end; i++) {
-        buf[signLen + i] = raw.codeUnitAt(i);
-      }
-      return String.fromCharCodes(buf);
-    }
-
-    // Small fraction < 1 (e.g., 0.000123)
-    if (end <= s) {
-      final leadingZeros = s - end;
-      final totalLen = signLen + 2 + leadingZeros + end; // sign + "0." + zeros + digits
-      final buf = Uint8List(totalLen)..fillRange(signLen + 2, signLen + 2 + leadingZeros, 48);
-      var pos = 0;
-      if (isNeg) buf[pos++] = 45; // '-'
-      buf[pos++] = 48; // '0'
-      buf[pos++] = 46; // '.'
-      pos += leadingZeros;
-      for (var i = 0; i < end; i++) {
-        buf[pos + i] = raw.codeUnitAt(i);
-      }
-      return String.fromCharCodes(buf);
-    }
-
-    // Standard mixed decimal (e.g., 123.45)
-    final split = end - s;
-    final totalLen = signLen + end + 1; // sign + digits + '.'
-    final buf = Uint8List(totalLen);
-    var pos = 0;
-    if (isNeg) buf[pos++] = 45; // '-'
-    for (var i = 0; i < split; i++) {
-      buf[pos++] = raw.codeUnitAt(i);
-    }
-    buf[pos++] = 46; // '.'
-    for (var i = split; i < end; i++) {
-      buf[pos++] = raw.codeUnitAt(i);
-    }
-    return String.fromCharCodes(buf);
-  }
-
-  String toJson() => toString();
 
   @override
   int compareTo(CoreDecimal other) {
@@ -476,6 +405,38 @@ class CoreDecimal implements Comparable<CoreDecimal> {
     return CoreDecimal._(_value.remainder(other._value * _pow10(_scale - other._scale)), _scale);
   }
 
+  CoreDecimal abs() => _value.isNegative ? CoreDecimal._(-_value, _scale) : this;
+
+  CoreDecimal floor({int scale = 0}) => _roundToScale(scale, _Rounding.floor);
+
+  CoreDecimal ceil({int scale = 0}) => _roundToScale(scale, _Rounding.ceil);
+
+  CoreDecimal round({int scale = 0}) => _roundToScale(scale, _Rounding.halfUp);
+
+  CoreDecimal truncate({int scale = 0}) => _roundToScale(scale, _Rounding.truncate);
+
+  CoreDecimal shift(int value) => value == 0 ? this : CoreDecimal._(_value, _scale - value);
+
+  CoreDecimal clamp(CoreDecimal lowerLimit, CoreDecimal upperLimit) =>
+      this < lowerLimit ? lowerLimit : (this > upperLimit ? upperLimit : this);
+
+  String toJson() => toString();
+
+  BigInt toBigInt() {
+    if (_scale == 0) return _value;
+    if (_scale > 0) return _value ~/ _pow10(_scale);
+    return _value * _pow10(-_scale);
+  }
+
+  double toDouble() {
+    if (_value.bitLength <= 53) {
+      if (_scale >= 0 && _scale <= 22) return _value.toDouble() / _p10[_scale];
+      if (_scale < 0 && _scale >= -22) return _value.toDouble() * _p10[-_scale];
+    }
+    final digits = _value.isValidInt ? _value.toInt().toString() : '$_value';
+    return double.parse('${digits}e${-_scale}');
+  }
+
   String toStringAsPrecision(int precision) {
     assert(precision > 0);
 
@@ -515,54 +476,6 @@ class CoreDecimal implements Comparable<CoreDecimal> {
     }
     final split = raw.length - finalScale;
     return '$prefix${raw.substring(0, split)}.${raw.substring(split)}';
-  }
-
-  CoreDecimal abs() => _value.isNegative ? CoreDecimal._(-_value, _scale) : this;
-
-  CoreDecimal floor({int scale = 0}) => _roundToScale(scale, _Rounding.floor);
-
-  CoreDecimal ceil({int scale = 0}) => _roundToScale(scale, _Rounding.ceil);
-
-  CoreDecimal round({int scale = 0}) => _roundToScale(scale, _Rounding.halfUp);
-
-  CoreDecimal _roundToScale(int scale, _Rounding mode) {
-    if (scale >= _scale) return this;
-    final divisor = _pow10(_scale - scale);
-    var q = _value ~/ divisor;
-    final r = _value.remainder(divisor);
-    if (r != _i0) {
-      final negative = _value.isNegative;
-      if (mode == _Rounding.floor) {
-        if (negative) q -= _i1;
-      } else if (mode == _Rounding.ceil) {
-        if (!negative) q += _i1;
-      } else if (mode == _Rounding.halfUp) {
-        if (((negative ? -r : r) << 1) >= divisor) q += negative ? -_i1 : _i1;
-      }
-    }
-    return CoreDecimal._(q, scale);
-  }
-
-  CoreDecimal truncate({int scale = 0}) => _roundToScale(scale, _Rounding.truncate);
-
-  CoreDecimal shift(int value) => value == 0 ? this : CoreDecimal._(_value, _scale - value);
-
-  CoreDecimal clamp(CoreDecimal lowerLimit, CoreDecimal upperLimit) =>
-      this < lowerLimit ? lowerLimit : (this > upperLimit ? upperLimit : this);
-
-  BigInt toBigInt() {
-    if (_scale == 0) return _value;
-    if (_scale > 0) return _value ~/ _pow10(_scale);
-    return _value * _pow10(-_scale);
-  }
-
-  double toDouble() {
-    if (_value.bitLength <= 53) {
-      if (_scale >= 0 && _scale <= 22) return _value.toDouble() / _p10[_scale];
-      if (_scale < 0 && _scale >= -22) return _value.toDouble() * _p10[-_scale];
-    }
-    final digits = _value.isValidInt ? _value.toInt().toString() : '$_value';
-    return double.parse('${digits}e${-_scale}');
   }
 
   String toStringAsFixed(int fractionDigits) {
@@ -753,6 +666,87 @@ class CoreDecimal implements Comparable<CoreDecimal> {
     if (effectivePrecision >= 18) return capped;
 
     return capped.round(scale: effectivePrecision);
+  }
+
+  String _asString() {
+    if (_value == _i0) return '0';
+
+    final isNeg = _value.isNegative;
+    final absVal = isNeg ? -_value : _value;
+
+    final raw = absVal.isValidInt ? absVal.toInt().toString() : absVal.toString();
+
+    var s = _scale;
+    var end = raw.length;
+    while (s > 0 && end > 1 && raw.codeUnitAt(end - 1) == 48) {
+      end--;
+      s--;
+    }
+
+    if (s == 0) {
+      if (!isNeg && end == raw.length) return raw;
+      final v = end == raw.length ? raw : raw.substring(0, end);
+      return isNeg ? '-$v' : v;
+    }
+
+    final signLen = isNeg ? 1 : 0;
+
+    if (s < 0) {
+      final totalLen = signLen + end - s;
+      final buf = Uint8List(totalLen)..fillRange(signLen + end, totalLen, 48);
+      if (isNeg) buf[0] = 45; // '-'
+      for (var i = 0; i < end; i++) {
+        buf[signLen + i] = raw.codeUnitAt(i);
+      }
+      return String.fromCharCodes(buf);
+    }
+
+    if (end <= s) {
+      final leadingZeros = s - end;
+      final totalLen = signLen + 2 + leadingZeros + end;
+      final buf = Uint8List(totalLen)..fillRange(signLen + 2, signLen + 2 + leadingZeros, 48);
+      var pos = 0;
+      if (isNeg) buf[pos++] = 45; // '-'
+      buf[pos++] = 48; // '0'
+      buf[pos++] = 46; // '.'
+      pos += leadingZeros;
+      for (var i = 0; i < end; i++) {
+        buf[pos + i] = raw.codeUnitAt(i);
+      }
+      return String.fromCharCodes(buf);
+    }
+
+    final split = end - s;
+    final totalLen = signLen + end + 1;
+    final buf = Uint8List(totalLen);
+    var pos = 0;
+    if (isNeg) buf[pos++] = 45; // '-'
+    for (var i = 0; i < split; i++) {
+      buf[pos++] = raw.codeUnitAt(i);
+    }
+    buf[pos++] = 46; // '.'
+    for (var i = split; i < end; i++) {
+      buf[pos++] = raw.codeUnitAt(i);
+    }
+    return String.fromCharCodes(buf);
+  }
+
+  CoreDecimal _roundToScale(int scale, _Rounding mode) {
+    if (scale >= _scale) return this;
+    final divisor = _pow10(_scale - scale);
+    var q = _value ~/ divisor;
+    final r = _value.remainder(divisor);
+    if (r != _i0) {
+      final negative = _value.isNegative;
+      if (mode == _Rounding.floor) {
+        if (negative) q -= _i1;
+      } else if (mode == _Rounding.ceil) {
+        if (!negative) q += _i1;
+      } else if (mode == _Rounding.halfUp) {
+        if (((negative ? -r : r) << 1) >= divisor) q += negative ? -_i1 : _i1;
+      }
+    }
+    return CoreDecimal._(q, scale);
   }
 }
 
