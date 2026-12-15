@@ -148,24 +148,11 @@ class _PanelsDisplayState extends State<PanelsDisplay> {
     String sourceSymbol = _cryptosController.getSymbol(tix.srId) ?? "";
     String targetSymbol = _cryptosController.getSymbol(tix.rrId) ?? "";
 
-    final pv = CoreUtils.formatSmartDecimal(
-      (tix.oldRate * tix.srAmount),
-      maxCoreDecimals: tix.digit,
-      smartCoreDecimal: true,
-      limitCoreDecimals: 15,
-    );
-    final tv = CoreUtils.formatSmartDecimal(
-      (tix.rate * tix.srAmount),
-      maxCoreDecimals: tix.digit,
-      smartCoreDecimal: true,
-      limitCoreDecimals: 15,
-    );
+    final pv = CoreUtils.formatSmartDecimal((tix.oldRate * tix.srAmount), maxDecimals: tix.digit, smartDecimal: true, limitDecimals: 15);
+    final tv = CoreUtils.formatSmartDecimal((tix.rate * tix.srAmount), maxDecimals: tix.digit, smartDecimal: true, limitDecimals: 15);
 
-    final tr = CoreUtils.formatSmartDecimal(tix.rate, maxCoreDecimals: tix.digit);
-    final rtr = CoreUtils.formatSmartDecimal(
-      tix.rate.sign == 0 ? CoreDecimal.zero : (CoreDecimal.one / tix.rate),
-      maxCoreDecimals: tix.digit,
-    );
+    final tr = CoreUtils.formatSmartDecimal(tix.rate, maxDecimals: tix.digit);
+    final rtr = CoreUtils.formatSmartDecimal(tix.rate.sign == 0 ? CoreDecimal.zero : (CoreDecimal.one / tix.rate), maxDecimals: tix.digit);
 
     final fromText = "${CoreUtils.formatSmartDecimal(tix.srAmount)} $sourceSymbol to $targetSymbol";
     final toText = "$tv $targetSymbol";

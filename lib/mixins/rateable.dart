@@ -76,7 +76,7 @@ mixin MixinsRateable<T extends StatefulWidget> on State<T> {
       }
 
       final hasNewRate = rate != rateableValue;
-      rateableAmount = CoreUtils.formatSmartDecimal(rate, smartCoreDecimal: false, maxCoreDecimals: 18).replaceAll(",", "");
+      rateableAmount = CoreUtils.formatSmartDecimal(rate, smartDecimal: false, maxDecimals: 18).replaceAll(",", "");
       rateableValue = rate;
 
       rateableGetCallback.call(hasNewRate);
@@ -113,7 +113,7 @@ mixin MixinsRateable<T extends StatefulWidget> on State<T> {
     if (reverse && parsed != CoreDecimal.zero && parsed != CoreDecimal.one) {
       parsed = (CoreDecimal.one / parsed);
     }
-    return CoreUtils.formatSmartDecimal(parsed, smartCoreDecimal: false, maxCoreDecimals: 18).replaceAll(",", "");
+    return CoreUtils.formatSmartDecimal(parsed, smartDecimal: false, maxDecimals: 18).replaceAll(",", "");
   }
 
   CoreDecimal rateableParseToCoreDecimal(String text, {bool reverse = false}) {

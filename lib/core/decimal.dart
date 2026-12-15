@@ -128,7 +128,7 @@ class CoreDecimal implements Comparable<CoreDecimal> {
       return CoreDecimal._(BigInt.from(negative ? -intVal : intVal), scale);
     }
 
-    final match = _pattern.firstMatch(source)!;
+    final match = pattern.firstMatch(source)!;
     final g1 = match.group(1)!;
     final g2 = match.group(2) ?? '';
     final g3 = match.group(3);
@@ -149,12 +149,15 @@ class CoreDecimal implements Comparable<CoreDecimal> {
   static BigInt _pow10(int exp) => exp < _pow10Table.length ? _pow10Table[exp] : _i10.pow(exp);
 
   static final List<BigInt> _pow10Table = List.generate(64, (i) => BigInt.from(10).pow(i), growable: false);
-  static final _pattern = RegExp(r'^([+-]?\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$');
+  static final pattern = RegExp(r'^([+-]?\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$');
   static final zero = CoreDecimal.fromInt(0);
   static final one = CoreDecimal.fromInt(1);
   static final ten = CoreDecimal.fromInt(10);
+  static final hundred = CoreDecimal.fromInt(100);
+  static final thousand = CoreDecimal.fromInt(1000);
 
-  late final CoreDecimal _rescaled = () {
+  late final String _string = _buildString();
+  late final CoreDecimal rescaled = () {
     if (_value == _i0) return zero;
     if (_value.isOdd) return this;
 
@@ -175,7 +178,7 @@ class CoreDecimal implements Comparable<CoreDecimal> {
     return s == _scale ? this : CoreDecimal._(v, s);
   }();
 
-  bool get isInteger => _scale <= 0 || _rescaled._scale <= 0;
+  bool get isInteger => _scale <= 0 || rescaled._scale <= 0;
 
   int get precision {
     final absVal = _value.isNegative ? -_value : _value;
@@ -184,7 +187,7 @@ class CoreDecimal implements Comparable<CoreDecimal> {
   }
 
   int get sign => _value.sign;
-  int get scale => _scale <= 0 ? 0 : max(_rescaled._scale, 0);
+  int get scale => _scale <= 0 ? 0 : max(rescaled._scale, 0);
 
   @override
   bool operator ==(Object other) {
@@ -195,10 +198,12 @@ class CoreDecimal implements Comparable<CoreDecimal> {
   }
 
   @override
-  int get hashCode => Object.hash(_rescaled._value, _rescaled._scale);
+  int get hashCode => Object.hash(rescaled._value, rescaled._scale);
 
   @override
-  String toString() {
+  String toString() => _string;
+
+  String _buildString() {
     if (_value == _i0) return '0';
 
     final isNeg = _value.isNegative;
@@ -322,7 +327,7 @@ class CoreDecimal implements Comparable<CoreDecimal> {
       if (scaledNum.remainder(den) != _i0 && scale < 18) {
         return divideExactFiniteOrTruncate(num, den, scaleDiff, scale);
       }
-      return CoreDecimal._(quotient, scale)._rescaled;
+      return CoreDecimal._(quotient, scale).rescaled;
     }
 
     return divideExactFiniteOrTruncate(num, den, scaleDiff, scale);
@@ -358,11 +363,11 @@ class CoreDecimal implements Comparable<CoreDecimal> {
       final scaled = twos < targetScale
           ? reducedNum * _i2.pow(targetScale - twos)
           : (fives < targetScale ? reducedNum * _i5.pow(targetScale - fives) : reducedNum);
-      return CoreDecimal._(scaled, targetScale)._rescaled;
+      return CoreDecimal._(scaled, targetScale).rescaled;
     }
 
     final quotient = (num * _pow10(scale)) ~/ den;
-    return CoreDecimal._(quotient, scale)._rescaled;
+    return CoreDecimal._(quotient, scale).rescaled;
   }
 
   CoreDecimal inverse({int scale = 18}) => one.divide(this, scale: scale);
@@ -371,7 +376,7 @@ class CoreDecimal implements Comparable<CoreDecimal> {
     if (exponent == 0) return one;
     if (exponent == 1) return this;
     if (exponent > 0) {
-      return CoreDecimal._(_value.pow(exponent), _scale * exponent)._rescaled;
+      return CoreDecimal._(_value.pow(exponent), _scale * exponent).rescaled;
     }
     final posExp = -exponent;
     return one.divide(CoreDecimal._(_value.pow(posExp), _scale * posExp), scale: scaleOnNegative);
@@ -542,10 +547,32 @@ class CoreDecimal implements Comparable<CoreDecimal> {
     if (toBigInt != null) {
       final factor = CoreDecimal._(_pow10(scaleOnInfinitePrecision), 0);
       final scaled = toBigInt(this * factor);
-      return CoreDecimal._(scaled, scaleOnInfinitePrecision)._rescaled;
+      return CoreDecimal._(scaled, scaleOnInfinitePrecision).rescaled;
     }
 
-    return round(scale: scaleOnInfinitePrecision)._rescaled;
+    return round(scale: scaleOnInfinitePrecision).rescaled;
+  }
+
+  static CoreDecimal sanitizeFractalDecimal(CoreDecimal value, {int maxDecimals = 18}) {
+    if (value._value == _i0) return zero;
+
+    final capped = value.round(scale: 18);
+    if (maxDecimals >= 18) return capped;
+    if (capped._value == _i0) return zero;
+
+    var effectivePrecision = maxDecimals;
+
+    if (capped._scale > 0) {
+      final absVal = capped._value.isNegative ? -capped._value : capped._value;
+      final digits = absVal.toString().length;
+      if (capped._scale > digits) {
+        effectivePrecision = (capped._scale - digits) + maxDecimals;
+      }
+    }
+
+    if (effectivePrecision >= 18) return capped;
+
+    return capped.round(scale: effectivePrecision);
   }
 }
 

@@ -119,7 +119,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     toController = TextEditingController();
 
     _selectedSymbol = cryptoController.getSymbol(widget.srId) ?? 'Unknown Coin';
-    _sourceAmount = CoreUtils.sanitizeFractalDecimal(_calc.totalActiveBalance(txs));
+    _sourceAmount = CoreDecimal.sanitizeFractalDecimal(_calc.totalActiveBalance(txs));
     _maxAmount = _sourceAmount;
 
     for (final tx in txs) {
@@ -222,7 +222,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
         'transaction': '${tx.srAmountTextRaw} $sourceSymbol → ${tx.rrAmountTextRaw} $resultSymbol',
         'balance': _showAmount
             ? fromAmount > CoreDecimal.zero
-                  ? '${CoreUtils.formatSmartDecimal(fromAmount, smartCoreDecimal: false, maxCoreDecimals: 18)} $resultSymbol'
+                  ? '${CoreUtils.formatSmartDecimal(fromAmount, smartDecimal: false, maxDecimals: 18)} $resultSymbol'
                   : ''
             : tx.balance > CoreDecimal.zero
             ? '${tx.balanceTextRaw} $resultSymbol'
@@ -278,7 +278,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
         if (_showRate || _showAmount)
           WidgetsTextSelectable(
             row['selected'] == true && _targetSymbol.isNotEmpty && row['amount'] != null
-                ? '${CoreUtils.formatSmartDecimal(row['amount'] ?? CoreDecimal.zero, smartCoreDecimal: false)} $_targetSymbol'
+                ? '${CoreUtils.formatSmartDecimal(row['amount'] ?? CoreDecimal.zero, smartDecimal: false)} $_targetSymbol'
                 : '',
           ),
       ],
@@ -329,10 +329,10 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
                 cells: [
                   const Text('Total'),
                   const Text(' '),
-                  WidgetsTextSelectable('${CoreUtils.formatSmartDecimal(source, smartCoreDecimal: false)} $_selectedSymbol'),
+                  WidgetsTextSelectable('${CoreUtils.formatSmartDecimal(source, smartDecimal: false)} $_selectedSymbol'),
                   if (showRate) const Text(''),
                   if (showRate || showAmount)
-                    WidgetsTextSelectable('${CoreUtils.formatSmartDecimal(resultValue, smartCoreDecimal: false)} $targetSymbol'),
+                    WidgetsTextSelectable('${CoreUtils.formatSmartDecimal(resultValue, smartDecimal: false)} $targetSymbol'),
                 ],
               ),
             ],
@@ -808,16 +808,16 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
 
     switch (_mode) {
       case TransactionsDialogBatchTradeMode.rate:
-        _maxAmount = CoreUtils.sanitizeFractalDecimal(_calc.totalActiveBalance(stxs));
+        _maxAmount = CoreDecimal.sanitizeFractalDecimal(_calc.totalActiveBalance(stxs));
         _sourceAmount = _maxAmount;
         break;
       case TransactionsDialogBatchTradeMode.profit:
-        _maxAmount = CoreUtils.sanitizeFractalDecimal(
+        _maxAmount = CoreDecimal.sanitizeFractalDecimal(
           stxs.fold<CoreDecimal>(CoreDecimal.zero, (sum, tx) => (sum + (_compoundedProfits[tx.uuid] ?? CoreDecimal.zero))),
         );
         break;
       case TransactionsDialogBatchTradeMode.balance:
-        _maxAmount = CoreUtils.sanitizeFractalDecimal(_calc.totalActiveBalance(stxs));
+        _maxAmount = CoreDecimal.sanitizeFractalDecimal(_calc.totalActiveBalance(stxs));
         break;
     }
   }
@@ -831,7 +831,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     for (final tx in txs) {
       final profit = _calc.totalCompoundedProfitLoss(tx, txsMap: allTxsMap);
       if (profit > CoreDecimal.zero) {
-        _compoundedProfits[tx.uuid] = CoreUtils.sanitizeFractalDecimal(profit);
+        _compoundedProfits[tx.uuid] = CoreDecimal.sanitizeFractalDecimal(profit);
       }
     }
   }
@@ -849,7 +849,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
       rateableAmount = (newRate <= CoreDecimal.zero)
           ? null
           : rateableParseToString(
-              CoreUtils.formatSmartDecimal(newRate, smartCoreDecimal: false, maxCoreDecimals: 18).replaceAll(",", ""),
+              CoreUtils.formatSmartDecimal(newRate, smartDecimal: false, maxDecimals: 18).replaceAll(",", ""),
               reverse: _isReversed,
             );
 
@@ -863,7 +863,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
 
     resultController.text = resultValue <= CoreDecimal.zero
         ? ""
-        : CoreUtils.formatSmartDecimal(resultValue, smartCoreDecimal: false, maxCoreDecimals: 18);
+        : CoreUtils.formatSmartDecimal(resultValue, smartDecimal: false, maxDecimals: 18);
   }
 
   void _handleSave() async {
@@ -896,8 +896,8 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     final ops = TransactionsBatchOps();
 
     for (final tx in stxs) {
-      final sourceAmount = CoreUtils.sanitizeFractalDecimal(allocations.from[tx.uuid] ?? CoreDecimal.zero);
-      final amount = CoreUtils.sanitizeFractalDecimal(allocations.to[tx.uuid] ?? CoreDecimal.zero);
+      final sourceAmount = CoreDecimal.sanitizeFractalDecimal(allocations.from[tx.uuid] ?? CoreDecimal.zero);
+      final amount = CoreDecimal.sanitizeFractalDecimal(allocations.to[tx.uuid] ?? CoreDecimal.zero);
       if (sourceAmount <= CoreDecimal.zero || amount <= CoreDecimal.zero) continue;
 
       bool cp = isTakeProfit;
@@ -1009,10 +1009,10 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     switch (_mode) {
       case TransactionsDialogBatchTradeMode.profit:
         final totalProfit = txs.fold<CoreDecimal>(CoreDecimal.zero, (sum, tx) => (sum + (_compoundedProfits[tx.uuid] ?? CoreDecimal.zero)));
-        return _fromAmount <= CoreUtils.sanitizeFractalDecimal(totalProfit);
+        return _fromAmount <= CoreDecimal.sanitizeFractalDecimal(totalProfit);
 
       case TransactionsDialogBatchTradeMode.balance:
-        return _fromAmount <= CoreUtils.sanitizeFractalDecimal(_calc.totalActiveBalance(txs));
+        return _fromAmount <= CoreDecimal.sanitizeFractalDecimal(_calc.totalActiveBalance(txs));
 
       case TransactionsDialogBatchTradeMode.rate:
         if (rateableAmount == null) {

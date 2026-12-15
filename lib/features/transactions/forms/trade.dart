@@ -76,7 +76,7 @@ class _TransactionFormTradeState extends State<TransactionFormTrade> {
     }
 
     if (widget.initialData != null) {
-      _compoundedProfit = CoreUtils.sanitizeFractalDecimal(
+      _compoundedProfit = CoreDecimal.sanitizeFractalDecimal(
         _calc.totalCompoundedProfitLoss(
           widget.initialData!,
           txsMap: _txController.getIndexedRootMap()[widget.initialData!.pid] ?? _txController.getIndexedMap(),

@@ -1,5 +1,7 @@
+// ignore_for_file: depend_on_referenced_packages
 import 'dart:io';
 import 'dart:developer' as developer;
+
 import 'package:vm_service/vm_service_io.dart';
 
 abstract class IpcReload {
@@ -33,9 +35,11 @@ abstract class IpcReload {
 
     final absoluteDillPath = dillFiles.first.absolute.path;
 
-    final sourceFiles = await Directory(
-      'lib',
-    ).list(recursive: true).where((entity) => entity is File && entity.path.endsWith('.dart')).cast<File>().toList();
+    final sourceFiles = await Directory('lib')
+        .list(recursive: true)
+        .where((entity) => entity is File && entity.path.endsWith('.dart'))
+        .cast<File>()
+        .toList();
 
     final latestSourceTime = sourceFiles.isEmpty
         ? DateTime.fromMillisecondsSinceEpoch(0)

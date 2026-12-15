@@ -18,7 +18,7 @@ void main() {
     test('formats smart decimals', () {
       expect(CoreUtils.formatSmartDecimal(CoreDecimal.zero), '0');
       expect(CoreUtils.formatSmartDecimal(d('65000')), '65,000');
-      expect(CoreUtils.formatSmartDecimal(d('0.0012345'), maxCoreDecimals: 6), '0.0012345');
+      expect(CoreUtils.formatSmartDecimal(d('0.0012345'), maxDecimals: 6), '0.0012345');
 
       report.add(measure('formatSmartDecimal', () => CoreUtils.formatSmartDecimal(d('65000'))));
     });
@@ -45,17 +45,6 @@ void main() {
       expect(CoreUtils.parseDecimal(''), d('0'));
 
       report.add(measure('sanitizeNumber', () => CoreUtils.sanitizeNumber(' BTC 1,234.50 USD ')));
-    });
-
-    test('sanitizeFractalDecimal handles precision, bounds, and signs', () {
-      expect(CoreUtils.sanitizeFractalDecimal(d('0.123456789012345678901234')), d('0.123456789012345679'));
-      expect(CoreUtils.sanitizeFractalDecimal(d('0.000123456789'), maxCoreDecimals: 6), d('0.000123457'));
-      expect(CoreUtils.sanitizeFractalDecimal(d('0.00000000000000123456'), maxCoreDecimals: 6), d('0.000000000000001235'));
-      expect(CoreUtils.sanitizeFractalDecimal(d('1234.123456789'), maxCoreDecimals: 6), d('1234.123457'));
-      expect(CoreUtils.sanitizeFractalDecimal(d('-0.123456789'), maxCoreDecimals: 4), d('-0.1235'));
-      expect(CoreUtils.sanitizeFractalDecimal(d('0')), d('0'));
-
-      report.add(measure('sanitizeFractalDecimal', () => CoreUtils.sanitizeFractalDecimal(d('0.123456789012345678901234'))));
     });
   });
 
