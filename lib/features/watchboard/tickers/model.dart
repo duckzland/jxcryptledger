@@ -1,7 +1,6 @@
 import '../../../app/exceptions.dart';
 import '../../../core/abstracts/models/with_id.dart';
 import '../../../core/decimal.dart';
-import '../../../core/utils.dart';
 
 enum TickerType {
   marketCap,
@@ -190,7 +189,7 @@ class TickersModel implements CoreModelWithId {
         return val.toStringAsFixed(2);
 
       case TickerFormat.normalCurrency:
-        return "\$${CoreUtils.formatSmartDecimal(val, limitDecimals: 2)}";
+        return "\$${val.toStringFormatted(limitDecimals: 2)}";
 
       case TickerFormat.shortCurrency:
         return _formatShortCurrency(val);

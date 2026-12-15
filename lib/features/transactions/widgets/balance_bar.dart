@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme.dart';
 import '../../../core/decimal.dart';
 import '../../../core/locator.dart';
-import '../../../core/utils.dart';
 import '../../../widgets/numbers/flow.dart';
 import '../../../widgets/text/selectable.dart';
 import '../../cryptos/controller.dart';
@@ -241,7 +240,7 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
     for (final entry in capitalUsed.entries) {
       if (entry.value <= CoreDecimal.zero) continue;
       final symbol = cryptosController.getSymbol(entry.key) ?? 'Unknown Coin';
-      cptUsed.add("${CoreUtils.formatSmartDecimal(entry.value)} $symbol");
+      cptUsed.add("${entry.value.toStringFormatted()} $symbol");
     }
 
     return cptUsed;
@@ -272,7 +271,7 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
     final List<String> result = [];
     for (final entry in amountUsed.entries) {
       final symbol = cryptosController.getSymbol(entry.key) ?? 'Unknown Coin';
-      result.add("${CoreUtils.formatSmartDecimal(entry.value)} $symbol");
+      result.add("${entry.value.toStringFormatted()} $symbol");
     }
 
     return result;
@@ -312,7 +311,7 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
       balance = balance + (v * rate);
     }
 
-    return (balance > CoreDecimal.zero) ? CoreUtils.formatSmartDecimal(balance) : "";
+    return (balance > CoreDecimal.zero) ? balance.toStringFormatted() : "";
   }
 
   CoreDecimal _getCompoundProfit(TransactionsModel tx, Map<String, TransactionsModel> txsMap) {

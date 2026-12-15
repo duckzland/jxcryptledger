@@ -7,7 +7,6 @@ import '../../../app/theme.dart';
 
 import '../../../core/decimal.dart';
 import '../../../core/locator.dart';
-import '../../../core/utils.dart';
 
 import '../../../mixins/rateable.dart';
 import '../../../mixins/state.dart';
@@ -329,9 +328,7 @@ class _ToolsCalculatorViewState extends State<ToolsCalculatorView> with MixinsRa
   }
 
   Widget _buildCalculatedResult({bool mini = false}) {
-    final CoreDecimal source = _sourceAmount == null
-        ? CoreDecimal.zero
-        : CoreDecimal.tryParse(CoreUtils.sanitizeNumber(_sourceAmount!)) ?? CoreDecimal.zero;
+    final CoreDecimal source = CoreDecimal.tryParse(_sourceAmount, fallback: CoreDecimal.zero)!;
     final String sourceSymbol = rateableSource != null ? _cryptosController.getSymbol(rateableSource!) ?? "" : "";
     final String targetSymbol = rateableTarget != null ? _cryptosController.getSymbol(rateableTarget!) ?? "" : "";
 
@@ -407,7 +404,7 @@ class _ToolsCalculatorViewState extends State<ToolsCalculatorView> with MixinsRa
         SizedBox(height: 4),
         WidgetsNumbersFlow(
           begin: "",
-          end: CoreUtils.formatSmartDecimal(resultValue),
+          end: resultValue.toStringFormatted(),
           suffix: " $currentSymbol",
           style: TextStyle(fontSize: mini ? 28 : 42, fontWeight: FontWeight.bold, letterSpacing: -0.5),
         ),
@@ -432,7 +429,7 @@ class _ToolsCalculatorViewState extends State<ToolsCalculatorView> with MixinsRa
                 ),
                 SizedBox(width: 8),
                 WidgetsTextBalance(
-                  text: "${CoreUtils.formatSmartDecimal(profit)} $sourceSymbol",
+                  text: "${profit.toStringFormatted()} $sourceSymbol",
                   value: resultValue.toDouble(),
                   comparator: source.toDouble(),
                   fontSize: mini ? 14 : 18,
@@ -459,12 +456,12 @@ class _ToolsCalculatorViewState extends State<ToolsCalculatorView> with MixinsRa
     required CoreDecimal profit,
     required bool hasBuyback,
   }) async {
-    final sourceText = CoreUtils.formatSmartDecimal(source);
-    final sellRateText = CoreUtils.formatSmartDecimal(sellRate);
-    final soldAmountText = CoreUtils.formatSmartDecimal(soldAmount);
-    final buybackRateText = CoreUtils.formatSmartDecimal(buybackRate);
-    final returnedAmountText = CoreUtils.formatSmartDecimal(returnedAmount);
-    final profitText = CoreUtils.formatSmartDecimal(profit.abs());
+    final sourceText = source.toStringFormatted();
+    final sellRateText = sellRate.toStringFormatted();
+    final soldAmountText = soldAmount.toStringFormatted();
+    final buybackRateText = buybackRate.toStringFormatted();
+    final returnedAmountText = returnedAmount.toStringFormatted();
+    final profitText = profit.abs().toStringFormatted();
 
     final String summary = hasBuyback
         ? 'Converted $sourceText $sourceSymbol to $soldAmountText $targetSymbol at a sell rate of $sellRateText $targetSymbol per $sourceSymbol. '

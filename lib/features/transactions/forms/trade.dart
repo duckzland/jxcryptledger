@@ -76,12 +76,12 @@ class _TransactionFormTradeState extends State<TransactionFormTrade> {
     }
 
     if (widget.initialData != null) {
-      _compoundedProfit = CoreDecimal.sanitizeFractalDecimal(
-        _calc.totalCompoundedProfitLoss(
-          widget.initialData!,
-          txsMap: _txController.getIndexedRootMap()[widget.initialData!.pid] ?? _txController.getIndexedMap(),
-        ),
-      );
+      _compoundedProfit = _calc
+          .totalCompoundedProfitLoss(
+            widget.initialData!,
+            txsMap: _txController.getIndexedRootMap()[widget.initialData!.pid] ?? _txController.getIndexedMap(),
+          )
+          .toDecimalAdaptiveRounding();
     }
 
     _selectedRrId = null;
@@ -317,7 +317,7 @@ class _TransactionFormTradeState extends State<TransactionFormTrade> {
     if (!_formKey.currentState!.validate() || widget.initialData == null) return;
 
     final otx = widget.initialData!;
-    final sa = _srAmount == null ? CoreDecimal.zero : CoreUtils.parseDecimal(_srAmount);
+    final sa = CoreDecimal.tryParse(_srAmount, fallback: CoreDecimal.zero)!;
 
     bool cp = _isTakeProfit;
     TransactionsModel? parent = _isTakeProfit
@@ -339,10 +339,10 @@ class _TransactionFormTradeState extends State<TransactionFormTrade> {
         rid: _saveRidField(),
         pid: parent.tid,
         srId: parent.rrId,
-        srAmount: _srAmount == null ? CoreDecimal.zero : CoreUtils.parseDecimal(_srAmount),
+        srAmount: CoreDecimal.tryParse(_srAmount, fallback: CoreDecimal.zero)!,
         rrId: _selectedRrId ?? 0,
-        rrAmount: _rrAmount == null ? CoreDecimal.zero : CoreUtils.parseDecimal(_rrAmount),
-        balance: _rrAmount == null ? CoreDecimal.zero : CoreUtils.parseDecimal(_rrAmount),
+        rrAmount: CoreDecimal.tryParse(_rrAmount, fallback: CoreDecimal.zero)!,
+        balance: CoreDecimal.tryParse(_rrAmount, fallback: CoreDecimal.zero)!,
         status: TransactionStatus.active.index,
         timestamp: CoreUtils.dateToTimestamp(_selectedDate),
         closable: false,

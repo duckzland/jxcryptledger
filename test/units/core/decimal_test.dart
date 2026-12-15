@@ -37,12 +37,33 @@ void main() {
       expect(CoreDecimal.parse('1.23e-4'), d('0.000123'));
       expect(CoreDecimal.parse('-2.5E-2'), d('-0.025'));
 
+      // Formatted / sanitized inputs (currency, commas, whitespace, >18 digits)
+      expect(CoreDecimal.parse(r'$12,333.004'), d('12333.004'));
+      expect(CoreDecimal.parse(r'-$1,250,000.99'), d('-1250000.99'));
+      expect(CoreDecimal.parse('  1 234 567.89 USD '), d('1234567.89'));
+      expect(CoreDecimal.parse(r'$123,456,789,012,345,678,901.23'), d('123456789012345678901.23'));
+
+      // Strict error throwing on malformed inputs
+      expect(() => CoreDecimal.parse('invalid'), throwsFormatException);
+      expect(() => CoreDecimal.parse(''), throwsFormatException);
+      expect(() => CoreDecimal.parse(null), throwsFormatException);
+      expect(() => CoreDecimal.parse(r'$---'), throwsFormatException);
+      expect(() => CoreDecimal.parse('12.34.56'), throwsFormatException);
+      expect(() => CoreDecimal.parse('12-34'), throwsFormatException);
+      expect(() => CoreDecimal.parse('100 EUR'), throwsFormatException); // Stray 'E' without exponent
+
+      // tryParse with null & custom fallback
       expect(CoreDecimal.tryParse('123.45'), d('123.45'));
+      expect(CoreDecimal.tryParse(r'$12,333.004'), d('12333.004'));
       expect(CoreDecimal.tryParse('abc'), isNull);
       expect(CoreDecimal.tryParse('12.34.56'), isNull);
-      expect(() => CoreDecimal.parse('invalid'), throwsFormatException);
+      expect(CoreDecimal.tryParse(null), isNull);
+      expect(CoreDecimal.tryParse('abc', fallback: CoreDecimal.zero), CoreDecimal.zero);
+      expect(CoreDecimal.tryParse('', fallback: CoreDecimal.one), CoreDecimal.one);
+      expect(CoreDecimal.tryParse(null, fallback: d('-1')), d('-1'));
 
       report.add(measure('parse (CoreDecimal)', () => CoreDecimal.parse('123456.789012')));
+      report.add(measure('parse formatted (CoreDecimal)', () => CoreDecimal.parse(r'$12,333.004')));
     });
 
     test('BigIntExt and IntExt toDecimal()', () {
@@ -102,18 +123,6 @@ void main() {
       // 6. Non-terminating fallback truncation ((num * _pow10(scale)) ~/ den)
       expect(d('1').divideExactFiniteOrTruncate(BigInt.from(2), BigInt.from(3), 0, 4), d('0.6666'));
       expect(d('1').divideExactFiniteOrTruncate(BigInt.from(-2), BigInt.from(3), 0, 4), d('-0.6666'));
-    });
-
-    test('sanitizeFractalDecimal handles precision, bounds, and signs', () {
-      expect(CoreDecimal.sanitizeFractalDecimal(d('0.123456789012345678901234')), d('0.123456789012345679'));
-      expect(CoreDecimal.sanitizeFractalDecimal(d('0.000123456789'), maxDecimals: 6), d('0.000123457'));
-      expect(CoreDecimal.sanitizeFractalDecimal(d('0.00000000000000123456'), maxDecimals: 6), d('0.000000000000001235'));
-      expect(CoreDecimal.sanitizeFractalDecimal(d('1234.123456789'), maxDecimals: 6), d('1234.123457'));
-      expect(CoreDecimal.sanitizeFractalDecimal(d('-0.123456789'), maxDecimals: 4), d('-0.1235'));
-      expect(CoreDecimal.sanitizeFractalDecimal(d('0')), d('0'));
-
-      final sample = d('0.123456789012345678901234');
-      report.add(measure('sanitizeFractalDecimal', () => CoreDecimal.sanitizeFractalDecimal(sample)));
     });
   });
 
@@ -297,6 +306,19 @@ void main() {
 
       report.add(measure('toDouble (CoreDecimal)', () => d('12345.6789').toDouble()));
     });
+
+    test('toDecimalAdaptiveRounding handles precision, bounds, and signs', () {
+      expect(d('0.123456789012345678901234').toDecimalAdaptiveRounding(), d('0.123456789012345679'));
+      expect(d('0.000123456789').toDecimalAdaptiveRounding(maxDecimals: 6), d('0.000123457'));
+      expect(d('0.00000000000000123456').toDecimalAdaptiveRounding(maxDecimals: 6), d('0.000000000000001235'));
+      expect(d('1234.123456789').toDecimalAdaptiveRounding(maxDecimals: 6), d('1234.123457'));
+      expect(d('-0.123456789').toDecimalAdaptiveRounding(maxDecimals: 4), d('-0.1235'));
+      expect(d('0').toDecimalAdaptiveRounding(), CoreDecimal.zero);
+      expect(d('0.0000000000000000001').toDecimalAdaptiveRounding(), CoreDecimal.zero); // Beyond 18-decimal cap
+
+      final sample = d('0.123456789012345678901234');
+      report.add(measure('toDecimalAdaptiveRounding', () => sample.toDecimalAdaptiveRounding()));
+    });
   });
 
   group('CoreDecimal string formatting', () {
@@ -343,6 +365,41 @@ void main() {
       expect(d('-42').toStringAsExponential(1), '-4.2e+1');
       expect(d('1').toStringAsExponential(0), '1e+0');
       report.add(measure('toStringAsExponential', () => d('0.000123456').toStringAsExponential(4)));
+    });
+
+    test('toStringAdaptiveRounding handles precision, bounds, and signs', () {
+      expect(d('0.123456789012345678901234').toStringAdaptiveRounding(), '0.123456789012345679');
+      expect(d('0.000123456789').toStringAdaptiveRounding(maxDecimals: 6), '0.000123457');
+      expect(d('0.00000000000000123456').toStringAdaptiveRounding(maxDecimals: 6), '0.000000000000001235');
+      expect(d('1234.123456789').toStringAdaptiveRounding(maxDecimals: 6), '1234.123457');
+      expect(d('-0.123456789').toStringAdaptiveRounding(maxDecimals: 4), '-0.1235');
+      expect(d('0').toStringAdaptiveRounding(), '0');
+      expect(d('0.0000000000000000001').toStringAdaptiveRounding(), '0'); // Beyond 18-decimal cap
+
+      final sample = d('0.123456789012345678901234');
+      report.add(measure('toStringAdaptiveRounding', () => sample.toStringAdaptiveRounding()));
+    });
+
+    test('toStringFormatted handles separators, smartDecimal, min/max decimals, and signs', () {
+      // Thousand separators & smartDecimal tiers (>1000 -> 2, >100 -> 4, <=100 -> 6)
+      expect(d('1234567.8912').toStringFormatted(), '1,234,567.89');
+      expect(d('250.123456').toStringFormatted(), '250.1235');
+      expect(d('45.1234567').toStringFormatted(), '45.123457');
+      expect(d('-12345.678').toStringFormatted(), '-12,345.68');
+
+      // smartDecimal: false keeps maxDecimals regardless of magnitude
+      expect(d('1234567.891234').toStringFormatted(smartDecimal: false), '1,234,567.891234');
+
+      // Tiny fractions (< 1) preserve significant digits
+      expect(d('0.000123456789').toStringFormatted(maxDecimals: 6), '0.000123457');
+
+      // minDecimals zero-padding & zero values
+      expect(d('1000').toStringFormatted(minDecimals: 2), '1,000.00');
+      expect(d('0').toStringFormatted(), '0');
+      expect(d('0').toStringFormatted(minDecimals: 2), '0.00');
+
+      final sample = d('1234567.891234');
+      report.add(measure('toStringFormatted', () => sample.toStringFormatted()));
     });
   });
 

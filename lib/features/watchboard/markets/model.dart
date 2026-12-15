@@ -63,15 +63,15 @@ class MarketsModel implements CoreModelWithId {
     Map<String, dynamic>? meta,
   }) : meta = meta ?? {},
        _rankText = rank.toString(),
-       _priceText = CoreUtils.formatSmartDecimal(price ?? CoreDecimal.zero),
-       _percent1hText = CoreUtils.formatSmartDecimal(percent1h ?? CoreDecimal.zero, maxDecimals: 2, smartDecimal: false),
-       _percent24hText = CoreUtils.formatSmartDecimal(percent24h ?? CoreDecimal.zero, maxDecimals: 2, smartDecimal: false),
-       _percent7dText = CoreUtils.formatSmartDecimal(percent7d ?? CoreDecimal.zero, maxDecimals: 2, smartDecimal: false),
-       _percent30dText = CoreUtils.formatSmartDecimal(percent30d ?? CoreDecimal.zero, maxDecimals: 2, smartDecimal: false),
-       _percent60dText = CoreUtils.formatSmartDecimal(percent60d ?? CoreDecimal.zero, maxDecimals: 2, smartDecimal: false),
-       _percent90dText = CoreUtils.formatSmartDecimal(percent90d ?? CoreDecimal.zero, maxDecimals: 2, smartDecimal: false),
+       _priceText = (price ?? CoreDecimal.zero).toStringFormatted(),
+       _percent1hText = (percent1h ?? CoreDecimal.zero).toStringFormatted(maxDecimals: 2, smartDecimal: false),
+       _percent24hText = (percent24h ?? CoreDecimal.zero).toStringFormatted(maxDecimals: 2, smartDecimal: false),
+       _percent7dText = (percent7d ?? CoreDecimal.zero).toStringFormatted(maxDecimals: 2, smartDecimal: false),
+       _percent30dText = (percent30d ?? CoreDecimal.zero).toStringFormatted(maxDecimals: 2, smartDecimal: false),
+       _percent60dText = (percent60d ?? CoreDecimal.zero).toStringFormatted(maxDecimals: 2, smartDecimal: false),
+       _percent90dText = (percent90d ?? CoreDecimal.zero).toStringFormatted(maxDecimals: 2, smartDecimal: false),
        _marketCapText = CoreUtils.formatShortCurrency(marketCap ?? CoreDecimal.zero),
-       _dominanceText = CoreUtils.formatSmartDecimal(dominance ?? CoreDecimal.zero, maxDecimals: 2),
+       _dominanceText = (dominance ?? CoreDecimal.zero).toStringFormatted(maxDecimals: 2),
        _tags = ((meta?['tags'] as List?)?.map((t) => t.toString().toLowerCase()).toList() ?? []) {
     if (tid.isEmpty) {
       throw ValidationException(AppErrorCode.marketInvalidTid, "tid cannot be empty.", "Please enter a market ID.");

@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jxledger/core/decimal.dart';
 import 'package:jxledger/core/utils.dart';
 
 import '../../support/performance.dart';
@@ -15,14 +14,6 @@ void main() {
   });
 
   group('Utils decimal formatting', () {
-    test('formats smart decimals', () {
-      expect(CoreUtils.formatSmartDecimal(CoreDecimal.zero), '0');
-      expect(CoreUtils.formatSmartDecimal(d('65000')), '65,000');
-      expect(CoreUtils.formatSmartDecimal(d('0.0012345'), maxDecimals: 6), '0.0012345');
-
-      report.add(measure('formatSmartDecimal', () => CoreUtils.formatSmartDecimal(d('65000'))));
-    });
-
     test('formats short currency across tiers and boundaries', () {
       expect(CoreUtils.formatShortCurrency(d('1250000000000')), '1.25T');
       expect(CoreUtils.formatShortCurrency(d('1250000000')), '1.25B');
@@ -37,14 +28,6 @@ void main() {
       expect(CoreUtils.formatShortCurrency(d('0')), '0');
 
       report.add(measure('formatShortCurrency', () => CoreUtils.formatShortCurrency(d('1250000000000'))));
-    });
-
-    test('sanitizes numbers and parses decimal objects', () {
-      expect(CoreUtils.sanitizeNumber(' BTC 1,234.50 USD '), '1234.50');
-      expect(CoreUtils.parseDecimal('bad', fallback: d('7')), d('7'));
-      expect(CoreUtils.parseDecimal(''), d('0'));
-
-      report.add(measure('sanitizeNumber', () => CoreUtils.sanitizeNumber(' BTC 1,234.50 USD ')));
     });
   });
 

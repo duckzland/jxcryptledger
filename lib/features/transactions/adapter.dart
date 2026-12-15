@@ -60,11 +60,11 @@ class TransactionsAdapter extends TypeAdapter<TransactionsModel> {
       tid: tid,
       rid: rid,
       pid: pid,
-      srAmount: CoreDecimal.sanitizeFractalDecimal(srAmount),
+      srAmount: srAmount.toDecimalAdaptiveRounding(),
       srId: srId,
-      rrAmount: CoreDecimal.sanitizeFractalDecimal(rrAmount),
+      rrAmount: rrAmount.toDecimalAdaptiveRounding(),
       rrId: rrId,
-      balance: CoreDecimal.sanitizeFractalDecimal(balance),
+      balance: balance.toDecimalAdaptiveRounding(),
       status: status,
       closable: closable,
       timestamp: timestamp,
@@ -77,11 +77,11 @@ class TransactionsAdapter extends TypeAdapter<TransactionsModel> {
     writer.writeString(obj.tid);
     writer.writeString(obj.rid);
     writer.writeString(obj.pid);
-    writer.writeCoreDecimal(CoreDecimal.sanitizeFractalDecimal(obj.srAmount));
+    writer.writeCoreDecimal(obj.srAmount.toDecimalAdaptiveRounding());
     writer.writeInt(obj.srId);
-    writer.writeCoreDecimal(CoreDecimal.sanitizeFractalDecimal(obj.rrAmount));
+    writer.writeCoreDecimal(obj.rrAmount.toDecimalAdaptiveRounding());
     writer.writeInt(obj.rrId);
-    writer.writeCoreDecimal(CoreDecimal.sanitizeFractalDecimal(obj.balance));
+    writer.writeCoreDecimal(obj.balance.toDecimalAdaptiveRounding());
     writer.writeInt(obj.status);
     writer.writeBool(obj.closable);
     writer.writeInt(obj.timestamp);

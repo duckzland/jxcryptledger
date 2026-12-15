@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/decimal.dart';
-import '../../../../core/utils.dart';
 import '../../../../core/locator.dart';
 
 import '../../../../mixins/actionable.dart';
@@ -478,19 +477,19 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
         WidgetsTextSelectable(_isReversed ? tx.rateReversedText : tx.rateText),
 
         WidgetsTextBalance(
-          text: row['rate'] ??= row['rateRaw'] == null ? '-' : CoreUtils.formatSmartDecimal(row['rateRaw']),
+          text: row['rate'] ??= row['rateRaw'] == null ? '-' : row['rateRaw'].toStringFormatted(),
           value: row['profitLevel'],
           hidePrefix: true,
         ),
 
         WidgetsTextBalance(
-          text: row['value'] ??= row['valueRaw'] == null ? '-' : CoreUtils.formatSmartDecimal(row['valueRaw']),
+          text: row['value'] ??= row['valueRaw'] == null ? '-' : row['valueRaw'].toStringFormatted(),
           value: row['profitLevel'],
           hidePrefix: true,
         ),
 
         WidgetsTextBalance(
-          text: row['profitLoss'] ??= row['profitLossRaw'] == null ? '-' : CoreUtils.formatSmartDecimal(row['profitLossRaw']),
+          text: row['profitLoss'] ??= row['profitLossRaw'] == null ? '-' : row['profitLossRaw'].toStringFormatted(),
           value: row['profitLevel'],
           hidePrefix: true,
         ),
@@ -498,14 +497,14 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
         WidgetsTextBalance(
           text: row['profitLossPercentage'] ??= row['profitLossPercentageRaw'] == null
               ? '-'
-              : CoreUtils.formatSmartDecimal(row['profitLossPercentageRaw'], maxDecimals: 2, limitDecimals: 4),
+              : row['profitLossPercentageRaw'].toStringFormatted(maxDecimals: 2, limitDecimals: 4),
           value: row['profitLevel'],
           hidePrefix: true,
         ),
 
         if (_isCompound)
           WidgetsTextBalance(
-            text: row['compound'] ??= row['compoundRaw'] == null ? '-' : CoreUtils.formatSmartDecimal(row['compoundRaw']),
+            text: row['compound'] ??= row['compoundRaw'] == null ? '-' : row['compoundRaw'].toStringFormatted(),
             value: row['gainLevel'],
             hidePrefix: true,
           ),
@@ -516,9 +515,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
       ...cells,
       if (_hasCapital)
         WidgetsTextSelectable(
-          row['capital'] ??= row['capitalRaw'] == null
-              ? '-'
-              : "${CoreUtils.formatSmartDecimal(row['capitalRaw'])} ${row['_capitalSymbol']}",
+          row['capital'] ??= row['capitalRaw'] == null ? '-' : "${row['capitalRaw'].toStringFormatted()} ${row['_capitalSymbol']}",
         ),
 
       Row(
@@ -626,50 +623,50 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
       ],
       middle: (isNarrow, constraints) => [
         if (isCapital)
-          TransactionsWidgetsPanelItem(title: 'Total Capital', subtitle: '${CoreUtils.formatSmartDecimal(_totalCapital)} $_sourceSymbol'),
+          TransactionsWidgetsPanelItem(title: 'Total Capital', subtitle: '${_totalCapital.toStringFormatted()} $_sourceSymbol'),
 
         if (_totalBalance != CoreDecimal.zero || _totalSourceBalance != CoreDecimal.zero)
           TransactionsWidgetsPanelItem(
             title: 'Total Balance',
             subtitle: isCapital
-                ? '${CoreUtils.formatSmartDecimal(_totalBalance)} $_sourceSymbol'
-                : '${CoreUtils.formatSmartDecimal(_totalSourceBalance)} $_sourceSymbol - ${CoreUtils.formatSmartDecimal(_totalBalance)} $_resultSymbol',
+                ? '${_totalBalance.toStringFormatted()} $_sourceSymbol'
+                : '${_totalSourceBalance.toStringFormatted()} $_sourceSymbol - ${_totalBalance.toStringFormatted()} $_resultSymbol',
           ),
 
         if (isCapital)
-          TransactionsWidgetsPanelItem(title: 'Total Used', subtitle: '${CoreUtils.formatSmartDecimal(_totalCapitalUsed)} $_sourceSymbol'),
+          TransactionsWidgetsPanelItem(title: 'Total Used', subtitle: '${_totalCapitalUsed.toStringFormatted()} $_sourceSymbol'),
 
         if (!isCapital && _averageRate != CoreDecimal.zero)
-          TransactionsWidgetsPanelItem(title: 'Avg Rate', subtitle: CoreUtils.formatSmartDecimal(_averageRate)),
+          TransactionsWidgetsPanelItem(title: 'Avg Rate', subtitle: _averageRate.toStringFormatted()),
 
         if (_totalProfit != CoreDecimal.zero)
           TransactionsWidgetsPanelItem(
             title: 'Profit',
-            subtitle: "${CoreUtils.formatSmartDecimal(_totalProfit)} $_sourceSymbol",
+            subtitle: "${_totalProfit.toStringFormatted()} $_sourceSymbol",
             value: _totalProfit.toDouble(),
           ),
 
         if (_totalLoss != CoreDecimal.zero)
-          TransactionsWidgetsPanelItem(title: 'Loss', subtitle: CoreUtils.formatSmartDecimal(_totalLoss), value: _totalLoss.toDouble()),
+          TransactionsWidgetsPanelItem(title: 'Loss', subtitle: _totalLoss.toStringFormatted(), value: _totalLoss.toDouble()),
 
         if (_totalPL != CoreDecimal.zero)
           TransactionsWidgetsPanelItem(
             title: 'Total P/L',
-            subtitle: "${CoreUtils.formatSmartDecimal(_totalPL)} $_sourceSymbol",
+            subtitle: "${_totalPL.toStringFormatted()} $_sourceSymbol",
             value: _plPercentage.toDouble(),
           ),
 
         if (_plPercentage != CoreDecimal.zero)
           TransactionsWidgetsPanelItem(
             title: 'P/L %',
-            subtitle: '${CoreUtils.formatSmartDecimal(_plPercentage, maxDecimals: 2)}%',
+            subtitle: '${_plPercentage.toStringFormatted(maxDecimals: 2)}%',
             value: _plPercentage.toDouble(),
           ),
 
         if (_totalGain != CoreDecimal.zero)
           TransactionsWidgetsPanelItem(
             title: 'Total Gain',
-            subtitle: "${CoreUtils.formatSmartDecimal(_totalGain)} $_resultSymbol",
+            subtitle: "${_totalGain.toStringFormatted()} $_resultSymbol",
             value: _totalGain.toDouble(),
           ),
       ],
@@ -687,7 +684,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
                   title: "Custom Rates",
                   suffixText: _isReversed ? _resultSymbol : _sourceSymbol,
                   helperText: _averageRate.toStringAsFixed(8),
-                  initialValue: _customRate != null ? CoreUtils.formatSmartDecimal(_customRate!) : "",
+                  initialValue: _customRate != null ? _customRate!.toStringFormatted() : "",
                   allowCopy: false,
                   allowRate: true,
                   onRetrievingRate: _rateAmountRetrieveAction,

@@ -4,7 +4,6 @@ import '../../app/content.dart';
 import '../../app/exceptions.dart';
 import '../../core/locator.dart';
 import '../../core/scrollto.dart';
-import '../../core/utils.dart';
 import '../../mixins/action_bar.dart';
 import '../../mixins/scrollto_table.dart';
 import '../../mixins/sortable_table.dart';
@@ -208,7 +207,7 @@ class _WatchersPageState extends State<WatchersPage>
         WidgetsTextSelectable(_cryptosController.getSymbol(tx.srId) ?? 'Unknown Coin'),
         WidgetsTextSelectable(_cryptosController.getSymbol(tx.rrId) ?? 'Unknown Coin'),
         WidgetsTextSelectable(tx.operatorText),
-        WidgetsTextSelectable(CoreUtils.formatSmartDecimal(tx.rates)),
+        WidgetsTextSelectable(tx.rates.toStringFormatted()),
         WidgetsTextSelectable(tx.sent.toString()),
         WidgetsTextSelectable(tx.limit.toString()),
         WidgetsTextSelectable("${tx.duration}m"),

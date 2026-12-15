@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/decimal.dart';
 import '../../../../core/locator.dart';
-import '../../../../core/utils.dart';
 
 import '../../../../mixins/actionable.dart';
 import '../../../../mixins/rateable.dart';
@@ -320,20 +319,18 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
 
         WidgetsTextSelectable(tx.balanceText),
 
-        WidgetsTextSelectable(row['usd'] ??= row['usdRaw'] == null ? '-' : CoreUtils.formatSmartDecimal(row['usdRaw'], limitDecimals: 2)),
+        WidgetsTextSelectable(row['usd'] ??= row['usdRaw'] == null ? '-' : row['usdRaw'].toStringFormatted(limitDecimals: 2)),
 
         WidgetsTextSelectable(row['rate'] ??= tx.isCapital ? ' - ' : '${tx.rateText} $_resultSymbol/${row['_sourceSymbol']}'),
 
         if (_hasCapital)
           WidgetsTextSelectable(
-            row['capital'] ??= row['capitalRaw'] == null
-                ? ' - '
-                : "${CoreUtils.formatSmartDecimal(row['capitalRaw'])} ${row['_capitalSymbol']}",
+            row['capital'] ??= row['capitalRaw'] == null ? ' - ' : "${row['capitalRaw'].toStringFormatted()} ${row['_capitalSymbol']}",
           ),
 
         if (_isCompound)
           WidgetsTextBalance(
-            text: row['compound'] ??= row['compoundRaw'] == null ? '-' : CoreUtils.formatSmartDecimal(row['compoundRaw']),
+            text: row['compound'] ??= row['compoundRaw'] == null ? '-' : row['compoundRaw'].toStringFormatted(),
             value: row['gainLevel'],
             hidePrefix: true,
           ),
@@ -421,26 +418,20 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
         ),
       ],
       middle: (isNarrow, constraints) => [
-        TransactionsWidgetsPanelItem(title: "Total Acquired", subtitle: "${CoreUtils.formatSmartDecimal(_acquiredAmount)} $_resultSymbol"),
+        TransactionsWidgetsPanelItem(title: "Total Acquired", subtitle: "${_acquiredAmount.toStringFormatted()} $_resultSymbol"),
 
-        TransactionsWidgetsPanelItem(title: "Total Balance", subtitle: "${CoreUtils.formatSmartDecimal(_currentHolding)} $_resultSymbol"),
+        TransactionsWidgetsPanelItem(title: "Total Balance", subtitle: "${_currentHolding.toStringFormatted()} $_resultSymbol"),
 
         if (_currentUsd > CoreDecimal.zero && _resultSymbol != "USDT")
-          TransactionsWidgetsPanelItem(
-            title: "Current Value",
-            subtitle: "${CoreUtils.formatSmartDecimal(_currentUsd, limitDecimals: 2)} USDT",
-          ),
+          TransactionsWidgetsPanelItem(title: "Current Value", subtitle: "${_currentUsd.toStringFormatted(limitDecimals: 2)} USDT"),
 
         if (_finalizedBalance > CoreDecimal.zero)
-          TransactionsWidgetsPanelItem(
-            title: "Total Finalized",
-            subtitle: "${CoreUtils.formatSmartDecimal(_finalizedBalance)} $_resultSymbol",
-          ),
+          TransactionsWidgetsPanelItem(title: "Total Finalized", subtitle: "${_finalizedBalance.toStringFormatted()} $_resultSymbol"),
 
         if (_totalGain != CoreDecimal.zero)
           TransactionsWidgetsPanelItem(
             title: 'Total Gain',
-            subtitle: "${CoreUtils.formatSmartDecimal(_totalGain)} $_resultSymbol",
+            subtitle: "${_totalGain.toStringFormatted()} $_resultSymbol",
             value: _totalGain.toDouble(),
           ),
       ],

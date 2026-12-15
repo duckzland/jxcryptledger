@@ -73,7 +73,7 @@ class RatesModel implements CoreModelWithId {
     );
   }
 
-  String get rateText => CoreUtils.formatSmartDecimal(rate, smartDecimal: false, maxDecimals: 18);
+  String get rateText => rate.toStringFormatted(smartDecimal: false, maxDecimals: 18);
 
   CoreDecimal get rate {
     if (sourceAmount <= CoreDecimal.zero || targetAmount <= CoreDecimal.zero) {

@@ -303,11 +303,11 @@ class TransactionsModel implements CoreModelWithId, CoreModelExportable, CoreMod
     );
   }
 
-  late final String srAmountText = CoreUtils.formatSmartDecimal(srAmount);
-  late final String rrAmountText = CoreUtils.formatSmartDecimal(rrAmount);
-  late final String balanceText = CoreUtils.formatSmartDecimal(balance);
-  late final String rateText = CoreUtils.formatSmartDecimal(rate);
-  late final String rateReversedText = CoreUtils.formatSmartDecimal(reverseRate);
+  late final String srAmountText = srAmount.toStringFormatted();
+  late final String rrAmountText = rrAmount.toStringFormatted();
+  late final String balanceText = balance.toStringFormatted();
+  late final String rateText = rate.toStringFormatted();
+  late final String rateReversedText = reverseRate.toStringFormatted();
 
   late final String srAmountTextRaw = srAmount.toString();
   late final String rrAmountTextRaw = rrAmount.toString();

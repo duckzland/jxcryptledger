@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/exceptions.dart';
 import '../core/decimal.dart';
-import '../core/utils.dart';
 import '../core/locator.dart';
 import '../features/rates/controller.dart';
 import '../widgets/notify.dart';
@@ -76,7 +75,7 @@ mixin MixinsRateable<T extends StatefulWidget> on State<T> {
       }
 
       final hasNewRate = rate != rateableValue;
-      rateableAmount = CoreUtils.formatSmartDecimal(rate, smartDecimal: false, maxDecimals: 18).replaceAll(",", "");
+      rateableAmount = rate.toStringFormatted(smartDecimal: false, maxDecimals: 18).replaceAll(",", "");
       rateableValue = rate;
 
       rateableGetCallback.call(hasNewRate);
@@ -109,16 +108,15 @@ mixin MixinsRateable<T extends StatefulWidget> on State<T> {
   }
 
   String rateableParseToString(String text, {bool reverse = false}) {
-    CoreDecimal parsed = CoreUtils.parseDecimal(text);
+    CoreDecimal parsed = CoreDecimal.tryParse(text, fallback: CoreDecimal.zero)!;
     if (reverse && parsed != CoreDecimal.zero && parsed != CoreDecimal.one) {
       parsed = (CoreDecimal.one / parsed);
     }
-    return CoreUtils.formatSmartDecimal(parsed, smartDecimal: false, maxDecimals: 18).replaceAll(",", "");
+    return parsed.toStringFormatted(smartDecimal: false, maxDecimals: 18).replaceAll(",", "");
   }
 
   CoreDecimal rateableParseToCoreDecimal(String text, {bool reverse = false}) {
-    CoreDecimal parsed = CoreUtils.parseDecimal(text);
-
+    CoreDecimal parsed = CoreDecimal.tryParse(text, fallback: CoreDecimal.zero)!;
     if (reverse && parsed != CoreDecimal.zero && parsed != CoreDecimal.one) {
       parsed = (CoreDecimal.one / parsed);
     }

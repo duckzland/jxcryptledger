@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/utils.dart';
 import '../../../widgets/fields/amount.dart';
 import '../../../widgets/fields/crypto_search.dart';
 import '../../../widgets/fields/textarea.dart';
@@ -58,13 +57,13 @@ class _WatchersFormState extends State<WatchersForm> with MixinsRateable<Watcher
 
     rateableSource = data?.srId;
     rateableTarget = data?.rrId;
-    rateableAmount = CoreUtils.sanitizeNumber(data?.rates.toString() ?? "");
+    rateableAmount = CoreDecimal.tryParse(data?.rates.toString())?.toString() ?? '';
 
     _wid = data?.wid ?? generateWid();
     _sent = 0;
     _operator = data?.operator.toString() ?? WatchersOperator.greaterThan.index.toString();
-    _limitCount = CoreUtils.sanitizeNumber(data?.limit.toString() ?? "3");
-    _durationMinutes = CoreUtils.sanitizeNumber(data?.duration.toString() ?? "60");
+    _limitCount = CoreDecimal.tryParse(data?.limit.toString(), fallback: CoreDecimal.fromInt(3))!.toString();
+    _durationMinutes = CoreDecimal.tryParse(data?.duration.toString(), fallback: CoreDecimal.fromInt(60))!.toString();
     _message = data?.message ?? "";
 
     if (widget.initialSrId != null) {
@@ -76,7 +75,7 @@ class _WatchersFormState extends State<WatchersForm> with MixinsRateable<Watcher
     }
 
     if (widget.initialRate != null && widget.initialRate! > CoreDecimal.zero) {
-      rateableAmount = CoreUtils.sanitizeNumber(widget.initialRate.toString());
+      rateableAmount = CoreDecimal.tryParse(widget.initialRate?.toString())?.toString() ?? '';
     }
   }
 
@@ -340,7 +339,7 @@ class _WatchersFormState extends State<WatchersForm> with MixinsRateable<Watcher
         wid: _wid!,
         srId: rateableSource!,
         rrId: rateableTarget!,
-        rates: CoreDecimal.tryParse(CoreUtils.sanitizeNumber(rateableAmount ?? "0")) ?? CoreDecimal.zero,
+        rates: CoreDecimal.tryParse(rateableAmount, fallback: CoreDecimal.zero)!,
         sent: _sent!,
         operator: int.tryParse(_operator ?? "2") ?? 2,
         limit: int.tryParse(_limitCount ?? "0") ?? 0,

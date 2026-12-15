@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/decimal.dart';
 import '../../../core/locator.dart';
-import '../../../core/utils.dart';
 import '../../../mixins/state.dart';
 import '../../../mixins/table.dart';
 import '../../../widgets/table/column.dart';
@@ -182,8 +181,8 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
         'balance': '${tx.balanceText} $resultSymbol',
         'rate': rate == CoreDecimal.fromInt(-9999) || tx.rrId == tradeSourceId
             ? "-"
-            : "1 $resultSymbol = ${CoreUtils.formatSmartDecimal(rate)} $tradeSourceSymbol",
-        'amount': rate == CoreDecimal.fromInt(-9999) ? "" : "${CoreUtils.formatSmartDecimal(amount)} $tradeSourceSymbol",
+            : "1 $resultSymbol = ${rate.toStringFormatted()} $tradeSourceSymbol",
+        'amount': rate == CoreDecimal.fromInt(-9999) ? "" : "${amount.toStringFormatted()} $tradeSourceSymbol",
         'uuid': tx.uuid,
         'tx': tx,
       });
@@ -231,8 +230,8 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
         childBuilder: (rows, hController) {
           final ttl = _getTotalAmount(tradableLeaves) ?? CoreDecimal.zero;
           final ttf = _getTotalFinalizedAmount(finalizedLeaves) ?? CoreDecimal.zero;
-          final total = '${CoreUtils.formatSmartDecimal(ttl)} $tradeSourceSymbol';
-          final totalFinalized = '${CoreUtils.formatSmartDecimal(ttf)} $tradeSourceSymbol';
+          final total = '${ttl.toStringFormatted()} $tradeSourceSymbol';
+          final totalFinalized = '${ttf.toStringFormatted()} $tradeSourceSymbol';
           final pl = (ttl - tradeCapital);
 
           return WidgetsTable(
@@ -252,7 +251,7 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
                   Text('Total Capital', style: TextStyle(fontWeight: FontWeight.bold)),
                   Text('', style: TextStyle(fontWeight: FontWeight.bold)),
                   WidgetsTextSelectable(
-                    "${CoreUtils.formatSmartDecimal(tradeCapital)} $tradeSourceSymbol",
+                    "${tradeCapital.toStringFormatted()} $tradeSourceSymbol",
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                   Text('Total Return', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -263,11 +262,7 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
                 cells: [
                   Text('Profit/Loss', style: TextStyle(fontWeight: FontWeight.bold)),
                   Text('', style: TextStyle(fontWeight: FontWeight.bold)),
-                  WidgetsTextBalance(
-                    text: "${CoreUtils.formatSmartDecimal(pl)} $tradeSourceSymbol",
-                    value: pl.toDouble(),
-                    selectable: true,
-                  ),
+                  WidgetsTextBalance(text: "${pl.toStringFormatted()} $tradeSourceSymbol", value: pl.toDouble(), selectable: true),
                   Text('Total Finalized', style: TextStyle(fontWeight: FontWeight.bold)),
                   WidgetsTextSelectable(totalFinalized, style: TextStyle(fontWeight: FontWeight.bold)),
                 ],
