@@ -193,7 +193,7 @@ class _PanelsFormState extends State<PanelsForm> {
               initialValue: _srAmountText,
               allowClean: _sourceSymbol == null,
               allowCopy: _sourceSymbol == null,
-              onChanged: (v) => _srAmountText = CoreDecimal.tryParse(v)?.toString() ?? '',
+              onChanged: (v) => _srAmountText = v,
             ),
           ),
           if (_sourceSymbol == null)
