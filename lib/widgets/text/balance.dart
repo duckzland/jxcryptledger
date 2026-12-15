@@ -60,13 +60,14 @@ class WidgetsTextBalance extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mode = _mode();
-    final color = _colorForMode(mode);
     final prefix = _prefixForMode(mode);
 
     String cleanText = text;
     if (hidePrefix == true) {
       cleanText = text.replaceFirst(RegExp(r'-(?=\d)'), '');
     }
+
+    final color = _colorForMode(cleanText == "-" ? 0 : mode);
 
     if (animated == null || !animated!) {
       return selectable == true
