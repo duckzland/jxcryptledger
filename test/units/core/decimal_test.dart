@@ -52,13 +52,20 @@ void main() {
       expect(() => CoreDecimal.parse('12-34'), throwsFormatException);
       expect(() => CoreDecimal.parse('100 EUR'), throwsFormatException); // Stray 'E' without exponent
 
-      // tryParse with null & custom fallback
+      // tryParse with sanitization, signs, null & custom fallback
       expect(CoreDecimal.tryParse('123.45'), d('123.45'));
       expect(CoreDecimal.tryParse(r'$12,333.004'), d('12333.004'));
+      expect(CoreDecimal.tryParse(' BTC 1,234.50 USD '), d('1234.50'));
+      expect(CoreDecimal.tryParse(r' -$1,234.50 '), d('-1234.50'));
+      expect(CoreDecimal.tryParse(' +1,234.50 '), d('1234.50'));
+      expect(CoreDecimal.tryParse('-'), isNull);
+      expect(CoreDecimal.tryParse('12-34'), isNull);
       expect(CoreDecimal.tryParse('abc'), isNull);
       expect(CoreDecimal.tryParse('12.34.56'), isNull);
       expect(CoreDecimal.tryParse(null), isNull);
+      expect(CoreDecimal.tryParse('bad', fallback: d('7')), d('7'));
       expect(CoreDecimal.tryParse('abc', fallback: CoreDecimal.zero), CoreDecimal.zero);
+      expect(CoreDecimal.tryParse('', fallback: CoreDecimal.zero), CoreDecimal.zero);
       expect(CoreDecimal.tryParse('', fallback: CoreDecimal.one), CoreDecimal.one);
       expect(CoreDecimal.tryParse(null, fallback: d('-1')), d('-1'));
 
