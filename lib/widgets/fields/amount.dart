@@ -76,7 +76,7 @@ class _WidgetsFieldsAmountState extends State<WidgetsFieldsAmount> with MixinsSu
       final val = widget.initialValue!;
       _controller.text = val.isEmpty
           ? val
-          : CoreUtils.formatSmartDecimal(CoreUtils.parseDecimal(val), smartCoreDecimal: false, maxCoreDecimals: 18);
+          : CoreUtils.formatSmartDecimal(CoreUtils.parseDecimal(val), smartDecimal: false, maxDecimals: 18);
     }
 
     _helperText = widget.helperText;
@@ -97,8 +97,8 @@ class _WidgetsFieldsAmountState extends State<WidgetsFieldsAmount> with MixinsSu
   void suffixOnUseMax() {
     final String maxValue = CoreUtils.formatSmartDecimal(
       widget.useMax ?? CoreDecimal.zero,
-      smartCoreDecimal: false,
-      maxCoreDecimals: 18,
+      smartDecimal: false,
+      maxDecimals: 18,
     ).replaceAll(",", "");
 
     _controller.text = maxValue;
@@ -124,7 +124,7 @@ class _WidgetsFieldsAmountState extends State<WidgetsFieldsAmount> with MixinsSu
     try {
       final parsed = CoreUtils.parseDecimal(_controller.text);
       final reversed = parsed.sign == 0 ? CoreDecimal.zero : (CoreDecimal.one / parsed);
-      _controller.text = CoreUtils.formatSmartDecimal(reversed, smartCoreDecimal: false, maxCoreDecimals: 18).replaceAll(",", "");
+      _controller.text = CoreUtils.formatSmartDecimal(reversed, smartDecimal: false, maxDecimals: 18).replaceAll(",", "");
       widget.onChanged?.call(reversed.toString());
       widget.onReversing?.call();
       setState(() {});

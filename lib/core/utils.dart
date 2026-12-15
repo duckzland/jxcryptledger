@@ -3,100 +3,79 @@ import 'decimal.dart';
 class CoreUtils {
   CoreUtils._();
 
+  static final _nonNumericRegex = RegExp(r'[^0-9\+\.\-]');
+  static final _nonZeroDigitRegex = RegExp(r'[1-9]');
+  static final _thousandSeparatorRegex = RegExp(r'\B(?=(\d{3})+(?!\d))');
+
+  static final _trillion = CoreDecimal.fromInt(1000000000000);
+  static final _billion = CoreDecimal.fromInt(1000000000);
+  static final _million = CoreDecimal.fromInt(1000000);
+  static final _thousand = CoreDecimal.fromInt(1000);
+
   static String formatSmartDecimal(
     CoreDecimal value, {
-    int maxCoreDecimals = 6,
-    int minCoreDecimals = 0,
-    int limitCoreDecimals = 18,
-    bool smartCoreDecimal = true,
+    int maxDecimals = 6,
+    int minDecimals = 0,
+    int limitDecimals = 18,
+    bool smartDecimal = true,
   }) {
     if (value.sign == 0) {
-      return minCoreDecimals > 0 ? '0.${'0' * minCoreDecimals}' : '0';
+      return minDecimals > 0 ? '0.${'0' * minDecimals}' : '0';
     }
 
-    final dec = value.round(scale: limitCoreDecimals);
+    final dec = value.round(scale: limitDecimals);
     final absVal = dec.abs();
-    var effectivePrecision = maxCoreDecimals;
+    var effectivePrecision = maxDecimals;
 
     if (absVal < CoreDecimal.one) {
       final s = dec.toString();
       final dotIdx = s.indexOf('.');
       if (dotIdx != -1) {
-        final firstSignificant = s.indexOf(RegExp(r'[1-9]'), dotIdx + 1);
+        final firstSignificant = s.indexOf(_nonZeroDigitRegex, dotIdx + 1);
         if (firstSignificant != -1) {
-          effectivePrecision = (firstSignificant - dotIdx - 1) + maxCoreDecimals;
+          effectivePrecision = (firstSignificant - dotIdx - 1) + maxDecimals;
         }
       }
-    } else if (smartCoreDecimal) {
-      if (absVal > CoreDecimal.fromInt(1000)) {
+    } else if (smartDecimal) {
+      if (absVal > CoreDecimal.thousand) {
         effectivePrecision = 2;
-      } else if (absVal > CoreDecimal.fromInt(100)) {
+      } else if (absVal > CoreDecimal.hundred) {
         effectivePrecision = 4;
       }
     }
 
-    if (effectivePrecision > limitCoreDecimals) {
-      effectivePrecision = limitCoreDecimals;
+    if (effectivePrecision > limitDecimals) {
+      effectivePrecision = limitDecimals;
     }
 
     final fixed = dec.toStringAsFixed(effectivePrecision);
-    final parts = fixed.split('.');
-    final intPart = parts[0].replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
+    final dotIdx = fixed.indexOf('.');
 
-    if (parts.length == 1) {
-      return minCoreDecimals > 0 ? '$intPart.${'0' * minCoreDecimals}' : intPart;
+    if (dotIdx == -1) {
+      final intPart = fixed.length > 3 ? fixed.replaceAllMapped(_thousandSeparatorRegex, (_) => ',') : fixed;
+      return minDecimals > 0 ? '$intPart.${'0' * minDecimals}' : intPart;
     }
 
-    var fracPart = parts[1];
-    while (fracPart.length > minCoreDecimals && fracPart.endsWith('0')) {
-      fracPart = fracPart.substring(0, fracPart.length - 1);
+    final rawInt = fixed.substring(0, dotIdx);
+    final intPart = rawInt.length > 3 ? rawInt.replaceAllMapped(_thousandSeparatorRegex, (_) => ',') : rawInt;
+
+    var end = fixed.length;
+    final minEnd = dotIdx + 1 + minDecimals;
+    while (end > minEnd && fixed.codeUnitAt(end - 1) == 48) {
+      end--;
     }
 
-    return fracPart.isEmpty ? intPart : '$intPart.$fracPart';
+    return end == dotIdx + 1 ? intPart : '$intPart.${fixed.substring(dotIdx + 1, end)}';
   }
 
   static String sanitizeNumber(String input) {
-    return input.replaceAll(RegExp(r'[^0-9\+\.\-]'), '');
+    return input.replaceAll(_nonNumericRegex, '');
   }
 
   static CoreDecimal parseDecimal(String? input, {CoreDecimal? fallback}) {
-    if (input == null) return fallback ?? CoreDecimal.zero;
-
-    final trimmed = input.trim();
-    if (trimmed.isEmpty) return fallback ?? CoreDecimal.zero;
-
-    final direct = CoreDecimal.tryParse(trimmed);
-    if (direct != null) return direct;
-
-    final sanitized = sanitizeNumber(trimmed);
-    if (sanitized.isEmpty) return fallback ?? CoreDecimal.zero;
-
-    return CoreDecimal.tryParse(sanitized) ?? fallback ?? CoreDecimal.zero;
-  }
-
-  static CoreDecimal sanitizeFractalDecimal(CoreDecimal value, {int maxCoreDecimals = 18}) {
-    if (value.sign == 0) return CoreDecimal.zero;
-    if (maxCoreDecimals >= 18) return value.round(scale: 18);
-
-    final abs = value.abs();
-    var effectivePrecision = maxCoreDecimals;
-
-    if (abs < CoreDecimal.one) {
-      final s = value.round(scale: 18).toString();
-      final dotIndex = s.indexOf('.');
-      if (dotIndex != -1) {
-        final firstSignificant = s.indexOf(RegExp(r'[1-9]'), dotIndex + 1);
-        if (firstSignificant != -1) {
-          effectivePrecision = (firstSignificant - dotIndex - 1) + maxCoreDecimals;
-        }
-      }
-    }
-
-    if (effectivePrecision > 18) {
-      effectivePrecision = 18;
-    }
-
-    return value.round(scale: effectivePrecision);
+    final defaultFallback = fallback ?? CoreDecimal.zero;
+    if (input == null) return defaultFallback;
+    return CoreDecimal.tryParse(sanitizeNumber(input)) ?? defaultFallback;
   }
 
   static int dateToTimestamp(DateTime? date) {
@@ -137,16 +116,16 @@ class CoreUtils {
   static String formatShortCurrency(CoreDecimal val) {
     final abs = val.abs();
 
-    if (abs >= CoreDecimal.fromInt(1000000000000)) {
+    if (abs >= _trillion) {
       return '${val.shift(-12).round(scale: 2)}T';
     }
-    if (abs >= CoreDecimal.fromInt(1000000000)) {
+    if (abs >= _billion) {
       return '${val.shift(-9).round(scale: 2)}B';
     }
-    if (abs >= CoreDecimal.fromInt(1000000)) {
+    if (abs >= _million) {
       return '${val.shift(-6).round(scale: 2)}M';
     }
-    if (abs >= CoreDecimal.fromInt(1000)) {
+    if (abs >= _thousand) {
       return '${val.shift(-3).round(scale: 2)}K';
     }
 

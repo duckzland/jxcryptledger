@@ -320,9 +320,7 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
 
         WidgetsTextSelectable(tx.balanceText),
 
-        WidgetsTextSelectable(
-          row['usd'] ??= row['usdRaw'] == null ? '-' : CoreUtils.formatSmartDecimal(row['usdRaw'], limitCoreDecimals: 2),
-        ),
+        WidgetsTextSelectable(row['usd'] ??= row['usdRaw'] == null ? '-' : CoreUtils.formatSmartDecimal(row['usdRaw'], limitDecimals: 2)),
 
         WidgetsTextSelectable(row['rate'] ??= tx.isCapital ? ' - ' : '${tx.rateText} $_resultSymbol/${row['_sourceSymbol']}'),
 
@@ -430,7 +428,7 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
         if (_currentUsd > CoreDecimal.zero && _resultSymbol != "USDT")
           TransactionsWidgetsPanelItem(
             title: "Current Value",
-            subtitle: "${CoreUtils.formatSmartDecimal(_currentUsd, limitCoreDecimals: 2)} USDT",
+            subtitle: "${CoreUtils.formatSmartDecimal(_currentUsd, limitDecimals: 2)} USDT",
           ),
 
         if (_finalizedBalance > CoreDecimal.zero)

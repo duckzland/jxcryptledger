@@ -498,7 +498,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
         WidgetsTextBalance(
           text: row['profitLossPercentage'] ??= row['profitLossPercentageRaw'] == null
               ? '-'
-              : CoreUtils.formatSmartDecimal(row['profitLossPercentageRaw'], maxCoreDecimals: 2, limitCoreDecimals: 4),
+              : CoreUtils.formatSmartDecimal(row['profitLossPercentageRaw'], maxDecimals: 2, limitDecimals: 4),
           value: row['profitLevel'],
           hidePrefix: true,
         ),
@@ -662,7 +662,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
         if (_plPercentage != CoreDecimal.zero)
           TransactionsWidgetsPanelItem(
             title: 'P/L %',
-            subtitle: '${CoreUtils.formatSmartDecimal(_plPercentage, maxCoreDecimals: 2)}%',
+            subtitle: '${CoreUtils.formatSmartDecimal(_plPercentage, maxDecimals: 2)}%',
             value: _plPercentage.toDouble(),
           ),
 

@@ -103,6 +103,18 @@ void main() {
       expect(d('1').divideExactFiniteOrTruncate(BigInt.from(2), BigInt.from(3), 0, 4), d('0.6666'));
       expect(d('1').divideExactFiniteOrTruncate(BigInt.from(-2), BigInt.from(3), 0, 4), d('-0.6666'));
     });
+
+    test('sanitizeFractalDecimal handles precision, bounds, and signs', () {
+      expect(CoreDecimal.sanitizeFractalDecimal(d('0.123456789012345678901234')), d('0.123456789012345679'));
+      expect(CoreDecimal.sanitizeFractalDecimal(d('0.000123456789'), maxDecimals: 6), d('0.000123457'));
+      expect(CoreDecimal.sanitizeFractalDecimal(d('0.00000000000000123456'), maxDecimals: 6), d('0.000000000000001235'));
+      expect(CoreDecimal.sanitizeFractalDecimal(d('1234.123456789'), maxDecimals: 6), d('1234.123457'));
+      expect(CoreDecimal.sanitizeFractalDecimal(d('-0.123456789'), maxDecimals: 4), d('-0.1235'));
+      expect(CoreDecimal.sanitizeFractalDecimal(d('0')), d('0'));
+
+      final sample = d('0.123456789012345678901234');
+      report.add(measure('sanitizeFractalDecimal', () => CoreDecimal.sanitizeFractalDecimal(sample)));
+    });
   });
 
   group('CoreDecimal getters, equality, and comparisons', () {

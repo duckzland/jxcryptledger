@@ -88,7 +88,7 @@ class TransactionsDialogsDetails extends StatelessWidget with MixinsState {
     final rootSymbol = _cryptosController.getSymbol(root?.srId ?? 0);
     final txsMap = _txController.getIndexedMap();
     final capitalUsed = _calc.totalCapitalUsed(tx, txsMap: txsMap);
-    final comp = CoreUtils.sanitizeFractalDecimal(_calc.totalCompoundedProfitLoss(tx, txsMap: txsMap));
+    final comp = CoreDecimal.sanitizeFractalDecimal(_calc.totalCompoundedProfitLoss(tx, txsMap: txsMap));
 
     return LayoutBuilder(
       builder: (context, constraints) {

@@ -190,7 +190,7 @@ class TickersModel implements CoreModelWithId {
         return val.toStringAsFixed(2);
 
       case TickerFormat.normalCurrency:
-        return "\$${CoreUtils.formatSmartDecimal(val, limitCoreDecimals: 2)}";
+        return "\$${CoreUtils.formatSmartDecimal(val, limitDecimals: 2)}";
 
       case TickerFormat.shortCurrency:
         return _formatShortCurrency(val);
