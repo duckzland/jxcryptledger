@@ -1,43 +1,94 @@
 import 'dart:math';
 import 'dart:typed_data';
 
-final _i0 = BigInt.zero;
-final _i1 = BigInt.one;
-final _i2 = BigInt.two;
-final _i5 = BigInt.from(5);
-final _i10 = BigInt.from(10);
-
-const _p10 = [
-  1e0,
-  1e1,
-  1e2,
-  1e3,
-  1e4,
-  1e5,
-  1e6,
-  1e7,
-  1e8,
-  1e9,
-  1e10,
-  1e11,
-  1e12,
-  1e13,
-  1e14,
-  1e15,
-  1e16,
-  1e17,
-  1e18,
-  1e19,
-  1e20,
-  1e21,
-  1e22,
-];
-
 class CoreDecimal implements Comparable<CoreDecimal> {
   CoreDecimal._(this._value, this._scale);
 
+  // dart format off
+  static final List<BigInt> _pow10Table = List.generate(64, (i) => BigInt.from(10).pow(i), growable: false);
+  static final _i0 = BigInt.zero;
+  static final _i1 = BigInt.one;
+  static final _i2 = BigInt.two;
+  static final _i5 = BigInt.from(5);
+  static final _i10 = BigInt.from(10);
+  static const _p10 = [ 1e0,  1e1,  1e2,  1e3,  1e4, 1e5,  1e6,  1e7,  1e8,  1e9, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18, 1e19, 1e20, 1e21, 1e22 ];
+  static final pattern = RegExp(r'^([+-]?\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$');
+  static final zero = CoreDecimal.fromInt(0);
+  static final one = CoreDecimal.fromInt(1);
+  static final ten = CoreDecimal.fromInt(10);
+  static final hundred = CoreDecimal.fromInt(100);
+  static final thousand = CoreDecimal.fromInt(1000);
+  // dart format on
+
   final BigInt _value;
   final int _scale;
+
+  late final String _stringCache = _asString();
+  late final double _doubleCache = _asDouble();
+  late final BigInt _bigintCache = _asBigInt();
+
+  late final CoreDecimal rescaled = () {
+    if (_value == _i0) return zero;
+    if (_value.isOdd) return this;
+
+    var v = _value;
+    var s = _scale;
+
+    final p8 = _pow10(8);
+    while (v.remainder(p8) == _i0) {
+      v ~/= p8;
+      s -= 8;
+    }
+
+    while (!v.isOdd && v.remainder(_i10) == _i0) {
+      v ~/= _i10;
+      s--;
+    }
+
+    return s == _scale ? this : CoreDecimal._(v, s);
+  }();
+
+  bool get isInteger => _scale <= 0 || rescaled._scale <= 0;
+
+  int get precision {
+    final absVal = _value.isNegative ? -_value : _value;
+    final intPart = _scale > 0 ? absVal ~/ _pow10(_scale) : (_scale < 0 ? absVal * _pow10(-_scale) : absVal);
+    return scale + intPart.toString().length;
+  }
+
+  int get sign => _value.sign;
+  int get scale => _scale <= 0 ? 0 : max(rescaled._scale, 0);
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! CoreDecimal) return false;
+    if (_scale == other._scale) return _value == other._value;
+    return compareTo(other) == 0;
+  }
+
+  @override
+  int get hashCode => Object.hash(rescaled._value, rescaled._scale);
+
+  @override
+  String toString() => _stringCache;
+
+  @override
+  int compareTo(CoreDecimal other) {
+    if (identical(this, other)) return 0;
+
+    final s1 = _value.sign;
+    final s2 = other._value.sign;
+    if (s1 != s2) return s1.compareTo(s2);
+    if (s1 == 0) return 0;
+    if (_scale == other._scale) return _value.compareTo(other._value);
+
+    if (_scale < other._scale) {
+      return (_value * _pow10(other._scale - _scale)).compareTo(other._value);
+    } else {
+      return _value.compareTo(other._value * _pow10(_scale - other._scale));
+    }
+  }
 
   factory CoreDecimal.fromBigInt(BigInt value) => CoreDecimal._(value, 0);
 
@@ -185,78 +236,6 @@ class CoreDecimal implements Comparable<CoreDecimal> {
 
   static BigInt _pow10(int exp) => exp < _pow10Table.length ? _pow10Table[exp] : _i10.pow(exp);
 
-  static final List<BigInt> _pow10Table = List.generate(64, (i) => BigInt.from(10).pow(i), growable: false);
-  static final pattern = RegExp(r'^([+-]?\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$');
-  static final zero = CoreDecimal.fromInt(0);
-  static final one = CoreDecimal.fromInt(1);
-  static final ten = CoreDecimal.fromInt(10);
-  static final hundred = CoreDecimal.fromInt(100);
-  static final thousand = CoreDecimal.fromInt(1000);
-
-  late final String _string = _asString();
-  late final CoreDecimal rescaled = () {
-    if (_value == _i0) return zero;
-    if (_value.isOdd) return this;
-
-    var v = _value;
-    var s = _scale;
-
-    final p8 = _pow10(8);
-    while (v.remainder(p8) == _i0) {
-      v ~/= p8;
-      s -= 8;
-    }
-
-    while (!v.isOdd && v.remainder(_i10) == _i0) {
-      v ~/= _i10;
-      s--;
-    }
-
-    return s == _scale ? this : CoreDecimal._(v, s);
-  }();
-
-  bool get isInteger => _scale <= 0 || rescaled._scale <= 0;
-
-  int get precision {
-    final absVal = _value.isNegative ? -_value : _value;
-    final intPart = _scale > 0 ? absVal ~/ _pow10(_scale) : (_scale < 0 ? absVal * _pow10(-_scale) : absVal);
-    return scale + intPart.toString().length;
-  }
-
-  int get sign => _value.sign;
-  int get scale => _scale <= 0 ? 0 : max(rescaled._scale, 0);
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    if (other is! CoreDecimal) return false;
-    if (_scale == other._scale) return _value == other._value;
-    return compareTo(other) == 0;
-  }
-
-  @override
-  int get hashCode => Object.hash(rescaled._value, rescaled._scale);
-
-  @override
-  String toString() => _string;
-
-  @override
-  int compareTo(CoreDecimal other) {
-    if (identical(this, other)) return 0;
-
-    final s1 = _value.sign;
-    final s2 = other._value.sign;
-    if (s1 != s2) return s1.compareTo(s2);
-    if (s1 == 0) return 0;
-    if (_scale == other._scale) return _value.compareTo(other._value);
-
-    if (_scale < other._scale) {
-      return (_value * _pow10(other._scale - _scale)).compareTo(other._value);
-    } else {
-      return _value.compareTo(other._value * _pow10(_scale - other._scale));
-    }
-  }
-
   CoreDecimal operator +(CoreDecimal other) {
     if (_value == _i0) return other;
     if (other._value == _i0) return this;
@@ -302,6 +281,8 @@ class CoreDecimal implements Comparable<CoreDecimal> {
 
   CoreDecimal operator /(CoreDecimal other) => divide(other, scale: 18);
 
+  CoreDecimal operator -() => _value == _i0 ? zero : CoreDecimal._(-_value, _scale);
+
   BigInt operator ~/(CoreDecimal other) {
     if (other._value == _i0) throw UnsupportedError('Division by zero');
     if (_value == _i0) return _i0;
@@ -311,8 +292,6 @@ class CoreDecimal implements Comparable<CoreDecimal> {
     }
     return _value ~/ (other._value * _pow10(_scale - other._scale));
   }
-
-  CoreDecimal operator -() => _value == _i0 ? zero : CoreDecimal._(-_value, _scale);
 
   bool operator <(CoreDecimal other) => compareTo(other) < 0;
 
@@ -420,22 +399,11 @@ class CoreDecimal implements Comparable<CoreDecimal> {
   CoreDecimal clamp(CoreDecimal lowerLimit, CoreDecimal upperLimit) =>
       this < lowerLimit ? lowerLimit : (this > upperLimit ? upperLimit : this);
 
-  String toJson() => toString();
+  String toJson() => _stringCache;
 
-  BigInt toBigInt() {
-    if (_scale == 0) return _value;
-    if (_scale > 0) return _value ~/ _pow10(_scale);
-    return _value * _pow10(-_scale);
-  }
+  BigInt toBigInt() => _bigintCache;
 
-  double toDouble() {
-    if (_value.bitLength <= 53) {
-      if (_scale >= 0 && _scale <= 22) return _value.toDouble() / _p10[_scale];
-      if (_scale < 0 && _scale >= -22) return _value.toDouble() * _p10[-_scale];
-    }
-    final digits = _value.isValidInt ? _value.toInt().toString() : '$_value';
-    return double.parse('${digits}e${-_scale}');
-  }
+  double toDouble() => _doubleCache;
 
   String toStringAsPrecision(int precision) {
     assert(precision > 0);
@@ -666,6 +634,21 @@ class CoreDecimal implements Comparable<CoreDecimal> {
     if (effectivePrecision >= 18) return capped;
 
     return capped.round(scale: effectivePrecision);
+  }
+
+  BigInt _asBigInt() {
+    if (_scale == 0) return _value;
+    if (_scale > 0) return _value ~/ _pow10(_scale);
+    return _value * _pow10(-_scale);
+  }
+
+  double _asDouble() {
+    if (_value.bitLength <= 53) {
+      if (_scale >= 0 && _scale <= 22) return _value.toDouble() / _p10[_scale];
+      if (_scale < 0 && _scale >= -22) return _value.toDouble() * _p10[-_scale];
+    }
+    final digits = _value.isValidInt ? _value.toInt().toString() : '$_value';
+    return double.parse('${digits}e${-_scale}');
   }
 
   String _asString() {
