@@ -426,7 +426,7 @@ class _TransactionFormEditState extends State<TransactionFormEdit> {
     final data = widget.initialData!;
 
     if (_rrAmount != null) {
-      final proposed = CoreUtils.parseDecimal(_rrAmount!);
+      final proposed = CoreDecimal.tryParse(_rrAmount, fallback: CoreDecimal.zero)!;
       if (isRoot) return proposed;
       if (isLeaf && _isActive) return proposed;
     }
@@ -445,7 +445,7 @@ class _TransactionFormEditState extends State<TransactionFormEdit> {
   CoreDecimal _saveSourceAmountField() {
     final data = widget.initialData!;
     if (_srAmount != null) {
-      final proposed = CoreUtils.parseDecimal(_srAmount!);
+      final proposed = CoreDecimal.tryParse(_srAmount, fallback: CoreDecimal.zero)!;
       if (isRoot) return proposed;
       if (isLeaf && _isActive) return proposed;
     }
@@ -465,7 +465,7 @@ class _TransactionFormEditState extends State<TransactionFormEdit> {
     final data = widget.initialData!;
 
     if (_rrAmount != null) {
-      final proposed = CoreUtils.parseDecimal(_rrAmount!);
+      final proposed = CoreDecimal.tryParse(_rrAmount, fallback: CoreDecimal.zero)!;
       if (isRoot) return proposed;
       if (isLeaf && _isActive) return proposed;
     }

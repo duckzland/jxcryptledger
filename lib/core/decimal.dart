@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:typed_data';
 
 final _i0 = BigInt.zero;
 final _i1 = BigInt.one;
@@ -63,19 +64,16 @@ class CoreDecimal implements Comparable<CoreDecimal> {
 
   factory CoreDecimal.fromJson(String value) => CoreDecimal.parse(value);
 
-  static CoreDecimal parse(String source) {
-    final len = source.length;
-    if (len == 0) throw FormatException('$source is not a valid format');
+  static CoreDecimal parse(String? source, {CoreDecimal? fallback}) {
+    if (source == null || source.isEmpty) {
+      if (fallback != null) return fallback;
+      throw FormatException('$source is not a valid format');
+    }
 
+    final len = source.length;
     var i = 0;
     var negative = false;
-    final first = source.codeUnitAt(0);
-    if (first == 45 /* '-' */ ) {
-      negative = true;
-      i++;
-    } else if (first == 43 /* '+' */ ) {
-      i++;
-    }
+    var seenSign = false;
 
     var intVal = 0;
     var digits = 0;
@@ -84,65 +82,105 @@ class CoreDecimal implements Comparable<CoreDecimal> {
     var hasDigits = false;
     var useBigInt = false;
 
+    StringBuffer? bigBuffer;
+
     while (i < len) {
       final c = source.codeUnitAt(i);
+
       if (c >= 48 && c <= 57 /* '0'..'9' */ ) {
         hasDigits = true;
+        seenSign = true;
         if (seenDot) scale++;
+
         if (!useBigInt) {
           if (digits < 18) {
             intVal = intVal * 10 + (c - 48);
             if (intVal != 0) digits++;
           } else {
             useBigInt = true;
+            bigBuffer = StringBuffer()
+              ..write(negative ? '-' : '')
+              ..write(intVal)
+              ..writeCharCode(c);
           }
+        } else {
+          bigBuffer!.writeCharCode(c);
         }
         i++;
-      } else if (c == 46 /* '.' */ && !seenDot) {
+      } else if (c == 46 /* '.' */ ) {
+        if (seenDot) {
+          if (fallback != null) return fallback;
+          throw FormatException('$source is not a valid format');
+        }
         seenDot = true;
+        seenSign = true;
+        i++;
+      } else if (c == 45 /* '-' */ || c == 43 /* '+' */ ) {
+        if (seenSign || hasDigits || seenDot) {
+          if (fallback != null) return fallback;
+          throw FormatException('$source is not a valid format');
+        }
+        negative = (c == 45);
+        seenSign = true;
         i++;
       } else if (c == 101 || c == 69 /* 'e' or 'E' */ ) {
-        if (!hasDigits) throw FormatException('$source is not a valid format');
-        i++;
-        if (i >= len) throw FormatException('$source is not a valid format');
-        final expStr = source.substring(i);
-
-        var ei = 0;
-        if (expStr.codeUnitAt(0) == 45 || expStr.codeUnitAt(0) == 43) ei++;
-        if (ei >= expStr.length) throw FormatException('$source is not a valid format');
-        for (; ei < expStr.length; ei++) {
-          final ec = expStr.codeUnitAt(ei);
-          if (ec < 48 || ec > 57) throw FormatException('$source is not a valid format');
+        if (!hasDigits) {
+          if (fallback != null) return fallback;
+          throw FormatException('$source is not a valid format');
         }
-        scale -= int.parse(expStr);
+        i++;
+        var expNeg = false;
+        var expVal = 0;
+        var hasExpDigits = false;
+        var seenExpSign = false;
+
+        while (i < len) {
+          final ec = source.codeUnitAt(i);
+          if (ec >= 48 && ec <= 57) {
+            hasExpDigits = true;
+            seenExpSign = true;
+            expVal = expVal * 10 + (ec - 48);
+          } else if (ec == 45 || ec == 43) {
+            if (seenExpSign || hasExpDigits) {
+              if (fallback != null) return fallback;
+              throw FormatException('$source is not a valid format');
+            }
+            expNeg = (ec == 45);
+            seenExpSign = true;
+          }
+          i++;
+        }
+        if (!hasExpDigits) {
+          if (fallback != null) return fallback;
+          throw FormatException('$source is not a valid format');
+        }
+        scale -= expNeg ? -expVal : expVal;
         break;
       } else {
-        throw FormatException('$source is not a valid format');
+        // Skip non-numeric formatting characters ($, commas, spaces, etc.)
+        i++;
       }
     }
 
-    if (!hasDigits) throw FormatException('$source is not a valid format');
+    if (!hasDigits) {
+      if (fallback != null) return fallback;
+      throw FormatException('$source is not a valid format');
+    }
 
     if (!useBigInt) {
       if (intVal == 0) return zero;
       return CoreDecimal._(BigInt.from(negative ? -intVal : intVal), scale);
     }
 
-    final match = pattern.firstMatch(source)!;
-    final g1 = match.group(1)!;
-    final g2 = match.group(2) ?? '';
-    final g3 = match.group(3);
-    final value = BigInt.parse('$g1$g2');
-    var bigScale = g3 == null ? 0 : -int.parse(g3);
-    bigScale += g2.length;
-    return CoreDecimal._(value, bigScale);
+    return CoreDecimal._(BigInt.parse(bigBuffer.toString()), scale);
   }
 
-  static CoreDecimal? tryParse(String source) {
+  static CoreDecimal? tryParse(String? source, {CoreDecimal? fallback}) {
+    if (source == null || source.isEmpty) return fallback;
     try {
       return CoreDecimal.parse(source);
     } on FormatException {
-      return null;
+      return fallback;
     }
   }
 
@@ -207,8 +245,10 @@ class CoreDecimal implements Comparable<CoreDecimal> {
     if (_value == _i0) return '0';
 
     final isNeg = _value.isNegative;
-    final raw = (isNeg ? -_value : _value).toString();
-    final prefix = isNeg ? '-' : '';
+    final absVal = isNeg ? -_value : _value;
+
+    // Fast path: int.toString() is ~3x faster than BigInt.toString() on 64-bit VMs
+    final raw = absVal.isValidInt ? absVal.toInt().toString() : absVal.toString();
 
     var s = _scale;
     var end = raw.length;
@@ -217,14 +257,56 @@ class CoreDecimal implements Comparable<CoreDecimal> {
       s--;
     }
 
-    final v = end == raw.length ? raw : raw.substring(0, end);
+    // Fast path for pure integers (no decimal point or trailing zero padding needed)
+    if (s == 0) {
+      if (!isNeg && end == raw.length) return raw;
+      final v = end == raw.length ? raw : raw.substring(0, end);
+      return isNeg ? '-$v' : v;
+    }
 
-    if (s == 0) return '$prefix$v';
-    if (s < 0) return '$prefix$v${'0' * -s}';
-    if (v.length <= s) return '${prefix}0.${'0' * (s - v.length)}$v';
+    final signLen = isNeg ? 1 : 0;
 
-    final split = v.length - s;
-    return '$prefix${v.substring(0, split)}.${v.substring(split)}';
+    // Positive exponent (e.g., 1200 with s = -2 -> "1200")
+    if (s < 0) {
+      final totalLen = signLen + end - s;
+      final buf = Uint8List(totalLen)..fillRange(signLen + end, totalLen, 48);
+      if (isNeg) buf[0] = 45; // '-'
+      for (var i = 0; i < end; i++) {
+        buf[signLen + i] = raw.codeUnitAt(i);
+      }
+      return String.fromCharCodes(buf);
+    }
+
+    // Small fraction < 1 (e.g., 0.000123)
+    if (end <= s) {
+      final leadingZeros = s - end;
+      final totalLen = signLen + 2 + leadingZeros + end; // sign + "0." + zeros + digits
+      final buf = Uint8List(totalLen)..fillRange(signLen + 2, signLen + 2 + leadingZeros, 48);
+      var pos = 0;
+      if (isNeg) buf[pos++] = 45; // '-'
+      buf[pos++] = 48; // '0'
+      buf[pos++] = 46; // '.'
+      pos += leadingZeros;
+      for (var i = 0; i < end; i++) {
+        buf[pos + i] = raw.codeUnitAt(i);
+      }
+      return String.fromCharCodes(buf);
+    }
+
+    // Standard mixed decimal (e.g., 123.45)
+    final split = end - s;
+    final totalLen = signLen + end + 1; // sign + digits + '.'
+    final buf = Uint8List(totalLen);
+    var pos = 0;
+    if (isNeg) buf[pos++] = 45; // '-'
+    for (var i = 0; i < split; i++) {
+      buf[pos++] = raw.codeUnitAt(i);
+    }
+    buf[pos++] = 46; // '.'
+    for (var i = split; i < end; i++) {
+      buf[pos++] = raw.codeUnitAt(i);
+    }
+    return String.fromCharCodes(buf);
   }
 
   String toJson() => toString();
@@ -540,6 +622,101 @@ class CoreDecimal implements Comparable<CoreDecimal> {
     return '$prefix${raw[0]}.${raw.substring(1)}e$expSign$eValue';
   }
 
+  String toStringAdaptiveRounding({int maxDecimals = 18}) => toDecimalAdaptiveRounding(maxDecimals: maxDecimals).toString();
+
+  String toStringFormatted({int maxDecimals = 6, int minDecimals = 0, int limitDecimals = 18, bool smartDecimal = true}) {
+    if (_value == _i0) {
+      return minDecimals > 0 ? '0.${'0' * minDecimals}' : '0';
+    }
+
+    final dec = _scale > limitDecimals ? round(scale: limitDecimals) : this;
+    if (dec._value == _i0) {
+      return minDecimals > 0 ? '0.${'0' * minDecimals}' : '0';
+    }
+
+    final isNeg = dec._value.isNegative;
+    final absVal = isNeg ? -dec._value : dec._value;
+    var effectivePrecision = maxDecimals;
+
+    var digits = ((absVal.bitLength * 1233) >> 12) + 1;
+    if (absVal < _pow10(digits - 1)) digits--;
+
+    if (dec._scale > digits) {
+      effectivePrecision = (dec._scale - digits) + maxDecimals;
+    } else if (smartDecimal) {
+      final intDigits = digits - dec._scale;
+      if (intDigits > 4 || (intDigits == 4 && absVal > _pow10(dec._scale + 3))) {
+        effectivePrecision = 2;
+      } else if (intDigits > 3 || (intDigits == 3 && absVal > _pow10(dec._scale + 2))) {
+        effectivePrecision = 4;
+      }
+    }
+
+    if (effectivePrecision > limitDecimals) {
+      effectivePrecision = limitDecimals;
+    }
+
+    final rounded = dec._scale > effectivePrecision ? dec.round(scale: effectivePrecision) : dec;
+    final rAbs = rounded._value.isNegative ? -rounded._value : rounded._value;
+
+    final shift = effectivePrecision - rounded._scale;
+    final scaled = shift == 0 ? rAbs : (shift > 0 ? rAbs * _pow10(shift) : rAbs ~/ _pow10(-shift));
+
+    final raw = scaled.isValidInt ? scaled.toInt().toString() : scaled.toString();
+
+    String rawInt;
+    String rawFrac;
+    if (effectivePrecision == 0) {
+      rawInt = raw;
+      rawFrac = '';
+    } else if (raw.length <= effectivePrecision) {
+      rawInt = '0';
+      rawFrac = '${'0' * (effectivePrecision - raw.length)}$raw';
+    } else {
+      final split = raw.length - effectivePrecision;
+      rawInt = raw.substring(0, split);
+      rawFrac = raw.substring(split);
+    }
+
+    var fracEnd = rawFrac.length;
+    while (fracEnd > minDecimals && rawFrac.codeUnitAt(fracEnd - 1) == 48) {
+      fracEnd--;
+    }
+    final padFracZeros = minDecimals > fracEnd ? minDecimals - fracEnd : 0;
+    final finalFracLen = fracEnd + padFracZeros;
+
+    final intLen = rawInt.length;
+    final commas = (intLen - 1) ~/ 3;
+    final signLen = isNeg ? 1 : 0;
+    final dotLen = finalFracLen > 0 ? 1 : 0;
+    final totalLen = signLen + intLen + commas + dotLen + finalFracLen;
+
+    final buf = Uint8List(totalLen);
+    var pos = 0;
+    if (isNeg) buf[pos++] = 45; // '-'
+
+    var firstGroup = intLen % 3;
+    if (firstGroup == 0) firstGroup = 3;
+    for (var i = 0; i < intLen; i++) {
+      if (i > 0 && (i - firstGroup) % 3 == 0) {
+        buf[pos++] = 44; // ','
+      }
+      buf[pos++] = rawInt.codeUnitAt(i);
+    }
+
+    if (finalFracLen > 0) {
+      buf[pos++] = 46; // '.'
+      for (var i = 0; i < fracEnd; i++) {
+        buf[pos++] = rawFrac.codeUnitAt(i);
+      }
+      for (var i = 0; i < padFracZeros; i++) {
+        buf[pos++] = 48; // '0'
+      }
+    }
+
+    return String.fromCharCodes(buf);
+  }
+
   CoreDecimal toDecimal({int? scaleOnInfinitePrecision, BigInt Function(CoreDecimal)? toBigInt}) {
     if (scaleOnInfinitePrecision == null) return this;
     if (_scale <= scaleOnInfinitePrecision) return this;
@@ -553,10 +730,11 @@ class CoreDecimal implements Comparable<CoreDecimal> {
     return round(scale: scaleOnInfinitePrecision).rescaled;
   }
 
-  static CoreDecimal sanitizeFractalDecimal(CoreDecimal value, {int maxDecimals = 18}) {
-    if (value._value == _i0) return zero;
+  CoreDecimal toDecimalAdaptiveRounding({int maxDecimals = 18}) {
+    if (_value == _i0) return zero;
+    if (_scale <= 18 && maxDecimals >= 18) return this;
 
-    final capped = value.round(scale: 18);
+    final capped = _scale > 18 ? round(scale: 18) : this;
     if (maxDecimals >= 18) return capped;
     if (capped._value == _i0) return zero;
 
@@ -564,7 +742,9 @@ class CoreDecimal implements Comparable<CoreDecimal> {
 
     if (capped._scale > 0) {
       final absVal = capped._value.isNegative ? -capped._value : capped._value;
-      final digits = absVal.toString().length;
+      var digits = ((absVal.bitLength * 1233) >> 12) + 1;
+      if (absVal < _pow10(digits - 1)) digits--;
+
       if (capped._scale > digits) {
         effectivePrecision = (capped._scale - digits) + maxDecimals;
       }

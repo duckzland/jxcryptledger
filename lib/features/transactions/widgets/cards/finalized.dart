@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/decimal.dart';
 import '../../../../core/locator.dart';
-import '../../../../core/utils.dart';
 import '../../../../mixins/selectable_table.dart';
 import '../../../../mixins/sortable_table.dart';
 import '../../../../mixins/state.dart';
@@ -367,7 +366,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
     for (final entry in data.entries) {
       if (entry.value <= CoreDecimal.zero) continue;
       final symbol = _cryptosController.getSymbol(entry.key) ?? 'Unknown Coin';
-      result.add("${CoreUtils.formatSmartDecimal(entry.value)} $symbol");
+      result.add("${entry.value.toStringFormatted()} $symbol");
     }
 
     return result;
@@ -391,7 +390,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
     List<String> result = [];
     for (final entry in data.entries) {
       final symbol = _cryptosController.getSymbol(entry.key) ?? 'Unknown Coin';
-      result.add("${CoreUtils.formatSmartDecimal(entry.value)} $symbol");
+      result.add("${entry.value.toStringFormatted()} $symbol");
     }
 
     return result;

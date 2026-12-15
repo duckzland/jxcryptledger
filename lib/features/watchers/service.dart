@@ -50,7 +50,7 @@ class WatchersService extends CoreBaseService<WatchersModel, WatchersRepository>
       final sourceSymbol = cryptosService.getSymbol(tx.srId) ?? "UNK";
       final targetSymbol = cryptosService.getSymbol(tx.rrId) ?? "UNK";
 
-      message = "$sourceSymbol to $targetSymbol is ${tx.operatorMessage} ${CoreUtils.formatSmartDecimal(tx.rates)}.";
+      message = "$sourceSymbol to $targetSymbol is ${tx.operatorMessage} ${tx.rates.toStringFormatted()}.";
     }
 
     await notificationService.show(message);

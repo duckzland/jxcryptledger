@@ -7,7 +7,6 @@ import '../../core/decimal.dart';
 import '../../mixins/suffix.dart';
 import '../context_menu.dart';
 import '../notify.dart';
-import '../../core/utils.dart';
 
 class WidgetsFieldsAmount extends StatefulWidget {
   final String title;
@@ -76,7 +75,7 @@ class _WidgetsFieldsAmountState extends State<WidgetsFieldsAmount> with MixinsSu
       final val = widget.initialValue!;
       _controller.text = val.isEmpty
           ? val
-          : CoreUtils.formatSmartDecimal(CoreUtils.parseDecimal(val), smartDecimal: false, maxDecimals: 18);
+          : CoreDecimal.tryParse(val, fallback: CoreDecimal.zero)!.toStringFormatted(smartDecimal: false, maxDecimals: 18);
     }
 
     _helperText = widget.helperText;
@@ -95,11 +94,7 @@ class _WidgetsFieldsAmountState extends State<WidgetsFieldsAmount> with MixinsSu
 
   @override
   void suffixOnUseMax() {
-    final String maxValue = CoreUtils.formatSmartDecimal(
-      widget.useMax ?? CoreDecimal.zero,
-      smartDecimal: false,
-      maxDecimals: 18,
-    ).replaceAll(",", "");
+    final String maxValue = (widget.useMax ?? CoreDecimal.zero).toStringAdaptiveRounding();
 
     _controller.text = maxValue;
     widget.onChanged?.call(maxValue);
@@ -122,9 +117,9 @@ class _WidgetsFieldsAmountState extends State<WidgetsFieldsAmount> with MixinsSu
   @override
   void suffixOnReverse() {
     try {
-      final parsed = CoreUtils.parseDecimal(_controller.text);
+      final parsed = CoreDecimal.tryParse(_controller.text, fallback: CoreDecimal.zero)!;
       final reversed = parsed.sign == 0 ? CoreDecimal.zero : (CoreDecimal.one / parsed);
-      _controller.text = CoreUtils.formatSmartDecimal(reversed, smartDecimal: false, maxDecimals: 18).replaceAll(",", "");
+      _controller.text = reversed.toStringFormatted(smartDecimal: false, maxDecimals: 18).replaceAll(",", "");
       widget.onChanged?.call(reversed.toString());
       widget.onReversing?.call();
       setState(() {});
@@ -197,7 +192,7 @@ class _WidgetsFieldsAmountState extends State<WidgetsFieldsAmount> with MixinsSu
       return 'Enter a valid number';
     }
 
-    final parsed = CoreUtils.parseDecimal(value);
+    final parsed = CoreDecimal.tryParse(value, fallback: CoreDecimal.zero)!;
 
     if (parsed == CoreDecimal.zero && value.trim().isNotEmpty && value.trim() != '0' && value.trim() != '+0' && value.trim() != '-0') {
       return 'Enter a valid number';

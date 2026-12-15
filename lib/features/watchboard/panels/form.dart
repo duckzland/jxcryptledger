@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/utils.dart';
 import '../../../../widgets/fields/amount.dart';
 import '../../../../widgets/fields/crypto_search.dart';
 import '../../../app/exceptions.dart';
@@ -70,7 +69,7 @@ class _PanelsFormState extends State<PanelsForm> {
     _order = data?.order ?? _tixController.nextHighestOrder();
     _rate = data?.rate ?? CoreDecimal.fromInt(-9999);
 
-    _srAmountText = CoreUtils.sanitizeNumber((widget.initialSrAmount ?? data?.srAmount ?? "").toString());
+    _srAmountText = CoreDecimal.tryParse((widget.initialSrAmount ?? data?.srAmount)?.toString())?.toString() ?? '';
 
     if (widget.linkedToTx != null || (data != null && data.isLinked)) {
       _sourceSymbol = _selectedSrId != null ? _cryptosController.getSymbol(_selectedSrId!) : "";
@@ -96,7 +95,7 @@ class _PanelsFormState extends State<PanelsForm> {
     try {
       final model = PanelsModel(
         tid: _tid!,
-        srAmount: CoreDecimal.tryParse(CoreUtils.sanitizeNumber(_srAmountText ?? '0')) ?? CoreDecimal.zero,
+        srAmount: CoreDecimal.tryParse(_srAmountText, fallback: CoreDecimal.zero)!,
         srId: _selectedSrId!,
         rrId: _selectedRrId!,
         digit: _digit!,
@@ -194,7 +193,7 @@ class _PanelsFormState extends State<PanelsForm> {
               initialValue: _srAmountText,
               allowClean: _sourceSymbol == null,
               allowCopy: _sourceSymbol == null,
-              onChanged: (v) => _srAmountText = CoreUtils.sanitizeNumber(v),
+              onChanged: (v) => _srAmountText = CoreDecimal.tryParse(v)?.toString() ?? '',
             ),
           ),
           if (_sourceSymbol == null)

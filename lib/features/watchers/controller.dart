@@ -3,7 +3,6 @@ import '../../ipc/status/op.dart';
 import '../../core/mixins/controllers/exportable.dart';
 import '../../core/mixins/controllers/id_generator.dart';
 import '../../core/mixins/controllers/rateable.dart';
-import '../../core/utils.dart';
 import '../cryptos/controller.dart';
 
 import 'model.dart';
@@ -40,7 +39,7 @@ class WatchersController extends CoreBaseController<WatchersModel, WatchersRepos
       final sourceSymbol = _cryptosController.getSymbol(tx.srId) ?? "UNK";
       final targetSymbol = _cryptosController.getSymbol(tx.rrId) ?? "UNK";
 
-      message = "$sourceSymbol to $targetSymbol is ${tx.operatorMessage} ${CoreUtils.formatSmartDecimal(tx.rates)}.";
+      message = "$sourceSymbol to $targetSymbol is ${tx.operatorMessage} ${tx.rates.toStringFormatted()}.";
     }
 
     await ipcClient.send(op: IpcStatusOp.getCode("notification"), action: 'action', key: "notification", payload: message);

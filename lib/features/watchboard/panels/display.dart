@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme.dart';
 import '../../../core/decimal.dart';
 import '../../../core/locator.dart';
-import '../../../core/utils.dart';
 import '../../../widgets/numbers/flow.dart';
 import '../../../widgets/panel.dart';
 import '../../../widgets/backgrounds/pixelated.dart';
@@ -148,13 +147,13 @@ class _PanelsDisplayState extends State<PanelsDisplay> {
     String sourceSymbol = _cryptosController.getSymbol(tix.srId) ?? "";
     String targetSymbol = _cryptosController.getSymbol(tix.rrId) ?? "";
 
-    final pv = CoreUtils.formatSmartDecimal((tix.oldRate * tix.srAmount), maxDecimals: tix.digit, smartDecimal: true, limitDecimals: 15);
-    final tv = CoreUtils.formatSmartDecimal((tix.rate * tix.srAmount), maxDecimals: tix.digit, smartDecimal: true, limitDecimals: 15);
+    final pv = (tix.oldRate * tix.srAmount).toStringFormatted(maxDecimals: tix.digit, smartDecimal: true, limitDecimals: 15);
+    final tv = (tix.rate * tix.srAmount).toStringFormatted(maxDecimals: tix.digit, smartDecimal: true, limitDecimals: 15);
 
-    final tr = CoreUtils.formatSmartDecimal(tix.rate, maxDecimals: tix.digit);
-    final rtr = CoreUtils.formatSmartDecimal(tix.rate.sign == 0 ? CoreDecimal.zero : (CoreDecimal.one / tix.rate), maxDecimals: tix.digit);
+    final tr = tix.rate.toStringFormatted(maxDecimals: tix.digit);
+    final rtr = (tix.rate.sign == 0 ? CoreDecimal.zero : (CoreDecimal.one / tix.rate)).toStringFormatted(maxDecimals: tix.digit);
 
-    final fromText = "${CoreUtils.formatSmartDecimal(tix.srAmount)} $sourceSymbol to $targetSymbol";
+    final fromText = "${tix.srAmount.toStringFormatted()} $sourceSymbol to $targetSymbol";
     final toText = "$tv $targetSymbol";
 
     final fromStyle = TextStyle(height: 1.2, fontWeight: FontWeight.w600);
