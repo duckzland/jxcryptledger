@@ -8,7 +8,13 @@ void logln(String message, [String group = "CORE"]) {
   if (isProd) return;
 
   final prefix = CoreMode.isServer ? "SRV" : "CLT";
-  final ts = DateTime.now().toIso8601String().substring(11, 26);
+  final now = DateTime.now();
+  final ts =
+      '${now.hour.toString().padLeft(2, '0')}:'
+      '${now.minute.toString().padLeft(2, '0')}:'
+      '${now.second.toString().padLeft(2, '0')}.'
+      '${now.millisecond.toString().padLeft(3, '0')}'
+      '${now.microsecond.toString().padLeft(3, '0')}';
 
   if (CoreMode.isServer) {
     try {

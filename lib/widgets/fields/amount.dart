@@ -13,12 +13,15 @@ class WidgetsFieldsAmount extends StatefulWidget {
   final String helperText;
   final String? initialValue;
   final String? suffixText;
+  final String? modeText;
   final bool enabled;
   final bool allowNegative;
   final bool allowClean;
   final bool allowCopy;
   final bool allowReverse;
   final bool allowRate;
+  final bool allowMode;
+  final bool allowMax;
   final CoreDecimal? useMax;
   final bool disposeController;
 
@@ -27,6 +30,7 @@ class WidgetsFieldsAmount extends StatefulWidget {
   final void Function(String value)? onChanged;
   final void Function(void Function(String value, String helperText))? onRetrievingRate;
   final void Function()? onReversing;
+  final void Function()? onModeChange;
 
   const WidgetsFieldsAmount({
     super.key,
@@ -34,6 +38,7 @@ class WidgetsFieldsAmount extends StatefulWidget {
     required this.helperText,
     this.controller,
     this.suffixText,
+    this.modeText,
     this.initialValue,
     this.enabled = true,
     this.allowNegative = false,
@@ -41,11 +46,14 @@ class WidgetsFieldsAmount extends StatefulWidget {
     this.allowCopy = true,
     this.allowReverse = false,
     this.allowRate = false,
+    this.allowMode = false,
+    this.allowMax = true,
     this.disposeController = true,
     this.useMax,
     this.onChanged,
     this.onRetrievingRate,
     this.onReversing,
+    this.onModeChange,
   });
 
   @override
@@ -134,8 +142,13 @@ class _WidgetsFieldsAmountState extends State<WidgetsFieldsAmount> with MixinsSu
   }
 
   @override
+  void suffixOnMode() {
+    widget.onModeChange?.call();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return TextFormField(
+    Widget input = TextFormField(
       contextMenuBuilder: (context, editableTextState) {
         return WidgetsContextMenu(
           anchor: editableTextState.contextMenuAnchors.primaryAnchor,
@@ -154,7 +167,7 @@ class _WidgetsFieldsAmountState extends State<WidgetsFieldsAmount> with MixinsSu
                 children: [
                   if (widget.suffixText != null) suffixIconText(),
 
-                  if (widget.useMax != null) suffixIconUseMax('Use maximum amount'),
+                  if (widget.allowMax && widget.useMax != null) suffixIconUseMax('Use maximum amount'),
 
                   if (widget.allowRate) suffixIconRate('Retrieve current rate'),
 
@@ -164,7 +177,7 @@ class _WidgetsFieldsAmountState extends State<WidgetsFieldsAmount> with MixinsSu
 
                   if (widget.allowClean && _controller.text != "") suffixIconClean('Reset amount'),
 
-                  SizedBox(width: 6),
+                  SizedBox(width: widget.allowMode ? 24 : 6),
                 ],
               )
             : null,
@@ -180,6 +193,19 @@ class _WidgetsFieldsAmountState extends State<WidgetsFieldsAmount> with MixinsSu
         });
       },
     );
+
+    if (widget.allowMode) {
+      input = Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          input,
+          Positioned(top: 15, right: 5, child: suffixIconMode(widget.modeText ?? "Switch Mode")),
+        ],
+      );
+    }
+
+    return input;
   }
 
   String? _validateAmount(String? value) {
