@@ -350,7 +350,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
       tableData.add({
         'profitLevel': profitLevel,
         'gainLevel': gainLevel,
-        'rate': !hasRate ? null : rowRate,
+        'rateRaw': !hasRate ? null : rowRate,
         'tx': tx,
 
         '_current': currentValue,
@@ -472,19 +472,21 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
         WidgetsTextSelectable(_isReversed ? tx.rateReversedText : tx.rateText),
 
         WidgetsTextBalance(
-          text: row['rate'] ??= (row['rate'] == null || row['rate'] == CoreDecimal.zero) ? '-' : row['rate'].toStringFormatted(),
+          text: row['rate'] ??= (row['rateRaw'] == null || row['rateRaw'] == CoreDecimal.zero) ? '-' : row['rateRaw'].toStringFormatted(),
           value: row['profitLevel'],
           hidePrefix: true,
         ),
 
         WidgetsTextBalance(
-          text: row['value'] ??= (row['rate'] == null || row['_current'] == CoreDecimal.zero) ? '-' : row['_current'].toStringFormatted(),
+          text: row['value'] ??= (row['rateRaw'] == null || row['_current'] == CoreDecimal.zero)
+              ? '-'
+              : row['_current'].toStringFormatted(),
           value: row['profitLevel'],
           hidePrefix: true,
         ),
 
         WidgetsTextBalance(
-          text: row['profitLoss'] ??= (row['rate'] == null || row['_profit'] == CoreDecimal.zero)
+          text: row['profitLoss'] ??= (row['rateRaw'] == null || row['_profit'] == CoreDecimal.zero)
               ? '-'
               : row['_profit'].toStringFormatted(),
           value: row['profitLevel'],
@@ -492,7 +494,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
         ),
 
         WidgetsTextBalance(
-          text: row['profitLossPercentage'] ??= (row['rate'] == null || row['_profitPercentage'] == CoreDecimal.zero)
+          text: row['profitLossPercentage'] ??= (row['rateRaw'] == null || row['_profitPercentage'] == CoreDecimal.zero)
               ? '-'
               : row['_profitPercentage'].toStringFormatted(maxDecimals: 2, limitDecimals: 4),
           value: row['profitLevel'],
