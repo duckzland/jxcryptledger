@@ -352,7 +352,7 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
     }
 
     for (final tx in ops.succeededTags<TransactionsModel>()) {
-      selectableSetSelected(tx.uuid, false);
+      selectableSetSelected(tx.uuid, false, refresh: false);
     }
 
     _isExiting = false;

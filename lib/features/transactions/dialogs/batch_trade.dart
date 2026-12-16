@@ -15,7 +15,6 @@ import '../../../mixins/state.dart';
 import '../../../mixins/table.dart';
 import '../../../widgets/async_loader.dart';
 import '../../../widgets/buttons/action.dart';
-import '../../../widgets/context_menu.dart';
 import '../../../widgets/dialogs/alert.dart';
 import '../../../widgets/fields/accent_colors.dart';
 import '../../../widgets/fields/amount.dart';
@@ -35,8 +34,6 @@ import '../calculations.dart';
 import '../controller.dart';
 import '../helper.dart';
 import '../model.dart';
-
-enum TransactionsDialogBatchTradeMode { rate, profit, balance }
 
 class TransactionsDialogsBatchTrade extends StatefulWidget {
   final int srId;
@@ -63,14 +60,12 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
   final _formKey = GlobalKey<FormState>();
 
   late String _selectedSymbol;
-  late CoreDecimal _sourceAmount;
   late CoreDecimal _maxAmount;
   late List<TransactionsModel> txs;
 
   late TextEditingController rateController;
-  late TextEditingController resultController;
-  late TextEditingController fromController;
   late TextEditingController toController;
+  late TextEditingController fromController;
 
   CoreDecimal _fromAmount = CoreDecimal.zero;
   CoreDecimal _toAmount = CoreDecimal.zero;
@@ -79,9 +74,10 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
   String _targetSymbol = "";
   String? _noteEntry;
 
+  bool _isTakeProfit = false;
+  bool _isCustomAmount = false;
   bool _isReversed = false;
   bool _showNotes = false;
-  bool _showRate = false;
   bool _showAmount = false;
 
   bool _isProcessing = false;
@@ -90,8 +86,6 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
   int _txsVersion = 0;
 
   Timer? _debounce;
-
-  TransactionsDialogBatchTradeMode _mode = TransactionsDialogBatchTradeMode.rate;
 
   final Map<String, CoreDecimal> _compoundedProfits = {};
 
@@ -114,13 +108,11 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     txs.retainWhere((tx) => tx.isActive || tx.isPartial);
 
     rateController = TextEditingController();
-    resultController = TextEditingController();
-    fromController = TextEditingController();
     toController = TextEditingController();
+    fromController = TextEditingController();
 
     _selectedSymbol = cryptoController.getSymbol(widget.srId) ?? 'Unknown Coin';
-    _sourceAmount = _calc.totalActiveBalance(txs).toDecimalAdaptiveRounding();
-    _maxAmount = _sourceAmount;
+    _maxAmount = _calc.totalActiveBalance(txs).toDecimalAdaptiveRounding();
 
     for (final tx in txs) {
       selectableSetSelected(tx.uuid, true);
@@ -135,9 +127,8 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
   void dispose() {
     _debounce?.cancel();
     rateController.dispose();
-    resultController.dispose();
-    fromController.dispose();
     toController.dispose();
+    fromController.dispose();
     tableScrollController.dispose();
     super.dispose();
   }
@@ -201,11 +192,11 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
 
   List<Map<String, dynamic>> tablePopulateData() {
     tableData = <Map<String, dynamic>>[];
-    final stxs = txs;
+    final stxs = List.from(txs);
     final selectedTxs = _getSelectedTransactions();
     final allocations = _resolveAllocations(selectedTxs);
 
-    if (_mode == TransactionsDialogBatchTradeMode.profit) {
+    if (_isTakeProfit) {
       stxs.retainWhere((tx) => _compoundedProfits[tx.uuid] != null);
     }
 
@@ -215,20 +206,16 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
       final bool selected = selectableIsSelected(tx.uuid) && (tx.isActive || tx.isPartial);
 
       final fromAmount = allocations.from[tx.uuid] ?? CoreDecimal.zero;
-      final amount = allocations.to[tx.uuid] ?? CoreDecimal.zero;
+      final displayBalance = _showAmount
+          ? (fromAmount > CoreDecimal.zero ? fromAmount.toStringFormatted(smartDecimal: false, maxDecimals: 18) : '')
+          : (tx.balance > CoreDecimal.zero ? tx.balanceTextRaw : '');
 
       tableData.add({
         'date': tx.timestampAsFormattedDate,
         'transaction': '${tx.srAmountTextRaw} $sourceSymbol → ${tx.rrAmountTextRaw} $resultSymbol',
-        'balance': _showAmount
-            ? fromAmount > CoreDecimal.zero
-                  ? '${fromAmount.toStringFormatted(smartDecimal: false, maxDecimals: 18)} $resultSymbol'
-                  : ''
-            : tx.balance > CoreDecimal.zero
-            ? '${tx.balanceTextRaw} $resultSymbol'
-            : '',
+        'balance': displayBalance.isEmpty ? '' : '$displayBalance $resultSymbol',
         'rate': rateableAmount,
-        'amount': amount > CoreDecimal.zero ? amount : null,
+        'amount': allocations.to[tx.uuid],
         'selected': selected,
         'tx': tx,
         'uuid': tx.uuid,
@@ -242,15 +229,15 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     tableColumns = [
       WidgetsTableColumn(label: Text('Date '), fixedWidth: 100),
       WidgetsTableColumn(label: Text('Transactions ')),
-      WidgetsTableColumn(label: Text(_showAmount || _showRate ? 'From ' : 'Balance ')),
-      if (_showRate)
+      WidgetsTableColumn(label: Text(_showAmount ? 'From ' : 'Balance ')),
+      if (_showAmount)
         WidgetsTableColumn(
           label: WidgetsHeader(
             title: "Rate ",
             subtitle: _isReversed ? "$_targetSymbol - $_selectedSymbol" : "$_selectedSymbol - $_targetSymbol",
           ),
         ),
-      if (_showRate || _showAmount) WidgetsTableColumn(label: Text('To ')),
+      if (_showAmount) WidgetsTableColumn(label: Text('To ')),
     ];
 
     return tableColumns;
@@ -274,8 +261,8 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
         WidgetsWithTooltip(WidgetsTextSelectable(row['date'] ?? ''), tx.noteText, tx.meta['accent_color']),
         WidgetsTextSelectable(row['transaction'] ?? ''),
         WidgetsTextSelectable(row['selected'] == true ? row['balance'] ?? '' : ''),
-        if (_showRate) WidgetsTextSelectable(row['selected'] == true ? rateableAmount ?? "" : ''),
-        if (_showRate || _showAmount)
+        if (_showAmount) WidgetsTextSelectable(row['selected'] == true ? rateableAmount ?? "" : ''),
+        if (_showAmount)
           WidgetsTextSelectable(
             row['selected'] == true && _targetSymbol.isNotEmpty && row['amount'] != null
                 ? '${((row['amount'] as CoreDecimal?) ?? CoreDecimal.zero).toStringFormatted(smartDecimal: false)} $_targetSymbol'
@@ -296,17 +283,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
         columnCount: tableColumns.length,
         lateRefresh: true,
         childBuilder: (rows, hController) {
-          final CoreDecimal rate = rateableAmount == null
-              ? CoreDecimal.zero
-              : rateableParseToCoreDecimal(rateableAmount!, reverse: _isReversed);
-          final String targetSymbol = rateableTarget != null ? cryptoController.getSymbol(rateableTarget!) ?? "" : "";
-
-          final bool isRateMode = _mode == TransactionsDialogBatchTradeMode.rate;
-          final bool showRate = isRateMode && rate > CoreDecimal.zero && targetSymbol.isNotEmpty;
-          final bool showAmount = !isRateMode && targetSymbol.isNotEmpty && _toAmount > CoreDecimal.zero && _fromAmount > CoreDecimal.zero;
-
-          final CoreDecimal source = showAmount && _fromAmount > CoreDecimal.zero ? _fromAmount : _sourceAmount;
-          final CoreDecimal resultValue = !isRateMode ? _toAmount : (source * rate);
+          final String targetSymbol = cryptoController.getSymbol(rateableTarget ?? 0) ?? "";
 
           return WidgetsTable(
             vController: tableScrollController,
@@ -326,12 +303,13 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
             rows: rows,
             footers: [
               WidgetsTableRow(
+                key: ValueKey("batch-trade-footer-$_showAmount"),
                 cells: [
                   const Text('Total'),
-                  const Text(' '),
-                  WidgetsTextSelectable('${source.toStringFormatted(smartDecimal: false)} $_selectedSymbol'),
-                  if (showRate) const Text(''),
-                  if (showRate || showAmount) WidgetsTextSelectable('${resultValue.toStringFormatted(smartDecimal: false)} $targetSymbol'),
+                  const SizedBox.shrink(),
+                  WidgetsTextSelectable('${_fromAmount.toStringFormatted(smartDecimal: false)} $_selectedSymbol'),
+                  if (_showAmount) const SizedBox.shrink(),
+                  if (_showAmount) WidgetsTextSelectable('${_toAmount.toStringFormatted(smartDecimal: false)} $targetSymbol'),
                 ],
               ),
             ],
@@ -381,8 +359,6 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
   }
 
   Widget _buildForm() {
-    final isRateMode = _mode == TransactionsDialogBatchTradeMode.rate;
-
     return Form(
       key: _formKey,
       child: LayoutBuilder(
@@ -397,27 +373,19 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(child: WidgetsHeader(spacing: 10, children: [_buildFromTitleField(), _buildFromAmountField()])),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 10, vertical: 40),
-                        child: Icon(isRateMode ? Icons.clear : Icons.arrow_forward, size: 24),
-                      ),
+                      Expanded(flex: 4, child: WidgetsHeader(spacing: 10, children: [_buildFromTitleField(), _buildFromAmountField()])),
+                      Padding(padding: EdgeInsets.symmetric(horizontal: 6, vertical: 42), child: Icon(Icons.arrow_forward, size: 20)),
                       Expanded(
-                        child: WidgetsHeader(
-                          subtitle: "To:",
-                          subtitleFontSize: 13,
-                          spacing: 10,
-                          child: isRateMode ? _buildRatesAmountField() : _buildToAmountField(),
-                        ),
+                        flex: 3,
+                        child: WidgetsHeader(subtitle: "To:", subtitleFontSize: 13, spacing: 10, child: _buildRatesAmountField()),
                       ),
-                      Padding(padding: EdgeInsets.symmetric(horizontal: 5, vertical: 40)),
+                      Padding(padding: EdgeInsets.symmetric(horizontal: 5, vertical: 42)),
                       Expanded(
+                        flex: 2,
                         child: WidgetsHeader(subtitle: " ", subtitleFontSize: 13, spacing: 10, child: _buildCoinSelectField()),
                       ),
-                      if (isRateMode) ...[
-                        Padding(padding: EdgeInsets.symmetric(horizontal: 10, vertical: 40), child: Icon(Icons.arrow_forward, size: 24)),
-                        Expanded(child: _buildResultAmountField()),
-                      ],
+                      Padding(padding: EdgeInsets.symmetric(horizontal: 6, vertical: 42), child: Icon(Icons.arrow_forward, size: 20)),
+                      Expanded(flex: 3, child: _buildResultAmountField()),
                     ],
                   ),
                 ),
@@ -449,17 +417,12 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
                 Row(
                   children: [
                     Expanded(
-                      child: WidgetsHeader(
-                        subtitle: "To:",
-                        subtitleFontSize: 13,
-                        spacing: 10,
-                        child: isRateMode ? _buildRatesAmountField() : _buildToAmountField(),
-                      ),
+                      child: WidgetsHeader(subtitle: "To:", subtitleFontSize: 13, spacing: 10, child: _buildRatesAmountField()),
                     ),
                   ],
                 ),
                 Row(children: [Expanded(child: _buildCoinSelectField())]),
-                if (isRateMode) Row(children: [Expanded(child: _buildResultAmountField())]),
+                Row(children: [Expanded(child: _buildResultAmountField())]),
                 if (_showNotes) Row(children: [Expanded(child: _buildAccentColorsPanel())]),
                 if (_showNotes) Row(children: [Expanded(child: _buildNotesPanel())]),
               ],
@@ -480,21 +443,22 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
 
   Widget _buildFromTitleField() {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text("From:", style: TextStyle(fontSize: 13, color: AppTheme.textMuted)),
         Spacer(),
-        if (_compoundedProfits.isNotEmpty && _mode != TransactionsDialogBatchTradeMode.rate) ...[
+        if (_compoundedProfits.isNotEmpty) ...[
           SizedBox(
             height: 20,
             child: Checkbox(
               visualDensity: VisualDensity.compact,
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              value: _mode == TransactionsDialogBatchTradeMode.profit,
+              value: _isTakeProfit,
               onChanged: (bool? state) {
                 if (!_isProcessing && state != null) {
                   setState(() {
-                    _mode = state ? TransactionsDialogBatchTradeMode.profit : TransactionsDialogBatchTradeMode.balance;
+                    _isTakeProfit = !_isTakeProfit;
                     _updateField();
                     _updateTableState();
                   });
@@ -502,63 +466,38 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
               },
             ),
           ),
-          Text("Take profit"),
+          const Text("Take profit", style: TextStyle(fontSize: 12, height: 1.0, leadingDistribution: TextLeadingDistribution.even)),
         ],
       ],
     );
   }
 
   Widget _buildFromAmountField() {
-    final stxs = _getSelectedTransactions();
-    final text = TextField(
-      contextMenuBuilder: (context, editableTextState) {
-        return WidgetsContextMenu(
-          anchor: editableTextState.contextMenuAnchors.primaryAnchor,
-          buttonItems: editableTextState.contextMenuButtonItems,
-        );
-      },
-      controller: TextEditingController(text: selectableHasSelectedRows() ? "$_sourceAmount $_selectedSymbol" : "No transaction selected"),
-      readOnly: true,
-      style: TextStyle(fontSize: 16),
-    );
-
-    final input = WidgetsFieldsAmount(
+    return WidgetsFieldsAmount(
       title: 'Amount',
       helperText: 'e.g., 10.5',
-      enabled: !_isProcessing,
-      suffixText: _selectedSymbol,
+      enabled: !_isProcessing && _isCustomAmount,
+      suffixText: !_isCustomAmount && (!selectableHasSelectedRows() || _fromAmount == CoreDecimal.zero) ? "" : _selectedSymbol,
       useMax: _maxAmount,
       controller: fromController,
+      allowClean: _isCustomAmount,
+      allowMax: _isCustomAmount,
+      allowCopy: _isCustomAmount,
+      allowRate: false,
+      allowMode: true,
+      modeText: _isCustomAmount ? "Use auto amount" : "Use custom amount",
       disposeController: false,
       onChanged: (value) {
+        if (!_isCustomAmount) return;
         setState(() {
-          _fromAmount = CoreDecimal.tryParse(value, fallback: CoreDecimal.zero)!;
+          _fromAmount = CoreDecimal.tryParse(value, fallback: CoreDecimal.zero)!.toDecimalAdaptiveRounding();
           _updateTableState();
         });
       },
-    );
-
-    switch (_mode) {
-      case TransactionsDialogBatchTradeMode.rate:
-        return text;
-
-      case TransactionsDialogBatchTradeMode.profit:
-      case TransactionsDialogBatchTradeMode.balance:
-        return stxs.isEmpty ? text : input;
-    }
-  }
-
-  Widget _buildToAmountField() {
-    return WidgetsFieldsAmount(
-      key: Key("amount-field"),
-      title: 'Amount',
-      helperText: 'e.g., 10.5',
-      enabled: !_isProcessing,
-      controller: toController,
-      disposeController: false,
-      onChanged: (value) {
+      onModeChange: () {
         setState(() {
-          _toAmount = CoreDecimal.tryParse(value, fallback: CoreDecimal.zero)!;
+          _isCustomAmount = !_isCustomAmount;
+          _updateField();
           _updateTableState();
         });
       },
@@ -649,10 +588,11 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
         title: 'Amount',
         suffixText: rateableTarget != null ? cryptoController.getSymbol(rateableTarget!) ?? "" : "",
         helperText: "",
-        controller: resultController,
+        controller: toController,
         disposeController: false,
         enabled: !_isProcessing,
         onChanged: (value) {
+          _toAmount = CoreDecimal.tryParse(value, fallback: CoreDecimal.zero)!.toDecimalAdaptiveRounding();
           _updateRate(value);
           _updateTableState();
           setState(() {});
@@ -716,51 +656,6 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
         const Text("Trading Transactions", style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
         const Spacer(),
         WidgetsButtonsAction(
-          icon: Icons.account_balance_wallet_outlined,
-          iconSize: 14,
-          padding: const EdgeInsets.all(10),
-          minimumSize: const Size(40, 40),
-          tooltip: _mode == TransactionsDialogBatchTradeMode.balance ? "Show rate mode" : "Show custom balance",
-          onPressed: (s) {
-            setState(() {
-              _mode = _mode == TransactionsDialogBatchTradeMode.balance
-                  ? TransactionsDialogBatchTradeMode.rate
-                  : TransactionsDialogBatchTradeMode.balance;
-              _updateField();
-            });
-
-            switch (_mode) {
-              case TransactionsDialogBatchTradeMode.profit:
-                s.primary();
-                break;
-              case TransactionsDialogBatchTradeMode.balance:
-                s.action();
-                break;
-              case TransactionsDialogBatchTradeMode.rate:
-                s.normal();
-                break;
-            }
-          },
-          evaluator: (s) {
-            if (_isProcessing) {
-              s.disable();
-              return;
-            }
-
-            switch (_mode) {
-              case TransactionsDialogBatchTradeMode.profit:
-                s.primary();
-                break;
-              case TransactionsDialogBatchTradeMode.balance:
-                s.action();
-                break;
-              case TransactionsDialogBatchTradeMode.rate:
-                s.normal();
-                break;
-            }
-          },
-        ),
-        WidgetsButtonsAction(
           icon: Icons.note_add,
           iconSize: 14,
           padding: const EdgeInsets.all(10),
@@ -788,15 +683,8 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
   }
 
   void _updateTableState() {
-    final CoreDecimal rate = rateableAmount == null ? CoreDecimal.zero : rateableParseToCoreDecimal(rateableAmount!, reverse: _isReversed);
-
     _targetSymbol = rateableTarget != null ? cryptoController.getSymbol(rateableTarget!) ?? "" : "";
-    _showRate = _mode == TransactionsDialogBatchTradeMode.rate && rate > CoreDecimal.zero && _targetSymbol.isNotEmpty;
-    _showAmount =
-        _mode != TransactionsDialogBatchTradeMode.rate &&
-        _targetSymbol.isNotEmpty &&
-        _toAmount > CoreDecimal.zero &&
-        _fromAmount > CoreDecimal.zero;
+    _showAmount = _targetSymbol.isNotEmpty && _toAmount > CoreDecimal.zero && _fromAmount > CoreDecimal.zero;
 
     tableBuildColumns();
     tablePopulateData();
@@ -804,21 +692,21 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
 
   void _updateField() {
     final stxs = _getSelectedTransactions();
+    _maxAmount = _isTakeProfit
+        ? stxs
+              .fold<CoreDecimal>(CoreDecimal.zero, (sum, tx) => (sum + (_compoundedProfits[tx.uuid] ?? CoreDecimal.zero)))
+              .toDecimalAdaptiveRounding()
+        : _calc.totalActiveBalance(stxs).toDecimalAdaptiveRounding();
 
-    switch (_mode) {
-      case TransactionsDialogBatchTradeMode.rate:
-        _maxAmount = _calc.totalActiveBalance(stxs).toDecimalAdaptiveRounding();
-        _sourceAmount = _maxAmount;
-        break;
-      case TransactionsDialogBatchTradeMode.profit:
-        _maxAmount = stxs
-            .fold<CoreDecimal>(CoreDecimal.zero, (sum, tx) => (sum + (_compoundedProfits[tx.uuid] ?? CoreDecimal.zero)))
-            .toDecimalAdaptiveRounding();
-
-        break;
-      case TransactionsDialogBatchTradeMode.balance:
-        _maxAmount = _calc.totalActiveBalance(stxs).toDecimalAdaptiveRounding();
-        break;
+    if (!_isCustomAmount) {
+      _fromAmount = _isTakeProfit
+          ? stxs
+                .fold<CoreDecimal>(CoreDecimal.zero, (sum, tx) => (sum + (_compoundedProfits[tx.uuid] ?? CoreDecimal.zero)))
+                .toDecimalAdaptiveRounding()
+          : _calc.totalActiveBalance(stxs).toDecimalAdaptiveRounding();
+      fromController.text = selectableHasSelectedRows() && _fromAmount != CoreDecimal.zero
+          ? _fromAmount.toStringFormatted(smartDecimal: false, maxDecimals: 18)
+          : "No transaction selected";
     }
   }
 
@@ -831,7 +719,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     for (final tx in txs) {
       final profit = _calc.totalCompoundedProfitLoss(tx, txsMap: allTxsMap);
       if (profit > CoreDecimal.zero) {
-        _compoundedProfits[tx.uuid] = profit.toDecimalAdaptiveRounding();
+        _compoundedProfits[tx.uuid] = profit;
       }
     }
   }
@@ -841,11 +729,11 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
         ? CoreDecimal.zero
         : rateableParseToCoreDecimal(rateableAmount!, reverse: _isReversed);
 
-    final checkValue = (_sourceAmount * entryRate);
+    final checkValue = (_fromAmount * entryRate);
     final amount = rateableParseToCoreDecimal(totalAmount);
 
     if (checkValue != amount) {
-      final newRate = _sourceAmount.sign <= 0 ? CoreDecimal.zero : (amount / _sourceAmount);
+      final newRate = _fromAmount.sign <= 0 ? CoreDecimal.zero : (amount / _fromAmount);
       rateableAmount = (newRate <= CoreDecimal.zero)
           ? null
           : rateableParseToString(newRate.toStringAdaptiveRounding(maxDecimals: 18), reverse: _isReversed);
@@ -856,9 +744,9 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
 
   void _updateResult(String? rateText) {
     final CoreDecimal entryRate = rateableParseToCoreDecimal(rateText ?? "", reverse: _isReversed);
-    final CoreDecimal resultValue = (_sourceAmount * entryRate);
+    _toAmount = (_fromAmount * entryRate).toDecimalAdaptiveRounding();
 
-    resultController.text = resultValue <= CoreDecimal.zero ? "" : resultValue.toStringFormatted(smartDecimal: false, maxDecimals: 18);
+    toController.text = _toAmount <= CoreDecimal.zero ? "" : _toAmount.toStringFormatted(smartDecimal: false, maxDecimals: 18);
   }
 
   void _handleSave() async {
@@ -885,22 +773,21 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     });
 
     final allocations = _resolveAllocations(stxs);
-    final isTakeProfit = _mode == TransactionsDialogBatchTradeMode.profit;
     final accentColor = _accentColor?.toARGB32().toRadixString(16).padLeft(8, '0') ?? "";
 
     final ops = TransactionsBatchOps();
 
     for (final tx in stxs) {
-      final sourceAmount = allocations.from[tx.uuid]?.toDecimalAdaptiveRounding() ?? CoreDecimal.zero;
-      final amount = allocations.to[tx.uuid]?.toDecimalAdaptiveRounding() ?? CoreDecimal.zero;
+      final sourceAmount = allocations.from[tx.uuid] ?? CoreDecimal.zero;
+      final amount = allocations.to[tx.uuid] ?? CoreDecimal.zero;
       if (sourceAmount <= CoreDecimal.zero || amount <= CoreDecimal.zero) continue;
 
-      bool cp = isTakeProfit;
-      TransactionsModel? parent = isTakeProfit
+      bool cp = _isTakeProfit;
+      TransactionsModel? parent = _isTakeProfit
           ? TransactionsHelper.getCloseTargetParent(tx, txsMap: txController.getIndexedRootMap()[tx.rid] ?? txController.getIndexedMap())
           : tx;
 
-      if (isTakeProfit && tx.profitAmount != CoreDecimal.zero && tx.profitAmount >= sourceAmount) {
+      if (_isTakeProfit && tx.profitAmount != CoreDecimal.zero && tx.profitAmount >= sourceAmount) {
         cp = false;
         parent = tx;
       }
@@ -951,9 +838,34 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
 
     await txController.batchOperation(ops);
 
-    for (final tx in ops.succeededTags<TransactionsModel>()) {
-      txs.remove(tx);
+    // Special batch case for trade only.
+    final fm = txController.getIndexedMap();
+    final ds = <String>{};
+
+    for (final etx in ops.succeededTags<TransactionsModel>()) {
+      final ntx = fm[etx.tid];
+      if (ntx == null || !ntx.isTradable) {
+        ds.add(etx.uuid);
+      }
     }
+
+    final ntxs = <TransactionsModel>[];
+    for (final etx in txs) {
+      final ntx = fm[etx.tid];
+
+      if (ntx == null || !ntx.isTradable) {
+        ds.add(etx.uuid);
+        continue;
+      }
+
+      ntxs.add(ntx);
+    }
+
+    if (ds.isNotEmpty) {
+      selectableSetRowsSelected(ds, false, refresh: false);
+    }
+
+    txs = ntxs;
 
     if (ops.isAllSuccess) {
       if (ops.isEmpty) {
@@ -973,54 +885,55 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
       return;
     }
 
-    for (final tx in ops.succeededTags<TransactionsModel>()) {
-      selectableSetSelected(tx.uuid, false);
-    }
-
     _isExiting = false;
     _isProcessing = false;
 
     _updateCompoundedProfits();
-    if (_compoundedProfits.isEmpty && _mode == TransactionsDialogBatchTradeMode.profit) {
-      _mode = TransactionsDialogBatchTradeMode.balance;
+    if (_compoundedProfits.isEmpty && _isTakeProfit) {
+      _isTakeProfit = false;
     }
 
-    tablePopulateData();
+    _formKey.currentState?.reset();
+
+    _toAmount = CoreDecimal.zero;
+    _fromAmount = CoreDecimal.zero;
+
+    rateableAmount = null;
+    rateableTarget = null;
+
     _updateTableState();
     _updateField();
 
-    _formKey.currentState?.reset();
+    if (_isCustomAmount) {
+      _fromAmount = CoreDecimal.zero;
+      fromController.text = "";
+    }
 
     setState(() {});
   }
 
   bool _validate(List<TransactionsModel> txs) {
-    if (_mode == TransactionsDialogBatchTradeMode.profit || _mode == TransactionsDialogBatchTradeMode.balance) {
-      if (_fromAmount <= CoreDecimal.zero || _toAmount <= CoreDecimal.zero) {
-        return false;
-      }
+    if (_fromAmount <= CoreDecimal.zero || _toAmount <= CoreDecimal.zero) {
+      return false;
     }
 
-    switch (_mode) {
-      case TransactionsDialogBatchTradeMode.profit:
-        final totalProfit = txs.fold<CoreDecimal>(CoreDecimal.zero, (sum, tx) => (sum + (_compoundedProfits[tx.uuid] ?? CoreDecimal.zero)));
-        return _fromAmount <= totalProfit.toDecimalAdaptiveRounding();
+    if (rateableParseToCoreDecimal(rateableAmount!, reverse: _isReversed) <= CoreDecimal.zero) {
+      return false;
+    }
 
-      case TransactionsDialogBatchTradeMode.balance:
-        return _fromAmount <= _calc.totalActiveBalance(txs).toDecimalAdaptiveRounding();
-
-      case TransactionsDialogBatchTradeMode.rate:
-        if (rateableAmount == null) {
-          return false;
-        }
-        final rate = rateableParseToCoreDecimal(rateableAmount!, reverse: _isReversed);
-        return rate > CoreDecimal.zero;
+    if (_isTakeProfit) {
+      return _fromAmount <=
+          txs
+              .fold<CoreDecimal>(CoreDecimal.zero, (sum, tx) => sum + (_compoundedProfits[tx.uuid] ?? CoreDecimal.zero))
+              .toDecimalAdaptiveRounding();
+    } else {
+      return _fromAmount <= _calc.totalActiveBalance(txs).toDecimalAdaptiveRounding();
     }
   }
 
   List<TransactionsModel> _getSelectedTransactions() {
     final stxs = [...txs];
-    if (_mode == TransactionsDialogBatchTradeMode.profit) {
+    if (_isTakeProfit) {
       stxs.retainWhere((tx) => _compoundedProfits[tx.uuid] != null);
     }
 
@@ -1030,24 +943,14 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     return stxs;
   }
 
-  ({Map<String, CoreDecimal> from, Map<String, CoreDecimal> to}) _resolveAllocations(List<TransactionsModel> selectedTxs) {
-    switch (_mode) {
-      case TransactionsDialogBatchTradeMode.profit:
-        return (
-          from: _calc.spreadByWeights(_fromAmount, selectedTxs, _compoundedProfits),
-          to: _calc.spreadByWeights(_toAmount, selectedTxs, _compoundedProfits),
-        );
-
-      case TransactionsDialogBatchTradeMode.balance:
-        return (from: _calc.spreadAmount(_fromAmount, selectedTxs), to: _calc.spreadAmount(_toAmount, selectedTxs));
-
-      case TransactionsDialogBatchTradeMode.rate:
-        final rate = rateableAmount == null ? CoreDecimal.zero : rateableParseToCoreDecimal(rateableAmount!, reverse: _isReversed);
-
-        return (
-          from: {for (final tx in selectedTxs) tx.uuid: tx.balance},
-          to: {for (final tx in selectedTxs) tx.uuid: (tx.balance * rate)},
-        );
+  ({Map<String, CoreDecimal> from, Map<String, CoreDecimal> to}) _resolveAllocations(List<TransactionsModel> txs) {
+    if (_isTakeProfit) {
+      return (
+        from: _calc.spreadByWeights(_fromAmount, txs, _compoundedProfits),
+        to: _calc.spreadByWeights(_toAmount, txs, _compoundedProfits),
+      );
     }
+
+    return (from: _calc.spreadAmount(_fromAmount, txs), to: _calc.spreadAmount(_toAmount, txs));
   }
 }

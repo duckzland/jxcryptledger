@@ -59,7 +59,7 @@ mixin MixinsSelectableTable<T extends StatefulWidget> on State<T>, MixinsTable<T
     selectableSetSelected(key, !selectableIsSelected(key));
   }
 
-  void selectableSetSelected(String key, bool selected) {
+  void selectableSetSelected(String key, bool selected, {bool refresh = true}) {
     if (selected) {
       selectableSelectedRows.add(key);
       if (selectableGroupRows != null && !selectableGroupRows!.value.contains(key)) {
@@ -75,10 +75,12 @@ mixin MixinsSelectableTable<T extends StatefulWidget> on State<T>, MixinsTable<T
       states.set("[np]-$selectableKey-selected-rows", selectableSelectedRows);
     }
 
-    setState(() {});
+    if (refresh) {
+      setState(() {});
+    }
   }
 
-  void selectableSetRowsSelected(Iterable<String> keys, bool selected, {VoidCallback? onChanged}) {
+  void selectableSetRowsSelected(Iterable<String> keys, bool selected, {VoidCallback? onChanged, bool refresh = true}) {
     final keysToUpdate = keys.toSet();
     final updatedSelection = selectableSelectedRows.toSet();
     if (selected) {
@@ -103,7 +105,7 @@ mixin MixinsSelectableTable<T extends StatefulWidget> on State<T>, MixinsTable<T
     }
 
     onChanged?.call();
-    if (mounted) setState(() {});
+    if (mounted && refresh) setState(() {});
   }
 
   ValueChanged<bool?> selectableOnSelectAll(Iterable<String> Function() keys, {VoidCallback? onChanged}) {

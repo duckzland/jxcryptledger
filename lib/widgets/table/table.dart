@@ -182,13 +182,13 @@ class WidgetsTable extends StatelessWidget {
     return cell;
   }
 
-  TableRow _buildRow({LocalKey? key, Decoration? decoration, Widget? checkbox, required Widget Function(int i) cell}) {
+  TableRow _buildRow({LocalKey? key, Decoration? decoration, Widget? checkbox, required Widget? Function(int i) cell}) {
     return TableRow(
       key: key,
       decoration: decoration,
       children: [
         if (showCheckbox) checkbox ?? SizedBox(height: headingRowHeight),
-        for (int i = 0; i < columns.length; i++) cell(i),
+        for (int i = 0; i < columns.length; i++) cell(i) ?? SizedBox(height: headingRowHeight),
       ],
     );
   }
@@ -205,14 +205,16 @@ class WidgetsTable extends StatelessWidget {
             tristate: true,
             height: headingRowHeight,
           ),
-          cell: (i) => _buildCell(
-            label: headers[i].label,
-            onSort: () => headers[i].onSort?.call(i, sortColumnIndex != i || !sortAscending),
-            sorted: i == sortColumnIndex,
-            ascending: sortAscending,
-            height: AppTheme.tableHeadingRowHeight,
-            textStyle: AppTheme.tableHeadingTextStyle,
-          ),
+          cell: (i) => headers.length > i
+              ? _buildCell(
+                  label: headers[i].label,
+                  onSort: () => headers[i].onSort?.call(i, sortColumnIndex != i || !sortAscending),
+                  sorted: i == sortColumnIndex,
+                  ascending: sortAscending,
+                  height: AppTheme.tableHeadingRowHeight,
+                  textStyle: AppTheme.tableHeadingTextStyle,
+                )
+              : null,
         ),
       if (content != null)
         for (final (n, item) in content.indexed)
@@ -228,19 +230,23 @@ class WidgetsTable extends StatelessWidget {
               tristate: false,
               height: item.specificRowHeight ?? rowHeight,
             ),
-            cell: (i) => _buildCell(
-              height: item.specificRowHeight,
-              label: item.cells[i],
-              onTap: item.onTap,
-              onSelect: () => item.onSelectChanged?.call(!item.selected),
-            ),
+            cell: (i) => item.cells.length > i
+                ? _buildCell(
+                    height: item.specificRowHeight,
+                    label: item.cells[i],
+                    onTap: item.onTap,
+                    onSelect: () => item.onSelectChanged?.call(!item.selected),
+                  )
+                : null,
           ),
       if (footers != null)
         for (final (n, footer) in footers.indexed)
           _buildRow(
             key: ValueKey('footer_row-$n'),
             decoration: const BoxDecoration(border: _footerBorder, color: AppTheme.tableHeaderBg),
-            cell: (i) => _buildCell(label: footer.cells[i], height: headingRowHeight, textStyle: AppTheme.tableFooterTextStyle),
+            cell: (i) => footer.cells.length > i
+                ? _buildCell(label: footer.cells[i], height: headingRowHeight, textStyle: AppTheme.tableFooterTextStyle)
+                : null,
           ),
     ];
   }

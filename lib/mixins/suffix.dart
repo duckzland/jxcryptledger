@@ -10,6 +10,7 @@ mixin MixinsSuffix<T extends StatefulWidget> on State<T> {
   void suffixOnCopy() {}
   void suffixOnReverse() {}
   void suffixOnRate() {}
+  void suffixOnMode() {}
 
   ButtonStyle _suffixButtonStyling(Color hoverColor) {
     return ButtonStyle(
@@ -92,6 +93,19 @@ mixin MixinsSuffix<T extends StatefulWidget> on State<T> {
       tooltip: tooltip,
       style: _suffixButtonStyling(AppTheme.action),
       onPressed: suffixOnRate,
+    );
+  }
+
+  Widget suffixIconMode(String tooltip) {
+    return IconButton(
+      icon: Icon(Icons.calculate),
+      iconSize: 18,
+      constraints: const BoxConstraints(),
+      visualDensity: VisualDensity.compact,
+      mouseCursor: SystemMouseCursors.click,
+      tooltip: tooltip,
+      style: _suffixButtonStyling(AppTheme.action),
+      onPressed: suffixOnMode,
     );
   }
 }
