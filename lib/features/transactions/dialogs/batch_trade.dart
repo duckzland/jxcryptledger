@@ -329,7 +329,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     return RepaintBoundary(
       child: Dialog(
         insetPadding: const EdgeInsets.all(24),
-        constraints: const BoxConstraints(maxWidth: 1200),
+        constraints: const BoxConstraints(maxWidth: 1600),
         clipBehavior: Clip.antiAlias,
         child: Stack(
           children: [

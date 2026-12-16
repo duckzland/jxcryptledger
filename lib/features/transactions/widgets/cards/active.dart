@@ -340,7 +340,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
         }
       }
 
-      final root = tx.isRoot ? tx : txController.getRoot(tx);
+      final root = tx.isRoot ? tx : txsMap[tx.rid] ?? txController.getRoot(tx);
       final rootSymbol = _cryptosController.getSymbol(root?.srId ?? 0);
 
       if (!_hasCapital) {
@@ -348,22 +348,17 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
       }
 
       tableData.add({
-        'capitalRaw': capitalUsed == CoreDecimal.zero ? null : capitalUsed,
-        'compoundRaw': compoundedGain == CoreDecimal.zero ? null : compoundedGain,
-        'rateRaw': !hasRate ? null : rowRate,
-        'valueRaw': !hasRate ? null : currentValue,
-        'profitLossRaw': !hasRate ? null : profitLoss,
-        'profitLossPercentageRaw': !hasRate ? null : profitLossPercentage,
         'profitLevel': profitLevel,
         'gainLevel': gainLevel,
+        'rate': !hasRate ? null : rowRate,
         'tx': tx,
 
-        '_current': currentValue.toDouble(),
-        '_profit': profitLoss.toDouble(),
-        '_profitPercentage': profitLossPercentage.toDouble(),
-        '_capitalUsed': capitalUsed.toDouble(),
+        '_current': currentValue,
+        '_profit': profitLoss,
+        '_profitPercentage': profitLossPercentage,
+        '_capitalUsed': capitalUsed,
         '_capitalSymbol': rootSymbol,
-        '_compound': compoundedGain.toDouble(),
+        '_compound': compoundedGain,
       });
     }
 
@@ -477,34 +472,36 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
         WidgetsTextSelectable(_isReversed ? tx.rateReversedText : tx.rateText),
 
         WidgetsTextBalance(
-          text: row['rate'] ??= row['rateRaw'] == null ? '-' : row['rateRaw'].toStringFormatted(),
+          text: row['rate'] ??= (row['rate'] == null || row['rate'] == CoreDecimal.zero) ? '-' : row['rate'].toStringFormatted(),
           value: row['profitLevel'],
           hidePrefix: true,
         ),
 
         WidgetsTextBalance(
-          text: row['value'] ??= row['valueRaw'] == null ? '-' : row['valueRaw'].toStringFormatted(),
+          text: row['value'] ??= (row['rate'] == null || row['_current'] == CoreDecimal.zero) ? '-' : row['_current'].toStringFormatted(),
           value: row['profitLevel'],
           hidePrefix: true,
         ),
 
         WidgetsTextBalance(
-          text: row['profitLoss'] ??= row['profitLossRaw'] == null ? '-' : row['profitLossRaw'].toStringFormatted(),
-          value: row['profitLevel'],
-          hidePrefix: true,
-        ),
-
-        WidgetsTextBalance(
-          text: row['profitLossPercentage'] ??= row['profitLossPercentageRaw'] == null
+          text: row['profitLoss'] ??= (row['rate'] == null || row['_profit'] == CoreDecimal.zero)
               ? '-'
-              : row['profitLossPercentageRaw'].toStringFormatted(maxDecimals: 2, limitDecimals: 4),
+              : row['_profit'].toStringFormatted(),
+          value: row['profitLevel'],
+          hidePrefix: true,
+        ),
+
+        WidgetsTextBalance(
+          text: row['profitLossPercentage'] ??= (row['rate'] == null || row['_profitPercentage'] == CoreDecimal.zero)
+              ? '-'
+              : row['_profitPercentage'].toStringFormatted(maxDecimals: 2, limitDecimals: 4),
           value: row['profitLevel'],
           hidePrefix: true,
         ),
 
         if (_isCompound)
           WidgetsTextBalance(
-            text: row['compound'] ??= row['compoundRaw'] == null ? '-' : row['compoundRaw'].toStringFormatted(),
+            text: row['compound'] ??= (row['_compound'] == CoreDecimal.zero) ? '-' : row['_compound'].toStringFormatted(),
             value: row['gainLevel'],
             hidePrefix: true,
           ),
@@ -515,7 +512,9 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
       ...cells,
       if (_hasCapital)
         WidgetsTextSelectable(
-          row['capital'] ??= row['capitalRaw'] == null ? '-' : "${row['capitalRaw'].toStringFormatted()} ${row['_capitalSymbol']}",
+          row['capital'] ??= (row['_capitalUsed'] == CoreDecimal.zero)
+              ? '-'
+              : "${row['_capitalUsed'].toStringFormatted()} ${row['_capitalSymbol']}",
         ),
 
       Row(

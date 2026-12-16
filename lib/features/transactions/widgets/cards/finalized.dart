@@ -177,15 +177,31 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
       return tableData;
     }
 
+    final txsMap = txController.getIndexedMap();
+    final txsByParent = txController.getIndexedParentMap();
+    final txsByRoot = txController.getIndexedRootMap();
+
     for (final tx in txs) {
       final sourceCoinSymbol = _cryptosController.getSymbol(tx.srId);
       final resultCoinSymbol = _cryptosController.getSymbol(tx.rrId);
+      final branchMap = txsByRoot[tx.rid] ?? txsMap;
+
+      final capitalUsed = _capitalCache[tx.tid] ??= _calc.totalCapitalUsed(
+        tx,
+        txsMap: branchMap.isEmpty ? txsMap : branchMap,
+        txsByParent: txsByParent,
+      );
+
+      final root = tx.isRoot ? tx : txsMap[tx.rid] ?? txController.getRoot(tx);
+      final rootSymbol = _cryptosController.getSymbol(root?.srId ?? 0);
 
       tableData.add({
         'tx': tx,
-        '_exchangedRateValue': tx.rate.toDouble(),
+
         '_sourceSymbol': sourceCoinSymbol,
         '_resultSymbol': resultCoinSymbol,
+        '_capitalUsed': capitalUsed,
+        '_capitalSymbol': rootSymbol,
       });
     }
 
@@ -239,7 +255,12 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
 
         WidgetsTextSelectable(row['rate'] ??= '${tx.rateText} ${row['_sourceSymbol']}/${row['_resultSymbol']}'),
 
-        if (_finalizedCapital.isNotEmpty) WidgetsTextSelectable(row['capital'] ??= _populateCapital([tx.uuid]).firstOrNull ?? '-'),
+        if (_finalizedCapital.isNotEmpty)
+          WidgetsTextSelectable(
+            row['capital'] ??= (row['_capitalUsed'] == CoreDecimal.zero)
+                ? '-'
+                : "${row['_capitalUsed'].toStringFormatted()} ${row['_capitalSymbol']}",
+          ),
 
         TransactionsWidgetsButtonsAction(
           parentContext: context,

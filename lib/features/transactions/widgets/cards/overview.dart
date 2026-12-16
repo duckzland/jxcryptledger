@@ -228,7 +228,7 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
       final sourceCoinSymbol = _cryptosController.getSymbol(tx.srId);
       final usdValue = (tx.balance * (rateableValue ?? CoreDecimal.zero));
       final capitalUsed = _capitalCache[tx.tid] ??= _calc.totalCapitalUsed(tx, txsMap: txsMap, txsByParent: txsByParent);
-      final root = tx.isRoot ? tx : txController.getRoot(tx);
+      final root = tx.isRoot ? tx : txsMap[tx.rid] ?? txController.getRoot(tx);
       final rootSymbol = _cryptosController.getSymbol(root?.srId ?? 0);
       final compoundedGain = _compoundCache[tx.tid] ??= _calc.totalCompoundedProfitLoss(tx, txsMap: txsByRoot[tx.rid] ?? txsMap);
       final gainLevel = compoundedGain > CoreDecimal.zero ? (compoundedGain == CoreDecimal.zero ? 0.0 : 1.0) : -1.0;
@@ -238,17 +238,14 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
       }
 
       tableData.add({
-        'usdRaw': usdValue == CoreDecimal.zero ? null : usdValue,
-        'capitalRaw': capitalUsed == CoreDecimal.zero ? null : capitalUsed,
-        'compoundRaw': compoundedGain == CoreDecimal.zero ? null : compoundedGain,
         'gainLevel': gainLevel,
         'tx': tx,
 
-        '_usd': usdValue.toDouble(),
-        '_capitalUsed': capitalUsed.toDouble(),
+        '_usd': usdValue,
+        '_capitalUsed': capitalUsed,
         '_capitalSymbol': rootSymbol,
         '_sourceSymbol': sourceCoinSymbol,
-        '_compound': compoundedGain.toDouble(),
+        '_compound': compoundedGain,
       });
     }
 
@@ -320,18 +317,20 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
 
         WidgetsTextSelectable(tx.balanceText),
 
-        WidgetsTextSelectable(row['usd'] ??= row['usdRaw'] == null ? '-' : row['usdRaw'].toStringFormatted(limitDecimals: 2)),
+        WidgetsTextSelectable(row['usd'] ??= row['_usd'] == CoreDecimal.zero ? '-' : row['_usd'].toStringFormatted(limitDecimals: 2)),
 
         WidgetsTextSelectable(row['rate'] ??= tx.isCapital ? ' - ' : '${tx.rateText} $_resultSymbol/${row['_sourceSymbol']}'),
 
         if (_hasCapital)
           WidgetsTextSelectable(
-            row['capital'] ??= row['capitalRaw'] == null ? ' - ' : "${row['capitalRaw'].toStringFormatted()} ${row['_capitalSymbol']}",
+            row['capital'] ??= row['_capitalUsed'] == CoreDecimal.zero
+                ? ' - '
+                : "${row['_capitalUsed'].toStringFormatted()} ${row['_capitalSymbol']}",
           ),
 
         if (_isCompound)
           WidgetsTextBalance(
-            text: row['compound'] ??= row['compoundRaw'] == null ? '-' : row['compoundRaw'].toStringFormatted(),
+            text: row['compound'] ??= row['_compound'] == CoreDecimal.zero ? '-' : row['_compound'].toStringFormatted(),
             value: row['gainLevel'],
             hidePrefix: true,
           ),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/decimal.dart';
 import 'table.dart';
 
 mixin MixinsSortableTable<T extends StatefulWidget> on State<T>, MixinsTable<T> {
@@ -33,6 +34,14 @@ mixin MixinsSortableTable<T extends StatefulWidget> on State<T>, MixinsTable<T> 
     tableData.sort((a, b) {
       final aField = getField(a);
       final bField = getField(b);
+
+      if (aField is (String, CoreDecimal) && bField is (String, CoreDecimal)) {
+        final c1 = aField.$1.compareTo(bField.$1);
+        if (c1 != 0) return ascending ? c1 : -c1;
+
+        final c2 = aField.$2.compareTo(bField.$2);
+        return ascending ? c2 : -c2;
+      }
 
       if (aField is (String, num) && bField is (String, num)) {
         final c1 = aField.$1.compareTo(bField.$1);

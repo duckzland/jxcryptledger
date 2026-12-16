@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/decimal.dart';
 import '../../../mixins/sortable_table.dart';
 import '../model.dart';
 
@@ -42,46 +43,46 @@ mixin TransactionsMixinsSortableTable<T extends StatefulWidget> on State<T>, Mix
     return tx?.sanitizedTimestamp ?? 0;
   }
 
-  (String, double) _sortBySrAmount(Map<String, dynamic> d) {
+  (String, CoreDecimal) _sortBySrAmount(Map<String, dynamic> d) {
     final tx = d['tx'] as TransactionsModel?;
-    if (tx == null) return ("", 0.0);
+    if (tx == null) return ("", CoreDecimal.zero);
 
     final symbol = tx.isCapital ? "#" : (d.containsKey('_sourceSymbol') ? d['_sourceSymbol'] as String : "");
 
-    final value = tx.srAmount.toDouble();
+    final value = tx.srAmount;
 
     return (symbol, value);
   }
 
-  (String, double) _sortByRrAmount(Map<String, dynamic> d) {
+  (String, CoreDecimal) _sortByRrAmount(Map<String, dynamic> d) {
     final tx = d['tx'] as TransactionsModel?;
-    if (tx == null) return ("", 0.0);
+    if (tx == null) return ("", CoreDecimal.zero);
 
     final symbol = tx.isCapital ? "#" : (d.containsKey('_resultSymbol') ? d['_resultSymbol'] as String : "");
 
-    final value = tx.rrAmount.toDouble();
+    final value = tx.rrAmount;
 
     return (symbol, value);
   }
 
-  (String, double) _sortByBalance(Map<String, dynamic> d) {
+  (String, CoreDecimal) _sortByBalance(Map<String, dynamic> d) {
     final tx = d['tx'] as TransactionsModel?;
-    if (tx == null) return ("", 0.0);
+    if (tx == null) return ("", CoreDecimal.zero);
 
     final symbol = tx.isCapital ? "#" : (d.containsKey('_resultSymbol') ? d['_resultSymbol'] as String : "");
 
-    final value = tx.balance.toDouble();
+    final value = tx.balance;
 
     return (symbol, value);
   }
 
-  (String, double) _sortByRate(Map<String, dynamic> d) {
+  (String, CoreDecimal) _sortByRate(Map<String, dynamic> d) {
     final tx = d['tx'] as TransactionsModel?;
-    if (tx == null) return ("", 0.0);
+    if (tx == null) return ("", CoreDecimal.zero);
 
     final symbol = tx.isCapital ? "#" : (d.containsKey('_resultSymbol') ? d['_resultSymbol'] as String : "##");
 
-    final value = tx.isCapital ? tx.srAmount.toDouble() : tx.rate.toDouble();
+    final value = tx.isCapital ? tx.srAmount : tx.rate;
 
     return (symbol, value);
   }
@@ -92,29 +93,29 @@ mixin TransactionsMixinsSortableTable<T extends StatefulWidget> on State<T>, Mix
     return tx?.statusText ?? "";
   }
 
-  double _sortByCurrent(Map<String, dynamic> d) {
-    if (!d.containsKey('_current')) return 0.0;
-    return d['_current'] as double;
+  CoreDecimal _sortByCurrent(Map<String, dynamic> d) {
+    if (!d.containsKey('_current')) return CoreDecimal.zero;
+    return d['_current'] as CoreDecimal;
   }
 
-  double _sortByProfit(Map<String, dynamic> d) {
-    if (!d.containsKey('_profit')) return 0.0;
-    return d['_profit'] as double;
+  CoreDecimal _sortByProfit(Map<String, dynamic> d) {
+    if (!d.containsKey('_profit')) return CoreDecimal.zero;
+    return d['_profit'] as CoreDecimal;
   }
 
-  double _sortByProfitPercentage(Map<String, dynamic> d) {
-    if (!d.containsKey('_profitPercentage')) return 0.0;
-    return d['_profitPercentage'] as double;
+  CoreDecimal _sortByProfitPercentage(Map<String, dynamic> d) {
+    if (!d.containsKey('_profitPercentage')) return CoreDecimal.zero;
+    return d['_profitPercentage'] as CoreDecimal;
   }
 
-  double _sortByCompound(Map<String, dynamic> d) {
-    return d['_compound'] as double;
+  CoreDecimal _sortByCompound(Map<String, dynamic> d) {
+    return d['_compound'] as CoreDecimal;
   }
 
-  (String, double) _sortByCapital(Map<String, dynamic> d) {
+  (String, CoreDecimal) _sortByCapital(Map<String, dynamic> d) {
     final symbol = d.containsKey('_capitalSymbol') ? d['_capitalSymbol'] as String : "";
 
-    final used = d.containsKey('_capitalUsed') ? d['_capitalUsed'] as double : 0.0;
+    final used = d.containsKey('_capitalUsed') ? d['_capitalUsed'] as CoreDecimal : CoreDecimal.zero;
 
     return (symbol, used);
   }
