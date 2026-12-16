@@ -129,7 +129,8 @@ class _TransactionFormCreateState extends State<TransactionFormCreate> {
       spacing: 10,
       children: [
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Text("From:", style: TextStyle(fontSize: 13, color: AppTheme.textMuted)),
             const Spacer(),
@@ -142,7 +143,7 @@ class _TransactionFormCreateState extends State<TransactionFormCreate> {
                 onChanged: (v) => setState(() => _isCapital = v!),
               ),
             ),
-            Text("Set as capital"),
+            const Text("Set as capital", style: TextStyle(fontSize: 12, height: 1.0, leadingDistribution: TextLeadingDistribution.even)),
           ],
         ),
         Row(

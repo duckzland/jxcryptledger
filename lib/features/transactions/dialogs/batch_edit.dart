@@ -80,7 +80,7 @@ class _TransactionsDialogsBatchEditState extends State<TransactionsDialogsBatchE
     }
 
     for (final tx in txs) {
-      selectableSetSelected(tx.uuid, true);
+      selectableSetSelected(tx.uuid, true, refresh: false);
     }
 
     tableBuildColumns();
@@ -362,7 +362,7 @@ class _TransactionsDialogsBatchEditState extends State<TransactionsDialogsBatchE
     }
 
     for (final tx in ops.succeededTags<TransactionsModel>()) {
-      selectableSetSelected(tx.uuid, false);
+      selectableSetSelected(tx.uuid, false, refresh: false);
     }
 
     _isExiting = false;

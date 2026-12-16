@@ -142,7 +142,8 @@ class _TransactionFormEditState extends State<TransactionFormEdit> {
       children: [
         isRoot
             ? Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Text("From:", style: TextStyle(fontSize: 13, color: AppTheme.textMuted)),
                   const Spacer(),
@@ -162,7 +163,10 @@ class _TransactionFormEditState extends State<TransactionFormEdit> {
                           : null,
                     ),
                   ),
-                  Text("Set as capital"),
+                  const Text(
+                    "Set as capital",
+                    style: TextStyle(fontSize: 12, height: 1.0, leadingDistribution: TextLeadingDistribution.even),
+                  ),
                 ],
               )
             : Text("From:", style: TextStyle(fontSize: 13, color: AppTheme.textMuted)),

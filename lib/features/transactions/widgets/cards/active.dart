@@ -548,8 +548,9 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
       selected: canSelect ? selectableIsSelected(tx.uuid) : false,
       onSelectChanged: canSelect
           ? (v) {
-              selectableSetSelected(tx.uuid, v!);
+              selectableSetSelected(tx.uuid, v!, refresh: false);
               _calculateProfitLoss();
+              setState(() {});
             }
           : null,
       onTap: () {

@@ -128,7 +128,7 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
     }
 
     for (final tx in txs) {
-      selectableSetSelected(tx.uuid, true);
+      selectableSetSelected(tx.uuid, true, refresh: false);
     }
 
     tableBuildColumns();
