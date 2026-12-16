@@ -13,10 +13,10 @@ Todo list
 - [DONE] tx note not showing at batch trade and edit table
 - [DONE] Mini pager for virtualized list
 
-- [PARTIAL] Improve rates ops by using batch ops - only group per call not the whole worker run
+- [DONE] Improve rates ops by using batch ops - only group per call not the whole worker run
 - [DONE] Wrong Capital used when we take profit and trade. Capital used should be 0?
 - [DONE] 100k txs will choke the batch delete UX loader.
-- Improve the batch trading UX by unifying it into a single mode
+- [DONE] Improve the batch trading UX by unifying it into a single mode
 
 Test list
 - Test the new virtual list and table widget
