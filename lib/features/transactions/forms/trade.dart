@@ -192,7 +192,8 @@ class _TransactionFormTradeState extends State<TransactionFormTrade> {
 
   Widget _buildFromTitleField() {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text("From:", style: TextStyle(fontSize: 13, color: AppTheme.textMuted)),
         Spacer(),
@@ -210,7 +211,7 @@ class _TransactionFormTradeState extends State<TransactionFormTrade> {
               },
             ),
           ),
-          Text("Take profit"),
+          const Text("Take profit", style: TextStyle(fontSize: 12, height: 1.0, leadingDistribution: TextLeadingDistribution.even)),
         ],
       ],
     );

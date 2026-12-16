@@ -115,7 +115,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     _maxAmount = _calc.totalActiveBalance(txs).toDecimalAdaptiveRounding();
 
     for (final tx in txs) {
-      selectableSetSelected(tx.uuid, true);
+      selectableSetSelected(tx.uuid, true, refresh: false);
     }
 
     _updateCompoundedProfits();
@@ -251,10 +251,11 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
       selected: canSelect ? selectableIsSelected(row['uuid']) : false,
       onSelectChanged: canSelect
           ? (v) {
-              selectableSetSelected(row['uuid'], v!);
+              selectableSetSelected(row['uuid'], v!, refresh: false);
               _updateField();
               _updateResult(rateableAmount);
               _updateTableState();
+              setState(() {});
             }
           : null,
       cells: [
@@ -339,7 +340,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: 16,
                   children: [
-                    if (txs.isNotEmpty) _buildModeSwitch(),
+                    if (txs.isNotEmpty) _buildSwitch(),
                     if (txs.isNotEmpty) _buildForm(),
                     if (txs.isNotEmpty) tableBuild(),
                     if (txs.isEmpty)
@@ -649,7 +650,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     );
   }
 
-  Widget _buildModeSwitch() {
+  Widget _buildSwitch() {
     return Row(
       spacing: 6,
       children: [

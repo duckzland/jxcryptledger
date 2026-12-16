@@ -221,8 +221,9 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
       key: ValueKey(tx.uuid),
       selected: selectableIsSelected(tx.uuid),
       onSelectChanged: (v) {
-        selectableSetSelected(tx.uuid, v!);
+        selectableSetSelected(tx.uuid, v!, refresh: false);
         _calculatePanelData();
+        setState(() {});
       },
       onTap: () {
         TransactionsDialogsDetails.show(context, tx);
