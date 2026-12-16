@@ -156,38 +156,9 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
   }
 
   List<Map<String, dynamic>> tablePopulateData() {
-    tableData = <Map<String, dynamic>>[];
-
-    for (final tx in tradableLeaves) {
-      final sourceSymbol = _cryptoController.getSymbol(tx.srId) ?? 'Unknown Coin';
-      final resultSymbol = _cryptoController.getSymbol(tx.rrId) ?? 'Unknown Coin';
-      CoreDecimal rate = _rateController.getStoredRate(tx.rrId, tradeSourceId);
-
-      if (rate == CoreDecimal.fromInt(-9999)) {
-        if (_cachedRates[tx.rrId] != null) {
-          rate = _cachedRates[tx.rrId]!;
-        }
-      } else {
-        _cachedRates[tx.rrId] = rate;
-      }
-
-      final amount = rate == CoreDecimal.fromInt(-9999) ? CoreDecimal.zero : tx.balance * rate;
-
-      tableData.add({
-        'date': tx.timestampAsFormattedDate,
-        'transaction': tx.rrId == tradeSourceId
-            ? 'Balance ${tx.balanceText} $resultSymbol'
-            : '${tx.srAmountText} $sourceSymbol → ${tx.rrAmountText} $resultSymbol',
-        'balance': '${tx.balanceText} $resultSymbol',
-        'rate': rate == CoreDecimal.fromInt(-9999) || tx.rrId == tradeSourceId
-            ? "-"
-            : "1 $resultSymbol = ${rate.toStringFormatted()} $tradeSourceSymbol",
-        'amount': rate == CoreDecimal.fromInt(-9999) ? "" : "${amount.toStringFormatted()} $tradeSourceSymbol",
-        'uuid': tx.uuid,
-        'tx': tx,
-      });
-    }
-
+    tableData = [
+      for (final tx in tradableLeaves) {'tx': tx},
+    ];
     return tableData;
   }
 
@@ -205,14 +176,43 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
   }
 
   WidgetsTableRow tableBuildRow(Map<String, dynamic> row) {
+    final tx = row['tx'] as TransactionsModel;
+    final invalidRate = CoreDecimal.fromInt(-9999);
+
+    final rate = row['_rate'] ??= () {
+      final stored = _rateController.getStoredRate(tx.rrId, tradeSourceId);
+      if (stored == invalidRate) {
+        return _cachedRates[tx.rrId] ?? invalidRate;
+      }
+      return _cachedRates[tx.rrId] = stored;
+    }();
+
+    final resultSymbol = row['_resultSymbol'] ??= _cryptoController.getSymbol(tx.rrId) ?? 'Unknown Coin';
+
+    final transactionText = row['transaction'] ??= () {
+      if (tx.rrId == tradeSourceId) {
+        return 'Balance ${tx.balanceText} $resultSymbol';
+      }
+      final sourceSymbol = _cryptoController.getSymbol(tx.srId) ?? 'Unknown Coin';
+      return '${tx.srAmountText} $sourceSymbol → ${tx.rrAmountText} $resultSymbol';
+    }();
+
+    final balanceText = row['balance'] ??= '${tx.balanceText} $resultSymbol';
+
+    final rateText = row['rate'] ??= (rate == invalidRate || tx.rrId == tradeSourceId)
+        ? '-'
+        : '1 $resultSymbol = ${rate.toStringFormatted()} $tradeSourceSymbol';
+
+    final amountText = row['amount'] ??= (rate == invalidRate) ? '' : '${(tx.balance * rate).toStringFormatted()} $tradeSourceSymbol';
+
     return WidgetsTableRow(
-      key: ValueKey(row['uuid']),
+      key: ValueKey(tx.uuid),
       cells: [
-        WidgetsTextSelectable(row['date'] ?? ''),
-        WidgetsTextSelectable(row['transaction'] ?? ''),
-        WidgetsTextSelectable(row['balance'] ?? ''),
-        WidgetsTextSelectable(row['rate'] ?? ''),
-        WidgetsTextSelectable(row['amount'] ?? ''),
+        WidgetsTextSelectable(tx.timestampAsFormattedDate),
+        WidgetsTextSelectable(transactionText),
+        WidgetsTextSelectable(balanceText),
+        WidgetsTextSelectable(rateText),
+        WidgetsTextSelectable(amountText),
       ],
     );
   }

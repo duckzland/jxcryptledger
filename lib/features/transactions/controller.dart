@@ -92,6 +92,14 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
     return repo.getIndexedRootMap();
   }
 
+  CoreDecimal getCompoundedGain(TransactionsModel tx) {
+    return repo.getCompoundedGain(tx);
+  }
+
+  CoreDecimal getCapitalUsed(TransactionsModel tx) {
+    return repo.getCapitalUsed(tx);
+  }
+
   bool hasLeaf(TransactionsModel tx) {
     final leaf = TransactionsHelper.getLeaf(tx, ctxsMap: repo.getIndexedParentMap());
     return leaf.isNotEmpty;

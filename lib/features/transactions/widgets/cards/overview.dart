@@ -89,8 +89,6 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
         TransactionsMixinsActions,
         TransactionsMixinsFlags {
   final TransactionCalculation _calc = TransactionCalculation();
-  final Map<String, CoreDecimal> _capitalCache = {};
-  final Map<String, CoreDecimal> _compoundCache = {};
 
   late String _resultSymbol;
 
@@ -105,8 +103,6 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
   bool _hasCapital = false;
 
   int _txsVersion = 0;
-
-  CryptosController get _cryptosController => CoreLocator.getit<CryptosController>();
 
   @override
   String get sortableKey => "tx-group-overview-${widget.id}";
@@ -127,13 +123,15 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
     super.initState();
 
     txController = CoreLocator.getit<TransactionsController>();
+    crxController = CoreLocator.getit<CryptosController>();
+
     _txsVersion = txController.version;
     _isOpen = widget.isOpen;
 
     txs = widget.transactions;
     fxs = widget.txsFlags;
 
-    _resultSymbol = _cryptosController.getSymbol(widget.id) ?? 'Unknown Coin';
+    _resultSymbol = crxController.getSymbol(widget.id) ?? 'Unknown Coin';
 
     rateableIsTemporary = false;
     rateableWithField = false;
@@ -191,9 +189,6 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
 
     rateableGetRate(refresh: false, silent: true);
 
-    _capitalCache.clear();
-    _compoundCache.clear();
-
     _calculateProfitLoss();
     tablePopulateData();
     sortableApplySorting();
@@ -220,33 +215,12 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
       return tableData;
     }
 
-    final txsMap = txController.getIndexedMap();
-    final txsByParent = txController.getIndexedParentMap();
-    final txsByRoot = txController.getIndexedRootMap();
-
     for (final tx in txs) {
-      final sourceCoinSymbol = _cryptosController.getSymbol(tx.srId);
-      final usdValue = (tx.balance * (rateableValue ?? CoreDecimal.zero));
-      final capitalUsed = _capitalCache[tx.tid] ??= _calc.totalCapitalUsed(tx, txsMap: txsMap, txsByParent: txsByParent);
-      final root = tx.isRoot ? tx : txsMap[tx.rid] ?? txController.getRoot(tx);
-      final rootSymbol = _cryptosController.getSymbol(root?.srId ?? 0);
-      final compoundedGain = _compoundCache[tx.tid] ??= _calc.totalCompoundedProfitLoss(tx, txsMap: txsByRoot[tx.rid] ?? txsMap);
-      final gainLevel = compoundedGain > CoreDecimal.zero ? (compoundedGain == CoreDecimal.zero ? 0.0 : 1.0) : -1.0;
-
       if (!_hasCapital) {
-        _hasCapital = capitalUsed > CoreDecimal.zero;
+        _hasCapital = txController.getCapitalUsed(tx) > CoreDecimal.zero;
       }
 
-      tableData.add({
-        'gainLevel': gainLevel,
-        'tx': tx,
-
-        '_usd': usdValue,
-        '_capitalUsed': capitalUsed,
-        '_capitalSymbol': rootSymbol,
-        '_sourceSymbol': sourceCoinSymbol,
-        '_compound': compoundedGain,
-      });
+      tableData.add({'tx': tx, '_sourceSymbol': crxController.getSymbol(tx.srId)});
     }
 
     return tableData;
@@ -295,6 +269,19 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
     final tx = row['tx'] as TransactionsModel;
     final canSelect = tx.isActive || tx.isPartial;
 
+    final usdValue = (tx.balance * (rateableValue ?? CoreDecimal.zero));
+
+    row['_compound'] = sortableGetCompound(row);
+    row['_capitalSymbol'] = sortableGetCapitalSymbol(row);
+    row['_capitalUsed'] = sortableGetCapitalUsed(row);
+
+    double gl = 0.0;
+    if (row['_compound'] > CoreDecimal.zero) {
+      gl = 1.0;
+    } else if (row['_compound'] < CoreDecimal.zero) {
+      gl = -1.0;
+    }
+
     return WidgetsTableRow(
       key: ValueKey(tx.uuid),
       selected: canSelect ? selectableIsSelected(tx.uuid) : false,
@@ -317,7 +304,7 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
 
         WidgetsTextSelectable(tx.balanceText),
 
-        WidgetsTextSelectable(row['usd'] ??= row['_usd'] == CoreDecimal.zero ? '-' : row['_usd'].toStringFormatted(limitDecimals: 2)),
+        WidgetsTextSelectable(row['usd'] ??= usdValue == CoreDecimal.zero ? '-' : usdValue.toStringFormatted(limitDecimals: 2)),
 
         WidgetsTextSelectable(row['rate'] ??= tx.isCapital ? ' - ' : '${tx.rateText} $_resultSymbol/${row['_sourceSymbol']}'),
 
@@ -331,7 +318,7 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
         if (_isCompound)
           WidgetsTextBalance(
             text: row['compound'] ??= row['_compound'] == CoreDecimal.zero ? '-' : row['_compound'].toStringFormatted(),
-            value: row['gainLevel'],
+            value: gl,
             hidePrefix: true,
           ),
 
@@ -344,7 +331,7 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
             TransactionsWidgetsButtonsAction(
               parentContext: context,
               tx: tx,
-              cryptosController: _cryptosController,
+              cryptosController: crxController,
               txController: txController,
               isTradable: fxsIsTradable(tx),
               isClosable: fxsIsClosable(tx),
@@ -412,7 +399,7 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
           padding: EdgeInsets.only(top: 5),
           child: WidgetsHeader(
             key: Key("title-${widget.id}"),
-            title: _cryptosController.getSymbol(widget.id) ?? 'Unknown Coin',
+            title: crxController.getSymbol(widget.id) ?? 'Unknown Coin',
             subtitle: 'Coin ID: ${widget.id}',
           ),
         ),
@@ -464,7 +451,6 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
 
     final hasSelection = selectableHasSelectedRows();
     final selectedTxIds = hasSelection ? selectableGetSelectedRows() : null;
-    final txsMap = txController.getIndexedMap();
 
     final stxs = txs.where((tx) {
       if (hasSelection && !selectedTxIds!.contains(tx.uuid)) return false;
@@ -486,7 +472,7 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
 
     for (final tx in stxs) {
       if (tx.isFinalized) continue;
-      final gain = _compoundCache[tx.tid] ??= _calc.totalCompoundedProfitLoss(tx, txsMap: txsMap);
+      final gain = txController.getCompoundedGain(tx);
       if (gain != CoreDecimal.zero) {
         _totalGain = (_totalGain + gain);
         _isCompound = true;

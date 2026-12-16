@@ -83,6 +83,8 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
   bool _isProcessing = false;
   bool _isExiting = false;
 
+  ({Map<String, CoreDecimal> from, Map<String, CoreDecimal> to}) _allocations = (from: {}, to: {});
+
   int _txsVersion = 0;
 
   Timer? _debounce;
@@ -192,34 +194,18 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
 
   List<Map<String, dynamic>> tablePopulateData() {
     tableData = <Map<String, dynamic>>[];
-    final stxs = List.from(txs);
+
     final selectedTxs = _getSelectedTransactions();
-    final allocations = _resolveAllocations(selectedTxs);
+    _allocations = _resolveAllocations(selectedTxs);
+
+    final stxs = List.from(txs);
 
     if (_isTakeProfit) {
       stxs.retainWhere((tx) => _compoundedProfits[tx.uuid] != null);
     }
 
     for (final tx in stxs) {
-      final sourceSymbol = cryptoController.getSymbol(tx.srId) ?? 'Unknown Coin';
-      final resultSymbol = cryptoController.getSymbol(tx.rrId) ?? 'Unknown Coin';
-      final bool selected = selectableIsSelected(tx.uuid) && (tx.isActive || tx.isPartial);
-
-      final fromAmount = allocations.from[tx.uuid] ?? CoreDecimal.zero;
-      final displayBalance = _showAmount
-          ? (fromAmount > CoreDecimal.zero ? fromAmount.toStringFormatted(smartDecimal: false, maxDecimals: 18) : '')
-          : (tx.balance > CoreDecimal.zero ? tx.balanceTextRaw : '');
-
-      tableData.add({
-        'date': tx.timestampAsFormattedDate,
-        'transaction': '${tx.srAmountTextRaw} $sourceSymbol → ${tx.rrAmountTextRaw} $resultSymbol',
-        'balance': displayBalance.isEmpty ? '' : '$displayBalance $resultSymbol',
-        'rate': rateableAmount,
-        'amount': allocations.to[tx.uuid],
-        'selected': selected,
-        'tx': tx,
-        'uuid': tx.uuid,
-      });
+      tableData.add({'tx': tx});
     }
 
     return tableData;
@@ -246,12 +232,36 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
   WidgetsTableRow tableBuildRow(Map<String, dynamic> row) {
     final tx = row['tx'] as TransactionsModel;
     final canSelect = tx.isActive || tx.isPartial;
+    final isSelected = canSelect && selectableIsSelected(tx.uuid);
+
+    final sourceSymbol = cryptoController.getSymbol(tx.srId) ?? 'Unknown Coin';
+    final resultSymbol = cryptoController.getSymbol(tx.rrId) ?? 'Unknown Coin';
+
+    String balanceText = '';
+    if (isSelected) {
+      final fromAmount = _allocations.from[tx.uuid] ?? CoreDecimal.zero;
+      final rawBalance = _showAmount
+          ? (fromAmount > CoreDecimal.zero ? fromAmount.toStringFormatted(smartDecimal: false, maxDecimals: 18) : '')
+          : (tx.balance > CoreDecimal.zero ? tx.balanceTextRaw : '');
+
+      if (rawBalance.isNotEmpty) {
+        balanceText = '$rawBalance $resultSymbol';
+      }
+    }
+
+    String toText = '';
+    final toAmount = _allocations.to[tx.uuid];
+
+    if (isSelected && _showAmount && _targetSymbol.isNotEmpty && toAmount != null) {
+      toText = '${toAmount.toStringFormatted(smartDecimal: false)} $_targetSymbol';
+    }
 
     return WidgetsTableRow(
-      selected: canSelect ? selectableIsSelected(row['uuid']) : false,
+      key: ValueKey(tx.uuid),
+      selected: isSelected,
       onSelectChanged: canSelect
           ? (v) {
-              selectableSetSelected(row['uuid'], v!, refresh: false);
+              selectableSetSelected(tx.uuid, v!, refresh: false);
               _updateField();
               _updateResult(rateableAmount);
               _updateTableState();
@@ -259,16 +269,11 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
             }
           : null,
       cells: [
-        WidgetsWithTooltip(WidgetsTextSelectable(row['date'] ?? ''), tx.noteText, tx.meta['accent_color']),
-        WidgetsTextSelectable(row['transaction'] ?? ''),
-        WidgetsTextSelectable(row['selected'] == true ? row['balance'] ?? '' : ''),
-        if (_showAmount) WidgetsTextSelectable(row['selected'] == true ? rateableAmount ?? "" : ''),
-        if (_showAmount)
-          WidgetsTextSelectable(
-            row['selected'] == true && _targetSymbol.isNotEmpty && row['amount'] != null
-                ? '${((row['amount'] as CoreDecimal?) ?? CoreDecimal.zero).toStringFormatted(smartDecimal: false)} $_targetSymbol'
-                : '',
-          ),
+        WidgetsWithTooltip(WidgetsTextSelectable(tx.timestampAsFormattedDate), tx.noteText, tx.meta['accent_color']),
+        WidgetsTextSelectable('${tx.srAmountTextRaw} $sourceSymbol → ${tx.rrAmountTextRaw} $resultSymbol'),
+        WidgetsTextSelectable(balanceText),
+        if (_showAmount) WidgetsTextSelectable(isSelected ? (rateableAmount ?? '') : ''),
+        if (_showAmount) WidgetsTextSelectable(toText),
       ],
     );
   }
@@ -296,7 +301,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
               child: Text("No transactions available", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
             ),
             onSelectAll: (bool? selected) {
-              selectableOnSelectAll(() => tableData.map((r) => r['uuid'] as String))(selected);
+              selectableOnSelectAll(() => tableData.map((r) => (r['tx'] as TransactionsModel).uuid))(selected);
               _updateField();
               _updateTableState();
             },
@@ -566,7 +571,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
       enabled: !_isProcessing,
       maxLines: 3,
       onChanged: (value) {
-        setState(() => _noteEntry = value);
+        _noteEntry = value;
       },
     );
   }
@@ -575,7 +580,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     return WidgetsFieldsAccentColors(
       enabled: !_isProcessing,
       onChange: (value) {
-        setState(() => _accentColor = value);
+        _accentColor = value;
       },
     );
   }

@@ -9,7 +9,6 @@ import '../../../widgets/scrollable.dart';
 import '../../../widgets/virtualized/tree.dart';
 import '../../cryptos/controller.dart';
 import '../widgets/cards/tree.dart';
-import '../calculations.dart';
 import '../controller.dart';
 import '../helper.dart';
 import '../model.dart';
@@ -19,7 +18,6 @@ class TransactionsDialogsDetails extends StatelessWidget with MixinsState {
 
   const TransactionsDialogsDetails({super.key, required this.tx});
 
-  TransactionCalculation get _calc => TransactionCalculation();
   TransactionsController get _txController => CoreLocator.getit<TransactionsController>();
   CryptosController get _cryptosController => CoreLocator.getit<CryptosController>();
 
@@ -85,9 +83,9 @@ class TransactionsDialogsDetails extends StatelessWidget with MixinsState {
 
     final root = tx.isRoot ? tx : _txController.getRoot(tx);
     final rootSymbol = _cryptosController.getSymbol(root?.srId ?? 0);
-    final txsMap = _txController.getIndexedMap();
-    final capitalUsed = _calc.totalCapitalUsed(tx, txsMap: txsMap);
-    final comp = _calc.totalCompoundedProfitLoss(tx, txsMap: txsMap).toDecimalAdaptiveRounding();
+
+    final capitalUsed = _txController.getCapitalUsed(tx);
+    final comp = _txController.getCompoundedGain(tx).toDecimalAdaptiveRounding();
 
     return LayoutBuilder(
       builder: (context, constraints) {

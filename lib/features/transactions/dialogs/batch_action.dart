@@ -142,19 +142,9 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
   }
 
   List<Map<String, dynamic>> tablePopulateData() {
-    tableData = <Map<String, dynamic>>[];
-
-    for (final tx in txs) {
-      final sourceSymbol = _cryptoController.getSymbol(tx.srId) ?? 'Unknown Coin';
-      final resultSymbol = _cryptoController.getSymbol(tx.rrId) ?? 'Unknown Coin';
-
-      tableData.add({
-        'transaction': '${tx.srAmountText} $sourceSymbol → ${tx.rrAmountText} $resultSymbol',
-        'balance': '${tx.balanceText} $resultSymbol',
-        'tx': tx,
-        'uuid': tx.uuid,
-      });
-    }
+    tableData = [
+      for (final tx in txs) {'tx': tx},
+    ];
     return tableData;
   }
 
@@ -172,15 +162,27 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
   WidgetsTableRow tableBuildRow(Map<String, dynamic> row) {
     final tx = row['tx'] as TransactionsModel;
 
+    final transactionText = row['transaction'] ??= () {
+      final sourceSymbol = _cryptoController.getSymbol(tx.srId) ?? 'Unknown Coin';
+      final resultSymbol = _cryptoController.getSymbol(tx.rrId) ?? 'Unknown Coin';
+      return '${tx.srAmountText} $sourceSymbol → ${tx.rrAmountText} $resultSymbol';
+    }();
+
+    final balanceText = row['balance'] ??= () {
+      final resultSymbol = _cryptoController.getSymbol(tx.rrId) ?? 'Unknown Coin';
+      return '${tx.balanceText} $resultSymbol';
+    }();
+
     return WidgetsTableRow(
-      selected: selectableIsSelected(row['uuid']),
+      key: ValueKey(tx.uuid),
+      selected: selectableIsSelected(tx.uuid),
       onSelectChanged: (v) {
-        selectableSetSelected(row['uuid'], v!);
+        selectableSetSelected(tx.uuid, v!);
       },
       cells: [
         WidgetsWithTooltip(WidgetsTextSelectable(tx.timestampAsFormattedDate), tx.noteText, tx.meta['accent_color']),
-        WidgetsTextSelectable(row['transaction'] ?? ''),
-        WidgetsTextSelectable(row['balance'] ?? ''),
+        WidgetsTextSelectable(transactionText),
+        WidgetsTextSelectable(balanceText),
       ],
     );
   }
@@ -203,8 +205,8 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
           empty: Center(
             child: Text("No transactions available", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
           ),
-          isAllSelected: selectableIsAllSelected(() => tableData.map((r) => r['uuid'] as String)),
-          onSelectAll: selectableOnSelectAll(() => tableData.map((r) => r['uuid'] as String)),
+          isAllSelected: selectableIsAllSelected(() => tableData.map((r) => (r['tx'] as TransactionsModel).uuid)),
+          onSelectAll: selectableOnSelectAll(() => tableData.map((r) => (r['tx'] as TransactionsModel).uuid)),
           columns: tableColumns,
           rows: rows,
         ),

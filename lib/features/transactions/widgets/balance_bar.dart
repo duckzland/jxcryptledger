@@ -214,8 +214,6 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
   List<String> _populateCapital(List<String> txsIds) {
     final ids = txsIds = txsIds.toSet().toList();
     final txsMap = txController.getIndexedMap();
-    final txsByParent = txController.getIndexedParentMap();
-    final calc = TransactionCalculation();
     final capitalUsed = {};
     final List<TransactionsModel> txs = [];
 
@@ -233,7 +231,7 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
           (capitalUsed[ctx.srId] ?? CoreDecimal.zero) +
           (tx.isRoot
               ? (tx.srAmount * ((tx.rrAmount.sign <= 0 || tx.balance >= tx.rrAmount) ? CoreDecimal.one : (tx.balance / tx.rrAmount)))
-              : calc.totalCapitalUsed(tx, txsMap: txsMap, txsByParent: txsByParent));
+              : txController.getCapitalUsed(tx));
     }
 
     List<String> cptUsed = [];

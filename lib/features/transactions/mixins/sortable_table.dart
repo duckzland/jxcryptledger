@@ -2,9 +2,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/decimal.dart';
 import '../../../mixins/sortable_table.dart';
+import '../../cryptos/controller.dart';
+import '../controller.dart';
 import '../model.dart';
 
 mixin TransactionsMixinsSortableTable<T extends StatefulWidget> on State<T>, MixinsSortableTable<T> {
+  late final TransactionsController txController;
+  late final CryptosController crxController;
+
+  CoreDecimal sortableRate = CoreDecimal.zero;
+  bool sortableRateIsReversed = false;
+
   @override
   String get sortableDefaultKey => "timestamp";
 
@@ -94,29 +102,100 @@ mixin TransactionsMixinsSortableTable<T extends StatefulWidget> on State<T>, Mix
   }
 
   CoreDecimal _sortByCurrent(Map<String, dynamic> d) {
-    if (!d.containsKey('_current')) return CoreDecimal.zero;
-    return d['_current'] as CoreDecimal;
+    return d['_current'] ??= sortableGetCurrentValue(d);
   }
 
   CoreDecimal _sortByProfit(Map<String, dynamic> d) {
-    if (!d.containsKey('_profit')) return CoreDecimal.zero;
-    return d['_profit'] as CoreDecimal;
+    return d['_profit'] ??= sortableGetProfit(d);
   }
 
   CoreDecimal _sortByProfitPercentage(Map<String, dynamic> d) {
-    if (!d.containsKey('_profitPercentage')) return CoreDecimal.zero;
-    return d['_profitPercentage'] as CoreDecimal;
+    return d['_profitPercentage'] ??= sortableGetProfitPercentage(d);
   }
 
   CoreDecimal _sortByCompound(Map<String, dynamic> d) {
-    return d['_compound'] as CoreDecimal;
+    return d['_compound'] ??= sortableGetCompound(d);
   }
 
   (String, CoreDecimal) _sortByCapital(Map<String, dynamic> d) {
-    final symbol = d.containsKey('_capitalSymbol') ? d['_capitalSymbol'] as String : "";
+    return (d['_capitalSymbol'] ??= sortableGetCapitalSymbol(d), d['_capitalUsed'] ??= sortableGetCapitalUsed(d));
+  }
 
-    final used = d.containsKey('_capitalUsed') ? d['_capitalUsed'] as CoreDecimal : CoreDecimal.zero;
+  CoreDecimal sortableGetCompound(Map<String, dynamic> d) {
+    final tx = d['tx'] as TransactionsModel?;
+    if (tx == null || tx.balance.sign == 0 || tx.isClosed) return CoreDecimal.zero;
 
-    return (symbol, used);
+    return txController.getCompoundedGain(tx);
+  }
+
+  String sortableGetCapitalSymbol(Map<String, dynamic> d) {
+    final tx = d['tx'] as TransactionsModel?;
+    if (tx == null) return "";
+
+    final txsMap = txController.getIndexedMap();
+    final root = tx.isRoot ? tx : txsMap[tx.rid] ?? txController.getRoot(tx);
+    return crxController.getSymbol(root?.srId ?? 0) ?? "";
+  }
+
+  CoreDecimal sortableGetCapitalUsed(Map<String, dynamic> d) {
+    final tx = d['tx'] as TransactionsModel?;
+    if (tx == null) return CoreDecimal.zero;
+    return txController.getCapitalUsed(tx);
+  }
+
+  CoreDecimal sortableGetCurrentValue(Map<String, dynamic> d) {
+    final tx = d['tx'] as TransactionsModel?;
+    if (tx == null) return CoreDecimal.zero;
+    if (tx.isFinalized) return tx.balance;
+
+    if (tx.isClosed || tx.balance.sign == 0 || sortableRate.sign == 0) {
+      return CoreDecimal.zero;
+    }
+
+    if (sortableRateIsReversed) {
+      return tx.balance * sortableRate;
+    }
+
+    return sortableRate.sign <= 0 ? CoreDecimal.zero : (tx.balance / sortableRate);
+  }
+
+  CoreDecimal sortableGetProfit(Map<String, dynamic> d) {
+    final tx = d['tx'] as TransactionsModel?;
+    if (tx == null) return CoreDecimal.zero;
+
+    final currentRate = sortableRate;
+    if (!tx.isFinalized && (tx.isClosed || tx.balance.sign == 0 || currentRate.sign == 0)) {
+      return CoreDecimal.zero;
+    }
+
+    final currentValue = d['_current'] ??= sortableGetCurrentValue(d);
+    final isActivePartial = !tx.isFinalized && tx.isPartial && !tx.isClosed && tx.balance.sign != 0;
+
+    final currentSrAmount = isActivePartial
+        ? (tx.rrAmount.sign == 0 ? CoreDecimal.zero : (tx.balance / tx.rrAmount) * tx.srAmount)
+        : tx.srAmount;
+
+    return currentValue - currentSrAmount;
+  }
+
+  CoreDecimal sortableGetProfitPercentage(Map<String, dynamic> d) {
+    final tx = d['tx'] as TransactionsModel?;
+    if (tx == null) return CoreDecimal.zero;
+
+    final currentRate = sortableRate;
+    if (!tx.isFinalized && (tx.isClosed || tx.balance.sign == 0 || currentRate.sign == 0)) {
+      return CoreDecimal.zero;
+    }
+
+    final profitLoss = d['_profit'] ??= sortableGetProfit(d);
+    if (profitLoss.sign == 0) return CoreDecimal.zero;
+
+    final isActivePartial = !tx.isFinalized && tx.isPartial && !tx.isClosed && tx.balance.sign != 0;
+    final currentSrAmount = isActivePartial
+        ? (tx.rrAmount.sign == 0 ? CoreDecimal.zero : (tx.balance / tx.rrAmount) * tx.srAmount)
+        : tx.srAmount;
+
+    if (currentSrAmount.sign == 0) return CoreDecimal.zero;
+    return (profitLoss / currentSrAmount) * CoreDecimal.fromInt(100);
   }
 }

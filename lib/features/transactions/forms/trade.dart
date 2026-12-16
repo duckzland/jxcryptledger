@@ -228,28 +228,16 @@ class _TransactionFormTradeState extends State<TransactionFormTrade> {
       helperText: 'Max: ${data?.srAmountTextRaw ?? "0.0"}',
       useMax: _isTakeProfit ? _compoundedProfit : balance,
       suffixText: symbol,
-      onChanged: (value) {
-        _srAmount = value;
-      },
+      onChanged: (value) => _srAmount = value,
     );
   }
 
   Widget _buildResultAmountField() {
-    return WidgetsFieldsAmount(
-      title: 'Amount',
-      helperText: 'e.g., 10.5',
-      onChanged: (value) {
-        _rrAmount = value;
-      },
-    );
+    return WidgetsFieldsAmount(title: 'Amount', helperText: 'e.g., 10.5', onChanged: (value) => _rrAmount = value);
   }
 
   Widget _buildResultCryptoField() {
-    return WidgetsFieldsCryptoSearch(
-      labelText: 'Coin',
-      initialValue: _selectedRrId,
-      onSelected: (id) => setState(() => _selectedRrId = id),
-    );
+    return WidgetsFieldsCryptoSearch(labelText: 'Coin', initialValue: _selectedRrId, onSelected: (id) => _selectedRrId = id);
   }
 
   Widget _buildNotesField() {
@@ -265,20 +253,14 @@ class _TransactionFormTradeState extends State<TransactionFormTrade> {
         WidgetsFieldsTextarea(
           title: 'New Trading Notes',
           helperText: 'Add trade-specific notes...',
-          onChanged: (value) {
-            setState(() => _noteEntry = value);
-          },
+          onChanged: (value) => _noteEntry = value,
         ),
       ],
     );
   }
 
   Widget _buildColorsField() {
-    return WidgetsFieldsAccentColors(
-      onChange: (value) {
-        setState(() => _accentColor = value);
-      },
-    );
+    return WidgetsFieldsAccentColors(onChange: (value) => _accentColor = value);
   }
 
   Widget _buildTimestampField() {
@@ -292,7 +274,7 @@ class _TransactionFormTradeState extends State<TransactionFormTrade> {
       initialDate: DateTime.now(),
       firstDate: firstDate,
       lastDate: DateTime.now(),
-      onSelected: (date) => setState(() => _selectedDate = date),
+      onSelected: (date) => _selectedDate = date,
     );
   }
 

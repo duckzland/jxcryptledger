@@ -227,9 +227,7 @@ class _TransactionFormEditState extends State<TransactionFormEdit> {
       suffixText: symbol,
       enabled: _isActive && _isEditable,
       helperText: 'e.g., 1.5',
-      onChanged: (value) {
-        _srAmount = value;
-      },
+      onChanged: (value) => _srAmount = value,
     );
   }
 
@@ -240,7 +238,7 @@ class _TransactionFormEditState extends State<TransactionFormEdit> {
       labelText: 'Coin',
       initialValue: data?.srId,
       enabled: isRoot && _isEditable,
-      onSelected: (id) => setState(() => _selectedSrId = id),
+      onSelected: (id) => _selectedSrId = id,
     );
   }
 
@@ -260,9 +258,7 @@ class _TransactionFormEditState extends State<TransactionFormEdit> {
       suffixText: symbol,
       enabled: _isEditable && (isRoot || _isActive),
       helperText: 'e.g., 10.5',
-      onChanged: (value) {
-        _rrAmount = value;
-      },
+      onChanged: (value) => _rrAmount = value,
     );
   }
 
@@ -273,7 +269,7 @@ class _TransactionFormEditState extends State<TransactionFormEdit> {
       labelText: 'Coin',
       initialValue: data?.rrId,
       enabled: _isEditable && (isRoot || _isActive),
-      onSelected: (id) => setState(() => _selectedRrId = id),
+      onSelected: (id) => _selectedRrId = id,
     );
   }
 
@@ -291,9 +287,7 @@ class _TransactionFormEditState extends State<TransactionFormEdit> {
           helperText: isRoot ? 'Edit purchase notes..' : 'Edit trading notes...',
           initialValue: notes,
           maxLines: hasGroupNotes ? 3 : 4,
-          onChanged: (value) {
-            setState(() => _noteEntry = value);
-          },
+          onChanged: (value) => _noteEntry = value,
         ),
 
         if (hasGroupNotes)
@@ -302,9 +296,7 @@ class _TransactionFormEditState extends State<TransactionFormEdit> {
             helperText: 'Edit group notes..',
             initialValue: groupNotes,
             maxLines: 2,
-            onChanged: (value) {
-              setState(() => _groupNoteEntry = value);
-            },
+            onChanged: (value) => _groupNoteEntry = value,
           ),
       ],
     );
@@ -320,12 +312,7 @@ class _TransactionFormEditState extends State<TransactionFormEdit> {
         initialColor = Color(parsedColor);
       }
     }
-    return WidgetsFieldsAccentColors(
-      initialValue: initialColor,
-      onChange: (value) {
-        setState(() => _accentColor = value);
-      },
-    );
+    return WidgetsFieldsAccentColors(initialValue: initialColor, onChange: (value) => _accentColor = value);
   }
 
   Widget _buildTimestampField() {
@@ -344,7 +331,7 @@ class _TransactionFormEditState extends State<TransactionFormEdit> {
       initialDate: initialDate,
       firstDate: firstDate,
       lastDate: DateTime.now().toLocal(),
-      onSelected: (date) => setState(() => _selectedDate = date),
+      onSelected: (date) => _selectedDate = date,
     );
   }
 

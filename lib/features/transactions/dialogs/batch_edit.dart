@@ -98,17 +98,7 @@ class _TransactionsDialogsBatchEditState extends State<TransactionsDialogsBatchE
     tableData = <Map<String, dynamic>>[];
 
     for (final tx in txs) {
-      final sourceSymbol = _cryptoController.getSymbol(tx.srId) ?? 'Unknown Coin';
-      final resultSymbol = _cryptoController.getSymbol(tx.rrId) ?? 'Unknown Coin';
-
-      tableData.add({
-        'date': tx.timestampAsFormattedDate,
-        'transaction': '${tx.srAmountTextRaw} $sourceSymbol → ${tx.rrAmountTextRaw} $resultSymbol',
-        'balance': '${tx.balanceTextRaw} $resultSymbol',
-        'status': tx.statusText,
-        'tx': tx,
-        'uuid': tx.uuid,
-      });
+      tableData.add({'tx': tx});
     }
 
     return tableData;
@@ -129,16 +119,19 @@ class _TransactionsDialogsBatchEditState extends State<TransactionsDialogsBatchE
   WidgetsTableRow tableBuildRow(Map<String, dynamic> row) {
     final tx = row['tx'] as TransactionsModel;
 
+    final sourceSymbol = _cryptoController.getSymbol(tx.srId) ?? 'Unknown Coin';
+    final resultSymbol = _cryptoController.getSymbol(tx.rrId) ?? 'Unknown Coin';
+
     return WidgetsTableRow(
-      selected: selectableIsSelected(row['uuid']),
+      selected: selectableIsSelected(tx.uuid),
       onSelectChanged: (v) {
-        selectableSetSelected(row['uuid'], v!);
+        selectableSetSelected(tx.uuid, v!);
       },
       cells: [
-        WidgetsWithTooltip(WidgetsTextSelectable(row['date'] ?? ''), tx.noteText, tx.meta['accent_color']),
-        WidgetsTextSelectable(row['transaction'] ?? ''),
-        WidgetsTextSelectable(row['balance'] ?? ''),
-        Text(row['status'] ?? ''),
+        WidgetsWithTooltip(WidgetsTextSelectable(tx.timestampAsFormattedDate), tx.noteText, tx.meta['accent_color']),
+        WidgetsTextSelectable('${tx.srAmountTextRaw} $sourceSymbol → ${tx.rrAmountTextRaw} $resultSymbol'),
+        WidgetsTextSelectable('${tx.balanceTextRaw} $resultSymbol'),
+        Text(tx.statusText),
       ],
     );
   }
@@ -161,8 +154,8 @@ class _TransactionsDialogsBatchEditState extends State<TransactionsDialogsBatchE
           empty: Center(
             child: Text("No transactions available", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
           ),
-          isAllSelected: selectableIsAllSelected(() => tableData.map((r) => r['uuid'] as String)),
-          onSelectAll: selectableOnSelectAll(() => tableData.map((r) => r['uuid'] as String)),
+          isAllSelected: selectableIsAllSelected(() => tableData.map((r) => (r['tx'] as TransactionsModel).uuid)),
+          onSelectAll: selectableOnSelectAll(() => tableData.map((r) => (r['tx'] as TransactionsModel).uuid)),
           columns: tableColumns,
           rows: rows,
         ),
@@ -244,7 +237,7 @@ class _TransactionsDialogsBatchEditState extends State<TransactionsDialogsBatchE
       initialValue: _noteEntry,
       enabled: !_isProcessing,
       onChanged: (value) {
-        setState(() => _noteEntry = value);
+        _noteEntry = value;
       },
     );
   }
@@ -254,7 +247,7 @@ class _TransactionsDialogsBatchEditState extends State<TransactionsDialogsBatchE
       initialValue: _accentColor,
       enabled: !_isProcessing,
       onChange: (value) {
-        setState(() => _accentColor = value);
+        _accentColor = value;
       },
     );
   }

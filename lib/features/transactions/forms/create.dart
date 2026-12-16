@@ -189,49 +189,27 @@ class _TransactionFormCreateState extends State<TransactionFormCreate> {
   }
 
   Widget _buildSourceAmountField() {
-    return WidgetsFieldsAmount(
-      title: 'Amount',
-      helperText: 'e.g., 1.5',
-      onChanged: (value) {
-        _srAmount = value;
-      },
-    );
+    return WidgetsFieldsAmount(title: 'Amount', helperText: 'e.g., 1.5', onChanged: (value) => _srAmount = value);
   }
 
   Widget _buildSourceCryptoField() {
-    return WidgetsFieldsCryptoSearch(labelText: 'Coin', initialValue: null, onSelected: (id) => setState(() => _selectedSrId = id));
+    return WidgetsFieldsCryptoSearch(labelText: 'Coin', initialValue: null, onSelected: (id) => _selectedSrId = id);
   }
 
   Widget _buildResultAmountField() {
-    return WidgetsFieldsAmount(
-      title: 'Amount',
-      helperText: 'e.g., 10.5',
-      onChanged: (value) {
-        _rrAmount = value;
-      },
-    );
+    return WidgetsFieldsAmount(title: 'Amount', helperText: 'e.g., 10.5', onChanged: (value) => _rrAmount = value);
   }
 
   Widget _buildResultCryptoField() {
-    return WidgetsFieldsCryptoSearch(labelText: 'Coin', initialValue: null, onSelected: (id) => setState(() => _selectedRrId = id));
+    return WidgetsFieldsCryptoSearch(labelText: 'Coin', initialValue: null, onSelected: (id) => _selectedRrId = id);
   }
 
   Widget _buildNotesField() {
-    return WidgetsFieldsTextarea(
-      title: 'Purchase Notes',
-      helperText: 'Add notes..',
-      onChanged: (value) {
-        setState(() => _noteEntry = value);
-      },
-    );
+    return WidgetsFieldsTextarea(title: 'Purchase Notes', helperText: 'Add notes..', onChanged: (value) => _noteEntry = value);
   }
 
   Widget _buildColorsField() {
-    return WidgetsFieldsAccentColors(
-      onChange: (value) {
-        setState(() => _accentColor = value);
-      },
-    );
+    return WidgetsFieldsAccentColors(onChange: (value) => _accentColor = value);
   }
 
   Widget _buildTimestampField() {
@@ -242,7 +220,7 @@ class _TransactionFormCreateState extends State<TransactionFormCreate> {
       initialDate: currentDate,
       firstDate: DateTime(2000),
       lastDate: currentDate,
-      onSelected: (date) => setState(() => _selectedDate = date),
+      onSelected: (date) => _selectedDate = date,
     );
   }
 

@@ -94,13 +94,9 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
         TransactionsMixinsActions,
         TransactionsMixinsFlags {
   final _calc = TransactionCalculation();
-  final Map<String, CoreDecimal> _capitalCache = {};
-  final Map<String, CoreDecimal> _compoundCache = {};
 
   late String _sourceSymbol;
   late String _resultSymbol;
-
-  late final CryptosController _cryptosController;
 
   CoreDecimal _currentRate = CoreDecimal.zero;
   CoreDecimal _averageRate = CoreDecimal.zero;
@@ -187,9 +183,9 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
 
     _txsVersion = txController.version;
 
-    _cryptosController = CoreLocator.getit<CryptosController>();
-    _sourceSymbol = _cryptosController.getSymbol(widget.srid) ?? 'Unknown Coin';
-    _resultSymbol = _cryptosController.getSymbol(widget.rrid) ?? 'Unknown Coin';
+    crxController = CoreLocator.getit<CryptosController>();
+    _sourceSymbol = crxController.getSymbol(widget.srid) ?? 'Unknown Coin';
+    _resultSymbol = crxController.getSymbol(widget.rrid) ?? 'Unknown Coin';
 
     checkForClosable();
     checkForDeletable();
@@ -246,9 +242,6 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
     checkForRefundable();
     checkForUpdatable();
 
-    _capitalCache.clear();
-    _compoundCache.clear();
-
     _calculateProfitLoss();
     tablePopulateData();
     sortableApplySorting();
@@ -280,86 +273,29 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
     }
   }
 
+  @override
+  void sortableApplySorting({bool pauseRefresh = false}) {
+    sortableRate = _customRate ?? effectiveMarketRate ?? CoreDecimal.zero;
+    sortableRateIsReversed = _isReversed;
+
+    super.sortableApplySorting(pauseRefresh: pauseRefresh);
+  }
+
   List<Map<String, dynamic>> tablePopulateData() {
     tableData = <Map<String, dynamic>>[];
+    sortableRate = _customRate ?? effectiveMarketRate ?? CoreDecimal.zero;
+    sortableRateIsReversed = _isReversed;
 
     if (_isOpen == false) {
       return tableData;
     }
 
-    final currentRate = _customRate ?? effectiveMarketRate ?? CoreDecimal.zero;
-    final hasRate = currentRate != CoreDecimal.zero;
-    final txsMap = txController.getIndexedMap();
-    final txsByParent = txController.getIndexedParentMap();
-    final txsByRoot = txController.getIndexedRootMap();
-
     for (final tx in txs) {
-      final branchMap = txsByRoot[tx.rid] ?? txsMap;
-      final capitalUsed = _capitalCache[tx.tid] ??= _calc.totalCapitalUsed(
-        tx,
-        txsMap: branchMap.isEmpty ? txsMap : branchMap,
-        txsByParent: txsByParent,
-      );
-
-      CoreDecimal rowRate = currentRate;
-      CoreDecimal currentValue = CoreDecimal.zero;
-      CoreDecimal profitLoss = CoreDecimal.zero;
-      CoreDecimal currentSrAmount = tx.srAmount;
-      CoreDecimal profitLossPercentage = CoreDecimal.zero;
-      CoreDecimal compoundedGain = CoreDecimal.zero;
-
-      double profitLevel = 0;
-      double gainLevel = 0;
-
-      if (tx.isFinalized) {
-        profitLoss = CoreDecimal.zero;
-        profitLevel = 0;
-        rowRate = tx.rate;
-        currentValue = tx.balance;
-      } else if (hasRate && tx.balance.sign != 0 && !tx.isClosed) {
-        if (tx.isPartial) {
-          currentSrAmount = tx.rrAmount.sign == 0 ? CoreDecimal.zero : (tx.balance / tx.rrAmount) * tx.srAmount;
-        }
-
-        currentValue = _isReversed ? (tx.balance * currentRate) : (currentRate.sign <= 0 ? CoreDecimal.zero : (tx.balance / currentRate));
-        profitLoss = currentValue - currentSrAmount;
-        profitLossPercentage = currentSrAmount.sign == 0 ? CoreDecimal.zero : (profitLoss / currentSrAmount) * CoreDecimal.fromInt(100);
-
-        if (profitLoss > CoreDecimal.zero) {
-          profitLevel = 1;
-        } else if (profitLoss < CoreDecimal.zero) {
-          profitLevel = -1;
-        }
-
-        compoundedGain = _compoundCache[tx.tid] ??= _calc.totalCompoundedProfitLoss(tx, txsMap: branchMap);
-
-        if (compoundedGain > CoreDecimal.zero) {
-          gainLevel = 1;
-        } else if (profitLoss < CoreDecimal.zero) {
-          gainLevel = -1;
-        }
-      }
-
-      final root = tx.isRoot ? tx : txsMap[tx.rid] ?? txController.getRoot(tx);
-      final rootSymbol = _cryptosController.getSymbol(root?.srId ?? 0);
-
       if (!_hasCapital) {
-        _hasCapital = capitalUsed > CoreDecimal.zero;
+        _hasCapital = txController.getCapitalUsed(tx) > CoreDecimal.zero;
       }
 
-      tableData.add({
-        'profitLevel': profitLevel,
-        'gainLevel': gainLevel,
-        'rateRaw': !hasRate ? null : rowRate,
-        'tx': tx,
-
-        '_current': currentValue,
-        '_profit': profitLoss,
-        '_profitPercentage': profitLossPercentage,
-        '_capitalUsed': capitalUsed,
-        '_capitalSymbol': rootSymbol,
-        '_compound': compoundedGain,
-      });
+      tableData.add({'tx': tx});
     }
 
     return tableData;
@@ -454,6 +390,30 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
     final tx = row['tx'] as TransactionsModel;
     final canSelect = tx.isActive || tx.isPartial;
 
+    sortableRate = _customRate ?? effectiveMarketRate ?? CoreDecimal.zero;
+    sortableRateIsReversed = _isReversed;
+
+    row['_compound'] = sortableGetCompound(row);
+    row['_capitalSymbol'] = sortableGetCapitalSymbol(row);
+    row['_capitalUsed'] = sortableGetCapitalUsed(row);
+    row['_current'] = sortableGetCurrentValue(row);
+    row['_profit'] = sortableGetProfit(row);
+    row['_profitPercentage'] = sortableGetProfitPercentage(row);
+
+    double pl = 0.0;
+    if (row['_profit'] > CoreDecimal.zero) {
+      pl = 1.0;
+    } else if (row['_profit'] < CoreDecimal.zero) {
+      pl = -1.0;
+    }
+
+    double gl = 0.0;
+    if (row['_compound'] > CoreDecimal.zero) {
+      gl = 1.0;
+    } else if (row['_compound'] < CoreDecimal.zero) {
+      gl = -1.0;
+    }
+
     List<Widget> cells = [
       WidgetsWithTooltip(WidgetsTextSelectable(tx.timestampAsFormattedDate), tx.noteText, tx.meta['accent_color']),
 
@@ -472,39 +432,39 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
         WidgetsTextSelectable(_isReversed ? tx.rateReversedText : tx.rateText),
 
         WidgetsTextBalance(
-          text: row['rate'] ??= (row['rateRaw'] == null || row['rateRaw'] == CoreDecimal.zero) ? '-' : row['rateRaw'].toStringFormatted(),
-          value: row['profitLevel'],
+          text: row['rate'] ??= (sortableRate == CoreDecimal.zero) ? '-' : sortableRate.toStringFormatted(),
+          value: pl,
           hidePrefix: true,
         ),
 
         WidgetsTextBalance(
-          text: row['value'] ??= (row['rateRaw'] == null || row['_current'] == CoreDecimal.zero)
+          text: row['value'] ??= (sortableRate == CoreDecimal.zero || row['_current'] == CoreDecimal.zero)
               ? '-'
               : row['_current'].toStringFormatted(),
-          value: row['profitLevel'],
+          value: pl,
           hidePrefix: true,
         ),
 
         WidgetsTextBalance(
-          text: row['profitLoss'] ??= (row['rateRaw'] == null || row['_profit'] == CoreDecimal.zero)
+          text: row['profitLoss'] ??= (sortableRate == CoreDecimal.zero || row['_profit'] == CoreDecimal.zero)
               ? '-'
               : row['_profit'].toStringFormatted(),
-          value: row['profitLevel'],
+          value: pl,
           hidePrefix: true,
         ),
 
         WidgetsTextBalance(
-          text: row['profitLossPercentage'] ??= (row['rateRaw'] == null || row['_profitPercentage'] == CoreDecimal.zero)
+          text: row['profitLossPercentage'] ??= (sortableRate == CoreDecimal.zero || row['_profitPercentage'] == CoreDecimal.zero)
               ? '-'
               : row['_profitPercentage'].toStringFormatted(maxDecimals: 2, limitDecimals: 4),
-          value: row['profitLevel'],
+          value: pl,
           hidePrefix: true,
         ),
 
         if (_isCompound)
           WidgetsTextBalance(
             text: row['compound'] ??= (row['_compound'] == CoreDecimal.zero) ? '-' : row['_compound'].toStringFormatted(),
-            value: row['gainLevel'],
+            value: gl,
             hidePrefix: true,
           ),
       ];
@@ -527,7 +487,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
           TransactionsWidgetsButtonsAction(
             parentContext: context,
             tx: tx,
-            cryptosController: _cryptosController,
+            cryptosController: crxController,
             txController: txController,
             isTradable: fxsIsTradable(tx),
             isClosable: fxsIsClosable(tx),
@@ -747,13 +707,11 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
       return !tx.isFinalized;
     }).toList();
 
-    final txsMap = txController.getIndexedMap();
-
     _totalGain = CoreDecimal.zero;
     _isCompound = false;
 
     for (final tx in atxs) {
-      final gain = _compoundCache[tx.tid] ??= _calc.totalCompoundedProfitLoss(tx, txsMap: txsMap);
+      final gain = txController.getCompoundedGain(tx);
       if (gain != CoreDecimal.zero) {
         _totalGain = (_totalGain + gain);
         _isCompound = true;

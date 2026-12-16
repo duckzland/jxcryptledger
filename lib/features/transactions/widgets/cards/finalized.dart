@@ -27,7 +27,6 @@ import '../../mixins/flags.dart';
 import '../../mixins/sortable_table.dart';
 
 import '../../controller.dart';
-import '../../calculations.dart';
 import '../../model.dart';
 
 import '../buttons/action.dart';
@@ -82,10 +81,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
         TransactionsMixinsSortableTable<TransactionsWidgetsCardsFinalized>,
         TransactionsMixinsActions,
         TransactionsMixinsFlags {
-  final TransactionCalculation _calc = TransactionCalculation();
   final Map<String, CoreDecimal> _capitalCache = {};
-
-  CryptosController get _cryptosController => CoreLocator.getit<CryptosController>();
 
   List<String> _finalizedBalance = [];
   List<String> _finalizedCapital = [];
@@ -112,6 +108,8 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
     super.initState();
 
     txController = CoreLocator.getit<TransactionsController>();
+    crxController = CoreLocator.getit<CryptosController>();
+
     _txsVersion = txController.version;
 
     txs = widget.transactions;
@@ -177,32 +175,8 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
       return tableData;
     }
 
-    final txsMap = txController.getIndexedMap();
-    final txsByParent = txController.getIndexedParentMap();
-    final txsByRoot = txController.getIndexedRootMap();
-
     for (final tx in txs) {
-      final sourceCoinSymbol = _cryptosController.getSymbol(tx.srId);
-      final resultCoinSymbol = _cryptosController.getSymbol(tx.rrId);
-      final branchMap = txsByRoot[tx.rid] ?? txsMap;
-
-      final capitalUsed = _capitalCache[tx.tid] ??= _calc.totalCapitalUsed(
-        tx,
-        txsMap: branchMap.isEmpty ? txsMap : branchMap,
-        txsByParent: txsByParent,
-      );
-
-      final root = tx.isRoot ? tx : txsMap[tx.rid] ?? txController.getRoot(tx);
-      final rootSymbol = _cryptosController.getSymbol(root?.srId ?? 0);
-
-      tableData.add({
-        'tx': tx,
-
-        '_sourceSymbol': sourceCoinSymbol,
-        '_resultSymbol': resultCoinSymbol,
-        '_capitalUsed': capitalUsed,
-        '_capitalSymbol': rootSymbol,
-      });
+      tableData.add({'tx': tx, '_sourceSymbol': crxController.getSymbol(tx.srId), '_resultSymbol': crxController.getSymbol(tx.rrId)});
     }
 
     return tableData;
@@ -232,6 +206,9 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
 
   WidgetsTableRow tableBuildRow(Map<String, dynamic> row) {
     final tx = row['tx'] as TransactionsModel;
+
+    row['_capitalSymbol'] = sortableGetCapitalSymbol(row);
+    row['_capitalUsed'] = sortableGetCapitalUsed(row);
 
     return WidgetsTableRow(
       key: ValueKey(tx.uuid),
@@ -266,7 +243,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
           parentContext: context,
           key: Key("action-${tx.uuid}"),
           tx: tx,
-          cryptosController: _cryptosController,
+          cryptosController: crxController,
           txController: txController,
           isTradable: fxsIsTradable(tx),
           isClosable: fxsIsClosable(tx),
@@ -332,7 +309,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
           padding: EdgeInsets.only(top: 5),
           child: WidgetsHeader(
             key: Key("title-${widget.id}"),
-            title: _cryptosController.getSymbol(widget.id) ?? 'Unknown Coin',
+            title: crxController.getSymbol(widget.id) ?? 'Unknown Coin',
             subtitle: 'Coin ID: ${widget.id}',
           ),
         ),
@@ -362,7 +339,6 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
 
   List<String> _populateCapital(List<String> txsIds) {
     final txsMap = txController.getIndexedMap();
-    final txsByParent = txController.getIndexedParentMap();
     final data = {};
     final List<TransactionsModel> stxs = [];
 
@@ -378,8 +354,8 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
       if (ctx == null) continue;
 
       final used = _capitalCache[tx.tid] ??= tx.isRoot
-          ? tx.srAmount * (tx.balance >= tx.rrAmount ? CoreDecimal.one : (tx.balance / tx.rrAmount))
-          : _calc.totalCapitalUsed(tx, txsMap: txsMap, txsByParent: txsByParent);
+          ? tx.srAmount * ((tx.rrAmount.sign <= 0 || tx.balance >= tx.rrAmount) ? CoreDecimal.one : (tx.balance / tx.rrAmount))
+          : txController.getCapitalUsed(tx);
 
       data[ctx.srId] = (data[ctx.srId] ?? CoreDecimal.zero) + used;
     }
@@ -387,7 +363,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
     List<String> result = [];
     for (final entry in data.entries) {
       if (entry.value <= CoreDecimal.zero) continue;
-      final symbol = _cryptosController.getSymbol(entry.key) ?? 'Unknown Coin';
+      final symbol = crxController.getSymbol(entry.key) ?? 'Unknown Coin';
       result.add("${entry.value.toStringFormatted()} $symbol");
     }
 
@@ -411,7 +387,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
 
     List<String> result = [];
     for (final entry in data.entries) {
-      final symbol = _cryptosController.getSymbol(entry.key) ?? 'Unknown Coin';
+      final symbol = crxController.getSymbol(entry.key) ?? 'Unknown Coin';
       result.add("${entry.value.toStringFormatted()} $symbol");
     }
 
