@@ -297,6 +297,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
             empty: Center(
               child: Text("No transactions available", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
             ),
+            isAllSelected: selectableHasSelectedRows,
             onSelectAll: (bool? selected) {
               selectableOnSelectAll(() => tableData.map((tx) => tx.uuid))(selected);
               _updateField();

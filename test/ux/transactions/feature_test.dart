@@ -4,7 +4,7 @@ import 'package:get_it/get_it.dart';
 import 'package:jxledger/features/cryptos/controller.dart';
 import 'package:jxledger/features/rates/controller.dart';
 import 'package:jxledger/features/transactions/controller.dart';
-import 'package:jxledger/features/transactions/mixins/flags.dart';
+import 'package:jxledger/features/transactions/mixins/capabilities.dart';
 import 'package:jxledger/features/transactions/model.dart';
 import 'package:jxledger/features/transactions/page.dart';
 import 'package:jxledger/features/transactions/screens/active.dart';
@@ -19,7 +19,7 @@ import 'package:jxledger/system/settings/states.dart';
 import '../../faker/controllers.dart';
 import '../../units/transactions/support.dart';
 
-class _FlagsHarness with TransactionsMixinsFlags {}
+class _FlagsHarness with TransactionsMixinsCapabilities {}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -119,8 +119,8 @@ void main() {
 
     final flags = _FlagsHarness()..txController = ctx.controller;
 
-    expect(flags.fxsIsTradable(tree.leaf), isTrue);
-    expect(flags.fxsIsClosable(tree.leaf), isTrue);
-    expect(flags.fxsHasLeaf(tree.leaf), isFalse);
+    expect(flags.txController.isTradable(tree.leaf), isTrue);
+    expect(flags.txController.isClosable(tree.leaf), isTrue);
+    expect(flags.txController.hasLeaf(tree.leaf), isFalse);
   });
 }

@@ -9,7 +9,6 @@ import '../../../widgets/panel.dart';
 import '../../../widgets/virtualized/tree.dart';
 import '../../cryptos/controller.dart';
 import '../helper.dart';
-import '../mixins/flags.dart';
 import '../widgets/cards/tree.dart';
 import '../controller.dart';
 import '../model.dart';
@@ -26,8 +25,10 @@ class TransactionHistory extends StatefulWidget {
 }
 
 class _TransactionHistoryState extends State<TransactionHistory>
-    with MixinsState, MixinsScrollToGroup<TransactionHistory, TransactionsModel>, TransactionsMixinsFlags {
-  CryptosController get _cryptosController => CoreLocator.getit<CryptosController>();
+    with MixinsState, MixinsScrollToGroup<TransactionHistory, TransactionsModel> {
+  CryptosController get crxController => CoreLocator.getit<CryptosController>();
+  TransactionsController get txController => CoreLocator.getit<TransactionsController>();
+
   late List<TransactionsModel> txs;
 
   Map<String, int> _cacheDepth = const {};
@@ -42,7 +43,6 @@ class _TransactionHistoryState extends State<TransactionHistory>
   @override
   void initState() {
     super.initState();
-    txController = CoreLocator.getit<TransactionsController>();
 
     _sortMode = widget.sortMode;
     _txsVersion = txController.version;
@@ -78,7 +78,7 @@ class _TransactionHistoryState extends State<TransactionHistory>
         var hasChanged = false;
 
         for (final tx in widget.transactions) {
-          if (fxsHasLeaf(tx)) {
+          if (txController.hasLeaf(tx)) {
             matchCount++;
             if (!_collapsedIds.contains(tx.tid)) {
               hasChanged = true;
@@ -94,7 +94,7 @@ class _TransactionHistoryState extends State<TransactionHistory>
         if (hasChanged) {
           _collapsedIds
             ..clear()
-            ..addAll(widget.transactions.where((tx) => fxsHasLeaf(tx)).map((tx) => tx.tid));
+            ..addAll(widget.transactions.where((tx) => txController.hasLeaf(tx)).map((tx) => tx.tid));
           txs = _processTx();
         }
         return;
@@ -156,16 +156,16 @@ class _TransactionHistoryState extends State<TransactionHistory>
             child: TransactionsWidgetsCardsTree(
               key: ValueKey(tx.tid),
               tx: tx,
-              isTradable: fxsIsTradable(tx),
-              isClosable: fxsIsClosable(tx),
-              isDeletable: fxsIsDeletable(tx),
-              isUpdatable: fxsIsUpdatable(tx),
-              isRefundable: fxsIsRefundable(tx),
-              isFinalizable: fxsIsFinalizable(tx),
-              hasLeaf: fxsHasLeaf(tx),
-              hasTradeableLeaf: fxsHasTradeableLeaf(tx),
+              isTradable: txController.isTradable(tx),
+              isClosable: txController.isClosable(tx),
+              isDeletable: txController.isDeletable(tx),
+              isUpdatable: txController.isUpdatable(tx),
+              isRefundable: txController.isRefundable(tx),
+              isFinalizable: txController.isFinalizable(tx),
+              hasLeaf: txController.hasLeaf(tx),
+              hasTradeableLeaf: txController.hasTradeableLeaf(tx),
               onAction: widget.onStatusChanged,
-              onToggleExpand: fxsHasLeaf(tx) ? () => _toggleNode(tx.tid) : null,
+              onToggleExpand: txController.hasLeaf(tx) ? () => _toggleNode(tx.tid) : null,
             ),
           );
         },
@@ -187,8 +187,8 @@ class _TransactionHistoryState extends State<TransactionHistory>
     int compareTx(TransactionsModel a, TransactionsModel b) {
       switch (_sortMode) {
         case 0:
-          final aSr = _cryptosController.getSymbol(a.srId) ?? a.srId.toString();
-          final bSr = _cryptosController.getSymbol(b.srId) ?? b.srId.toString();
+          final aSr = crxController.getSymbol(a.srId) ?? a.srId.toString();
+          final bSr = crxController.getSymbol(b.srId) ?? b.srId.toString();
           return aSr.compareTo(bSr);
         case 1:
           return a.sanitizedTimestamp.compareTo(b.sanitizedTimestamp);

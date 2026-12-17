@@ -1,21 +1,12 @@
-import '../../core/decimal.dart';
 import '../../core/log.dart';
-import 'calculations.dart';
 import 'model.dart';
 
 class TransactionsIndex {
   final Map<String, TransactionsModel> Function() _sourceExtractor;
 
-  final _calc = TransactionCalculation();
-
   Map<String, TransactionsModel>? _byTid;
   Map<String, List<TransactionsModel>>? _byPid;
   Map<String, Map<String, TransactionsModel>>? _byRid;
-
-  final Map<String, CoreDecimal> _compoundCache = {};
-  final Map<String, CoreDecimal> _capitalCache = {};
-
-  final Map<String, int> _flagsCache = {};
 
   TransactionsIndex(this._sourceExtractor);
 
@@ -40,10 +31,6 @@ class TransactionsIndex {
     _byTid = null;
     _byPid = null;
     _byRid = null;
-
-    _compoundCache.clear();
-    _capitalCache.clear();
-    _flagsCache.clear();
   }
 
   void update(TransactionsModel tx) {
@@ -53,10 +40,6 @@ class TransactionsIndex {
 
     (_byRid![tx.isRoot ? tx.tid : tx.rid] ??= <String, TransactionsModel>{})[tx.tid] = tx;
     (_byPid![tx.pid] ??= <TransactionsModel>[]).add(tx);
-
-    _capitalCache.clear();
-    _compoundCache.clear();
-    _flagsCache.clear();
   }
 
   void remove(TransactionsModel tx) {
@@ -69,10 +52,6 @@ class TransactionsIndex {
     final tx = _byTid!.remove(tid);
     final ridGroup = _byRid!.remove(tid);
     final pidChildren = _byPid!.remove(tid);
-
-    _capitalCache.clear();
-    _compoundCache.clear();
-    _flagsCache.clear();
 
     final toClean = <TransactionsModel>[?tx, ...?ridGroup?.values, ...?pidChildren];
 
@@ -114,10 +93,6 @@ class TransactionsIndex {
     _byPid = children;
     _byRid = roots;
 
-    _capitalCache.clear();
-    _compoundCache.clear();
-    _flagsCache.clear();
-
     logln("Generating tx indexes", "INDEXING");
   }
 
@@ -125,27 +100,5 @@ class TransactionsIndex {
     if (!isInitialized) {
       generate();
     }
-  }
-
-  CoreDecimal getCompoundedGain(TransactionsModel tx) {
-    final rootId = tx.isRoot ? tx.tid : tx.rid;
-    final branchMap = byRid[rootId] ?? byTid;
-
-    return _compoundCache[tx.tid] ??= _calc.totalCompoundedProfitLoss(tx, txsMap: branchMap);
-  }
-
-  CoreDecimal getCapitalUsed(TransactionsModel tx) {
-    final rootId = tx.isRoot ? tx.tid : tx.rid;
-    final branchMap = byRid[rootId];
-
-    return _capitalCache[tx.tid] ??= _calc.totalCapitalUsed(
-      tx,
-      txsMap: (branchMap == null || branchMap.isEmpty) ? byTid : branchMap,
-      txsByParent: byPid,
-    );
-  }
-
-  int getFlags(TransactionsModel tx, int Function(TransactionsModel tx) computeMask) {
-    return _flagsCache[tx.tid] ??= computeMask(tx);
   }
 }

@@ -18,7 +18,6 @@ import '../mixins/sortable_table.dart';
 import '../widgets/buttons/action.dart';
 import '../widgets/status_text.dart';
 import '../dialogs/details.dart';
-import '../mixins/flags.dart';
 import '../model.dart';
 import '../controller.dart';
 
@@ -40,9 +39,7 @@ class _TransactionsJournalViewState extends State<TransactionsJournalView>
         AutomaticKeepAliveClientMixin,
         MixinsSortableTable<TransactionsJournalView, TransactionsModel>,
         MixinsScrollToTable<TransactionsJournalView, TransactionsModel>,
-        TransactionsMixinsSortableTable<TransactionsJournalView, TransactionsModel>,
-        TransactionsMixinsFlags {
-  CryptosController get _cryptosController => CoreLocator.getit<CryptosController>();
+        TransactionsMixinsSortableTable<TransactionsJournalView, TransactionsModel> {
   late List<TransactionsModel> txs;
 
   int _filterMode = 0;
@@ -66,6 +63,7 @@ class _TransactionsJournalViewState extends State<TransactionsJournalView>
     _filterMode = widget.filterMode;
 
     txController = CoreLocator.getit<TransactionsController>();
+    crxController = CoreLocator.getit<CryptosController>();
 
     _txsVersion = txController.version;
 
@@ -110,7 +108,7 @@ class _TransactionsJournalViewState extends State<TransactionsJournalView>
     _txsVersion = txController.version;
 
     tablePopulateData();
-    sortableApplySorting();
+    sortableApplySorting(pauseRefresh: true);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final ntx = txController.findNew(oldItems: oldWidget.transactions, newItems: widget.transactions);
@@ -140,8 +138,8 @@ class _TransactionsJournalViewState extends State<TransactionsJournalView>
   }
 
   WidgetsTableRow tableBuildRow(TransactionsModel tx) {
-    final sourceSymbol = _cryptosController.getSymbol(tx.srId) ?? 'Unknown Coin';
-    final resultSymbol = _cryptosController.getSymbol(tx.rrId) ?? 'Unknown Coin';
+    final sourceSymbol = crxController.getSymbol(tx.srId) ?? 'Unknown Coin';
+    final resultSymbol = crxController.getSymbol(tx.rrId) ?? 'Unknown Coin';
 
     return WidgetsTableRow(
       key: ValueKey(tx.uuid),
@@ -167,16 +165,16 @@ class _TransactionsJournalViewState extends State<TransactionsJournalView>
             TransactionsWidgetsButtonsAction(
               parentContext: context,
               tx: tx,
-              cryptosController: _cryptosController,
+              cryptosController: crxController,
               txController: txController,
-              isTradable: fxsIsTradable(tx),
-              isClosable: fxsIsClosable(tx),
-              isDeletable: fxsIsDeletable(tx),
-              isUpdatable: fxsIsUpdatable(tx),
-              isRefundable: fxsIsRefundable(tx),
-              isFinalizable: fxsIsFinalizable(tx),
-              hasLeaf: fxsHasLeaf(tx),
-              hasTradeableLeaf: fxsHasTradeableLeaf(tx),
+              isTradable: txController.isTradable(tx),
+              isClosable: txController.isClosable(tx),
+              isDeletable: txController.isDeletable(tx),
+              isUpdatable: txController.isUpdatable(tx),
+              isRefundable: txController.isRefundable(tx),
+              isFinalizable: txController.isFinalizable(tx),
+              hasLeaf: txController.hasLeaf(tx),
+              hasTradeableLeaf: txController.hasTradeableLeaf(tx),
               onAction: widget.onStatusChanged,
               maxVisible: 0,
             ),

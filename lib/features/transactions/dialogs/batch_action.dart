@@ -40,8 +40,8 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
         MixinsTable<TransactionsDialogsBatchAction, TransactionsModel>,
         MixinsSelectableTable<TransactionsDialogsBatchAction, TransactionsModel>,
         MixinsRateable<TransactionsDialogsBatchAction> {
-  CryptosController get _cryptoController => CoreLocator.getit<CryptosController>();
-  TransactionsController get _txController => CoreLocator.getit<TransactionsController>();
+  CryptosController get crxController => CoreLocator.getit<CryptosController>();
+  TransactionsController get txController => CoreLocator.getit<TransactionsController>();
 
   late List<TransactionsModel> txs;
 
@@ -71,11 +71,11 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
   void initState() {
     super.initState();
 
-    txs = List<TransactionsModel>.from(widget.transactions ?? []);
+    final bool Function(TransactionsModel) predicate;
 
     switch (widget.mode) {
       case TransactionsBatchActionMode.close:
-        txs.removeWhere((tx) => !_txController.isClosable(tx));
+        predicate = txController.isClosable;
         title = "Closing Transactions";
         emptyMessage = "No transactions to close";
         buttonLabel = "Close";
@@ -88,7 +88,7 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
         break;
 
       case TransactionsBatchActionMode.finalize:
-        txs.removeWhere((tx) => !_txController.isFinalizable(tx));
+        predicate = txController.isFinalizable;
         title = "Finalizing Transactions";
         emptyMessage = "No transactions to finalize";
         buttonLabel = "Finalize";
@@ -101,7 +101,7 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
         break;
 
       case TransactionsBatchActionMode.delete:
-        txs.removeWhere((tx) => !_txController.isDeletable(tx));
+        predicate = txController.isDeletable;
         title = "Deleting Transactions";
         emptyMessage = "No transactions to delete";
         buttonLabel = "Delete";
@@ -114,7 +114,7 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
         break;
 
       case TransactionsBatchActionMode.refund:
-        txs.removeWhere((tx) => !_txController.isRefundable(tx));
+        predicate = txController.isRefundable;
         title = "Refunding Transactions";
         emptyMessage = "No transactions to refund";
         buttonLabel = "Refund";
@@ -127,9 +127,22 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
         break;
     }
 
-    for (final tx in txs) {
-      selectableSetSelected(tx.uuid, true, refresh: false);
+    final source = widget.transactions;
+    final filtered = <TransactionsModel>[];
+    final selectedUuids = <String>[];
+
+    if (source != null) {
+      for (var i = 0; i < source.length; i++) {
+        final tx = source[i];
+        if (!predicate(tx)) continue;
+
+        filtered.add(tx);
+        selectedUuids.add(tx.uuid);
+      }
     }
+
+    txs = filtered;
+    selectableSetRowsSelected(selectedUuids, true, refresh: false);
 
     tableBuildColumns();
     tablePopulateData();
@@ -158,8 +171,8 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
   }
 
   WidgetsTableRow tableBuildRow(TransactionsModel tx) {
-    final sourceSymbol = _cryptoController.getSymbol(tx.srId) ?? 'Unknown Coin';
-    final resultSymbol = _cryptoController.getSymbol(tx.rrId) ?? 'Unknown Coin';
+    final sourceSymbol = crxController.getSymbol(tx.srId) ?? 'Unknown Coin';
+    final resultSymbol = crxController.getSymbol(tx.rrId) ?? 'Unknown Coin';
 
     return WidgetsTableRow(
       key: ValueKey(tx.uuid),
@@ -193,7 +206,7 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
           empty: Center(
             child: Text("No transactions available", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
           ),
-          isAllSelected: selectableIsAllSelected(() => tableData.map((tx) => tx.uuid)),
+          isAllSelected: selectableHasSelectedRows,
           onSelectAll: selectableOnSelectAll(() => tableData.map((tx) => tx.uuid)),
           columns: tableColumns,
           rows: rows,
@@ -317,7 +330,7 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
       }
     }
 
-    await _txController.batchOperation(ops);
+    await txController.batchOperation(ops);
 
     for (final tx in ops.succeededTags<TransactionsModel>()) {
       txs.remove(tx);

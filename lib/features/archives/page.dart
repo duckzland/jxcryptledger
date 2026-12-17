@@ -85,7 +85,7 @@ class _ArchivesPageState extends State<ArchivesPage>
 
     tableBuildColumns();
     tablePopulateData();
-    sortableApplySorting();
+    sortableApplySorting(pauseRefresh: true);
 
     actionbarRegister("Data Archives");
   }

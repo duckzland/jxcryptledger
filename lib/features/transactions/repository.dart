@@ -429,18 +429,6 @@ class TransactionsRepository extends CoreBaseRepository<TransactionsModel>
     }
   }
 
-  CoreDecimal getCompoundedGain(TransactionsModel tx) {
-    return _cache.getCompoundedGain(tx);
-  }
-
-  CoreDecimal getCapitalUsed(TransactionsModel tx) {
-    return _cache.getCapitalUsed(tx);
-  }
-
-  int getFlags(TransactionsModel tx, int Function(TransactionsModel tx) computeMask) {
-    return _cache.getFlags(tx, computeMask);
-  }
-
   bool canAdd(TransactionsModel tx, {bool? silent}) {
     return TransactionsRulesCreate(tx, getIndexedMap(), getIndexedParentMap(), getIndexedRootMap(), silent ?? !debugLogs).validate();
   }

@@ -29,7 +29,6 @@ import '../../../cryptos/controller.dart';
 import '../../dialogs/details.dart';
 
 import '../../mixins/actions.dart';
-import '../../mixins/flags.dart';
 import '../../mixins/sortable_table.dart';
 
 import '../../calculations.dart';
@@ -89,8 +88,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
         MixinsSortableTable<TransactionsWidgetsCardsActive, TransactionsModel>,
         MixinsRateable<TransactionsWidgetsCardsActive>,
         TransactionsMixinsSortableTable<TransactionsWidgetsCardsActive, TransactionsModel>,
-        TransactionsMixinsActions,
-        TransactionsMixinsFlags {
+        TransactionsMixinsActions {
   final _calc = TransactionCalculation();
 
   late String _sourceSymbol;
@@ -219,7 +217,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
       _isOpen = widget.isOpen;
       if (_isOpen && tableData.isEmpty) {
         tablePopulateData();
-        sortableApplySorting();
+        sortableApplySorting(pauseRefresh: true);
       }
       return;
     }
@@ -240,7 +238,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
 
     _calculateProfitLoss();
     tablePopulateData();
-    sortableApplySorting();
+    sortableApplySorting(pauseRefresh: true);
   }
 
   @override
@@ -470,14 +468,14 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
             tx: tx,
             cryptosController: crxController,
             txController: txController,
-            isTradable: fxsIsTradable(tx),
-            isClosable: fxsIsClosable(tx),
-            isDeletable: fxsIsDeletable(tx),
-            isUpdatable: fxsIsUpdatable(tx),
-            isRefundable: fxsIsRefundable(tx),
-            isFinalizable: fxsIsFinalizable(tx),
-            hasLeaf: fxsHasLeaf(tx),
-            hasTradeableLeaf: fxsHasTradeableLeaf(tx),
+            isTradable: txController.isTradable(tx),
+            isClosable: txController.isClosable(tx),
+            isDeletable: txController.isDeletable(tx),
+            isUpdatable: txController.isUpdatable(tx),
+            isRefundable: txController.isRefundable(tx),
+            isFinalizable: txController.isFinalizable(tx),
+            hasLeaf: txController.hasLeaf(tx),
+            hasTradeableLeaf: txController.hasTradeableLeaf(tx),
             onAction: widget.onStatusChanged,
             maxVisible: 0,
           ),
@@ -514,7 +512,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
         columnCount: tableBuildColumns().length,
         childBuilder: (rows, hController) => WidgetsTable(
           key: Key("table-active-${widget.srid}-${widget.rrid}"),
-          isAllSelected: selectableIsAllSelected(() => txs.where((tx) => tx.isActive || tx.isPartial).map((tx) => tx.uuid)),
+          isAllSelected: selectableHasSelectedRows,
           onSelectAll: selectableOnSelectAll(
             () => txs.where((tx) => tx.isActive || tx.isPartial).map((tx) => tx.uuid),
             onChanged: () {

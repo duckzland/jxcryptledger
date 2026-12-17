@@ -41,8 +41,8 @@ class _TransactionsDialogsBatchEditState extends State<TransactionsDialogsBatchE
         MixinsState,
         MixinsTable<TransactionsDialogsBatchEdit, TransactionsModel>,
         MixinsSelectableTable<TransactionsDialogsBatchEdit, TransactionsModel> {
-  CryptosController get _cryptoController => CoreLocator.getit<CryptosController>();
-  TransactionsController get _txController => CoreLocator.getit<TransactionsController>();
+  CryptosController get crxController => CoreLocator.getit<CryptosController>();
+  TransactionsController get txController => CoreLocator.getit<TransactionsController>();
 
   final _formKey = GlobalKey<FormState>();
 
@@ -68,26 +68,34 @@ class _TransactionsDialogsBatchEditState extends State<TransactionsDialogsBatchE
   void initState() {
     super.initState();
 
-    txs = List<TransactionsModel>.from(widget.transactions ?? []);
-    txs.retainWhere((tx) => _txController.isUpdatable(tx));
+    final source = widget.transactions;
+    final filtered = <TransactionsModel>[];
+    final selectedUuids = <String>[];
 
-    final notes = {for (final tx in txs) tx.meta['group_notes']};
-    final accents = {for (final tx in txs) tx.meta['accent_color']};
+    if (source != null) {
+      for (var i = 0; i < source.length; i++) {
+        final tx = source[i];
+        if (!txController.isUpdatable(tx)) continue;
 
-    if (notes.length == 1) {
-      _noteEntry = notes.first;
+        filtered.add(tx);
+        selectedUuids.add(tx.uuid);
+
+        if (_noteEntry == null && tx.meta['group_notes'] != null) {
+          _noteEntry = tx.meta['group_notes'];
+        }
+
+        if (_accentColor == null && tx.meta['accent_color'] != null) {
+          final parsed = int.tryParse(tx.meta['accent_color'].toString(), radix: 16);
+          if (parsed != null) _accentColor = Color(parsed);
+        }
+      }
     }
 
-    if (accents.length == 1) {
-      _accentColor = int.tryParse(accents.first ?? '', radix: 16) != null ? Color(int.parse(accents.first, radix: 16)) : null;
-    }
+    txs = filtered;
+    selectableSetRowsSelected(selectedUuids, true, refresh: false);
 
-    for (final tx in txs) {
-      selectableSetSelected(tx.uuid, true, refresh: false);
-    }
-
-    tableBuildColumns();
     tablePopulateData();
+    tableBuildColumns();
   }
 
   @override
@@ -115,8 +123,8 @@ class _TransactionsDialogsBatchEditState extends State<TransactionsDialogsBatchE
   }
 
   WidgetsTableRow tableBuildRow(TransactionsModel tx) {
-    final sourceSymbol = _cryptoController.getSymbol(tx.srId) ?? 'Unknown Coin';
-    final resultSymbol = _cryptoController.getSymbol(tx.rrId) ?? 'Unknown Coin';
+    final sourceSymbol = crxController.getSymbol(tx.srId) ?? 'Unknown Coin';
+    final resultSymbol = crxController.getSymbol(tx.rrId) ?? 'Unknown Coin';
 
     return WidgetsTableRow(
       selected: selectableIsSelected(tx.uuid),
@@ -150,7 +158,7 @@ class _TransactionsDialogsBatchEditState extends State<TransactionsDialogsBatchE
           empty: Center(
             child: Text("No transactions available", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
           ),
-          isAllSelected: selectableIsAllSelected(() => tableData.map((tx) => tx.uuid)),
+          isAllSelected: selectableHasSelectedRows,
           onSelectAll: selectableOnSelectAll(() => tableData.map((tx) => tx.uuid)),
           columns: tableColumns,
           rows: rows,
@@ -329,7 +337,7 @@ class _TransactionsDialogsBatchEditState extends State<TransactionsDialogsBatchE
       ops.update(updated, tag: tx);
     }
 
-    await _txController.batchOperation(ops);
+    await txController.batchOperation(ops);
 
     for (final tx in ops.succeededTags<TransactionsModel>()) {
       txs.remove(tx);

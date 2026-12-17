@@ -19,7 +19,6 @@ import '../../widgets/separator.dart';
 import '../cryptos/controller.dart';
 import 'controller.dart';
 import 'dialogs/batch_action.dart';
-import 'mixins/flags.dart';
 import 'model.dart';
 import 'forms/create.dart';
 import 'screens/active.dart';
@@ -37,9 +36,10 @@ class TransactionsPage extends StatefulWidget {
   State<TransactionsPage> createState() => TransactionsPageState();
 }
 
-class TransactionsPageState extends State<TransactionsPage>
-    with MixinsActionable, MixinsState, MixinsActionBar<TransactionsPage>, TransactionsMixinsFlags {
-  final CryptosController _cryptosController = CoreLocator.getit<CryptosController>();
+class TransactionsPageState extends State<TransactionsPage> with MixinsActionable, MixinsState, MixinsActionBar<TransactionsPage> {
+  CryptosController get crxController => CoreLocator.getit<CryptosController>();
+  TransactionsController get txController => CoreLocator.getit<TransactionsController>();
+
   late List<TransactionsModel> txs;
 
   late Map<int, String> _sortableOptions;
@@ -55,9 +55,8 @@ class TransactionsPageState extends State<TransactionsPage>
   void initState() {
     super.initState();
 
-    txController = CoreLocator.getit<TransactionsController>();
     txController.addListener(_onControllerChanged);
-    _cryptosController.addListener(_onCryptoControllerChanged);
+    crxController.addListener(_onCryptoControllerChanged);
 
     _viewMode = TransactionsViewMode.values.byName(states.get('tx-view-mode', defaultValue: "active"));
 
@@ -78,7 +77,7 @@ class TransactionsPageState extends State<TransactionsPage>
   @override
   void dispose() {
     txController.removeListener(_onControllerChanged);
-    _cryptosController.removeListener(_onCryptoControllerChanged);
+    crxController.removeListener(_onCryptoControllerChanged);
     super.dispose();
   }
 
@@ -364,7 +363,7 @@ class TransactionsPageState extends State<TransactionsPage>
               label: "Create New",
               buildForm: _buildForm,
               evaluator: (s) {
-                if (_cryptosController.isEmpty()) {
+                if (crxController.isEmpty()) {
                   s.disable();
                 } else {
                   s.action();
@@ -483,7 +482,7 @@ class TransactionsPageState extends State<TransactionsPage>
 
   @override
   Widget build(BuildContext context) {
-    if (_cryptosController.isEmpty()) {
+    if (crxController.isEmpty()) {
       actionbarRemove();
       actionbarRegister("Transactions");
 
@@ -498,7 +497,7 @@ class TransactionsPageState extends State<TransactionsPage>
         title: "Add Transaction",
         addTitle: "Add New",
         addTooltip: "Create new transaction entry",
-        addEvaluator: _cryptosController.isNotEmpty,
+        addEvaluator: crxController.isNotEmpty,
         importTitle: "Import",
         importTooltip: "Import transactions to database",
         importEvaluator: () => true,

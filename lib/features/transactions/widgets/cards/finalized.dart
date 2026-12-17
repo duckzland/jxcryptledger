@@ -23,7 +23,6 @@ import '../../../cryptos/controller.dart';
 
 import '../../dialogs/details.dart';
 import '../../mixins/actions.dart';
-import '../../mixins/flags.dart';
 import '../../mixins/sortable_table.dart';
 
 import '../../controller.dart';
@@ -77,8 +76,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
         MixinsSelectableTable<TransactionsWidgetsCardsFinalized, TransactionsModel>,
         MixinsSortableTable<TransactionsWidgetsCardsFinalized, TransactionsModel>,
         TransactionsMixinsSortableTable<TransactionsWidgetsCardsFinalized, TransactionsModel>,
-        TransactionsMixinsActions,
-        TransactionsMixinsFlags {
+        TransactionsMixinsActions {
   final Map<String, CoreDecimal> _capitalCache = {};
 
   List<String> _finalizedBalance = [];
@@ -138,7 +136,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
       _isOpen = widget.isOpen;
       if (_isOpen && tableData.isEmpty) {
         tablePopulateData();
-        sortableApplySorting();
+        sortableApplySorting(pauseRefresh: true);
       }
       return;
     }
@@ -161,7 +159,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
 
     _calculatePanelData();
     tablePopulateData();
-    sortableApplySorting();
+    sortableApplySorting(pauseRefresh: true);
   }
 
   List<TransactionsModel> tablePopulateData() {
@@ -234,14 +232,14 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
           tx: tx,
           cryptosController: crxController,
           txController: txController,
-          isTradable: fxsIsTradable(tx),
-          isClosable: fxsIsClosable(tx),
-          isDeletable: fxsIsDeletable(tx),
-          isUpdatable: fxsIsUpdatable(tx),
-          isRefundable: fxsIsRefundable(tx),
-          isFinalizable: fxsIsFinalizable(tx),
-          hasLeaf: fxsHasLeaf(tx),
-          hasTradeableLeaf: fxsHasTradeableLeaf(tx),
+          isTradable: txController.isTradable(tx),
+          isClosable: txController.isClosable(tx),
+          isDeletable: txController.isDeletable(tx),
+          isUpdatable: txController.isUpdatable(tx),
+          isRefundable: txController.isRefundable(tx),
+          isFinalizable: txController.isFinalizable(tx),
+          hasLeaf: txController.hasLeaf(tx),
+          hasTradeableLeaf: txController.hasTradeableLeaf(tx),
           onAction: widget.onStatusChanged,
           maxVisible: 0,
         ),
@@ -261,7 +259,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
         columnCount: tableBuildColumns().length,
         childBuilder: (rows, hController) => WidgetsTable(
           key: Key("table-finalized-${widget.id}"),
-          isAllSelected: selectableIsAllSelected(() => txs.where((tx) => tx.isFinalized).map((tx) => tx.uuid)),
+          isAllSelected: selectableHasSelectedRows,
           onSelectAll: selectableOnSelectAll(
             () => txs.where((tx) => tx.isFinalized).map((tx) => tx.uuid),
             onChanged: () {
