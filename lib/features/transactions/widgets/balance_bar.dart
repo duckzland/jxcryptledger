@@ -7,7 +7,6 @@ import '../../../widgets/numbers/flow.dart';
 import '../../../widgets/text/selectable.dart';
 import '../../cryptos/controller.dart';
 import '../../rates/controller.dart';
-import '../calculations.dart';
 import '../controller.dart';
 import '../model.dart';
 
@@ -32,7 +31,6 @@ class TransactionsWidgetsBalanceBar extends StatefulWidget {
 class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalanceBar> {
   late TransactionsWidgetsBalanceBarDisplayType _displayMode = widget.displayMode;
 
-  final _calc = TransactionCalculation();
   final Map<String, CoreDecimal> _lastKnownRates = {};
   final Map<String, CoreDecimal> _compoundCache = {};
 
@@ -203,7 +201,7 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
     for (final uuid in widget.data.value) {
       final tx = txsMap[uuid] ?? txController.get(uuid);
       if (tx != null) {
-        final comp = _getCompoundProfit(tx, txsMap);
+        final comp = txController.getCompoundedGain(tx);
         if (comp != CoreDecimal.zero) {
           _compoundCache[uuid] = comp;
         }
@@ -258,7 +256,7 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
     }
 
     for (final tx in txs) {
-      final v = (_displayMode == TransactionsWidgetsBalanceBarDisplayType.profit) ? _getCompoundProfit(tx, txsMap) : tx.balance;
+      final v = (_displayMode == TransactionsWidgetsBalanceBarDisplayType.profit) ? txController.getCompoundedGain(tx) : tx.balance;
       if (v == CoreDecimal.zero) {
         continue;
       }
@@ -301,7 +299,7 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
       final rate = storedRate > CoreDecimal.zero ? storedRate : _lastKnownRates[pair];
       if (rate == null) continue;
 
-      final v = (_displayMode == TransactionsWidgetsBalanceBarDisplayType.profit) ? _getCompoundProfit(tx, txsMap) : tx.balance;
+      final v = (_displayMode == TransactionsWidgetsBalanceBarDisplayType.profit) ? txController.getCompoundedGain(tx) : tx.balance;
       if (v == CoreDecimal.zero) {
         continue;
       }
@@ -310,17 +308,5 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
     }
 
     return (balance > CoreDecimal.zero) ? balance.toStringFormatted() : "";
-  }
-
-  CoreDecimal _getCompoundProfit(TransactionsModel tx, Map<String, TransactionsModel> txsMap) {
-    var cached = _compoundCache[tx.tid];
-    if (cached == null) {
-      final res = _calc.totalCompoundedProfitLoss(tx, txsMap: txsMap);
-      if (res != CoreDecimal.zero) {
-        cached = _compoundCache[tx.tid] = res;
-      }
-    }
-
-    return cached ?? CoreDecimal.zero;
   }
 }

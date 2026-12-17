@@ -500,13 +500,11 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
           _updateTableState();
         });
       },
-      onModeChange: () {
-        setState(() {
-          _isCustomAmount = !_isCustomAmount;
-          _updateField();
-          _updateTableState();
-        });
-      },
+      onModeChange: () => setState(() {
+        _isCustomAmount = !_isCustomAmount;
+        _updateField();
+        _updateTableState();
+      }),
     );
   }
 
@@ -542,13 +540,11 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
           });
         }
       },
-      onReversing: () {
-        setState(() {
-          _isReversed = !_isReversed;
-          rateableAmount = rateableParseToString(rateableAmount!, reverse: true);
-          _updateResult(rateableAmount);
-        });
-      },
+      onReversing: () => setState(() {
+        _isReversed = !_isReversed;
+        rateableAmount = rateableParseToString(rateableAmount!, reverse: true);
+        _updateResult(rateableAmount);
+      }),
     );
   }
 
@@ -570,19 +566,12 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
       helperText: 'Add notes..',
       enabled: !_isProcessing,
       maxLines: 3,
-      onChanged: (value) {
-        _noteEntry = value;
-      },
+      onChanged: (value) => _noteEntry = value,
     );
   }
 
   Widget _buildColorsField() {
-    return WidgetsFieldsAccentColors(
-      enabled: !_isProcessing,
-      onChange: (value) {
-        _accentColor = value;
-      },
-    );
+    return WidgetsFieldsAccentColors(enabled: !_isProcessing, onChange: (value) => _accentColor = value);
   }
 
   Widget _buildResultAmountField() {
@@ -719,11 +708,8 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
   void _updateCompoundedProfits() {
     _compoundedProfits.clear();
     if (txs.isEmpty) return;
-
-    final allTxsMap = txController.getIndexedMap();
-
     for (final tx in txs) {
-      final profit = _calc.totalCompoundedProfitLoss(tx, txsMap: allTxsMap);
+      final profit = txController.getCompoundedGain(tx);
       if (profit > CoreDecimal.zero) {
         _compoundedProfits[tx.uuid] = profit;
       }

@@ -13,7 +13,6 @@ import '../../../widgets/fields/textarea.dart';
 import '../../../widgets/fields/crypto_search.dart';
 import '../../../widgets/header.dart';
 import '../../cryptos/controller.dart';
-import '../calculations.dart';
 import '../controller.dart';
 import '../helper.dart';
 import '../model.dart';
@@ -32,8 +31,6 @@ class TransactionFormTrade extends StatefulWidget {
 class _TransactionFormTradeState extends State<TransactionFormTrade> {
   CryptosController get _cryptoController => CoreLocator.getit<CryptosController>();
   TransactionsController get _txController => CoreLocator.getit<TransactionsController>();
-
-  final _calc = TransactionCalculation();
 
   int? _selectedRrId;
   DateTime? _selectedDate;
@@ -76,12 +73,7 @@ class _TransactionFormTradeState extends State<TransactionFormTrade> {
     }
 
     if (widget.initialData != null) {
-      _compoundedProfit = _calc
-          .totalCompoundedProfitLoss(
-            widget.initialData!,
-            txsMap: _txController.getIndexedRootMap()[widget.initialData!.pid] ?? _txController.getIndexedMap(),
-          )
-          .toDecimalAdaptiveRounding();
+      _compoundedProfit = _txController.getCompoundedGain(widget.initialData!).toDecimalAdaptiveRounding();
     }
 
     _selectedRrId = null;
