@@ -79,11 +79,11 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
     with
         MixinsActionable,
         MixinsState,
-        MixinsTable<TransactionsWidgetsCardsOverview>,
-        MixinsSelectableTable<TransactionsWidgetsCardsOverview>,
-        MixinsSortableTable<TransactionsWidgetsCardsOverview>,
+        MixinsTable<TransactionsWidgetsCardsOverview, TransactionsModel>,
+        MixinsSelectableTable<TransactionsWidgetsCardsOverview, TransactionsModel>,
+        MixinsSortableTable<TransactionsWidgetsCardsOverview, TransactionsModel>,
         MixinsRateable<TransactionsWidgetsCardsOverview>,
-        TransactionsMixinsSortableTable<TransactionsWidgetsCardsOverview>,
+        TransactionsMixinsSortableTable<TransactionsWidgetsCardsOverview, TransactionsModel>,
         TransactionsMixinsActions,
         TransactionsMixinsFlags {
   final TransactionCalculation _calc = TransactionCalculation();
@@ -204,8 +204,8 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
     }
   }
 
-  List<Map<String, dynamic>> tablePopulateData() {
-    tableData = <Map<String, dynamic>>[];
+  List<TransactionsModel> tablePopulateData() {
+    tableData = <TransactionsModel>[];
 
     if (_isOpen == false) {
       return tableData;
@@ -216,8 +216,14 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
         _hasCapital = txController.getCapitalUsed(tx) > CoreDecimal.zero;
       }
 
-      tableData.add({'tx': tx, '_sourceSymbol': crxController.getSymbol(tx.srId)});
+      if (_hasCapital) {
+        break;
+      }
+
+      // tableData.add({'tx': tx, '_sourceSymbol': crxController.getSymbol(tx.srId)});
     }
+
+    tableData = txs;
 
     return tableData;
   }
@@ -261,20 +267,20 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
     return tableColumns;
   }
 
-  WidgetsTableRow tableBuildRow(Map<String, dynamic> row) {
-    final tx = row['tx'] as TransactionsModel;
+  WidgetsTableRow tableBuildRow(TransactionsModel tx) {
     final canSelect = tx.isActive || tx.isPartial;
 
     final usdValue = (tx.balance * (rateableValue ?? CoreDecimal.zero));
 
-    row['_compound'] = sortableGetCompound(row);
-    row['_capitalSymbol'] = sortableGetCapitalSymbol(row);
-    row['_capitalUsed'] = sortableGetCapitalUsed(row);
+    final sourceSymbol = crxController.getSymbol(tx.srId);
+    final compound = sortableGetCompound(tx);
+    final capitalSymbol = sortableGetCapitalSymbol(tx);
+    final capitalUsed = sortableGetCapitalUsed(tx);
 
     double gl = 0.0;
-    if (row['_compound'] > CoreDecimal.zero) {
+    if (compound > CoreDecimal.zero) {
       gl = 1.0;
-    } else if (row['_compound'] < CoreDecimal.zero) {
+    } else if (compound < CoreDecimal.zero) {
       gl = -1.0;
     }
 
@@ -294,29 +300,21 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
       cells: [
         WidgetsWithTooltip(WidgetsTextSelectable(tx.timestampAsFormattedDate), tx.noteText, tx.meta['accent_color']),
 
-        WidgetsTextSelectable(row['source'] ??= tx.isCapital ? 'Capital' : '${tx.srAmountText} ${row['_sourceSymbol']}'),
+        WidgetsTextSelectable(tx.isCapital ? 'Capital' : '${tx.srAmountText} $sourceSymbol'),
 
         WidgetsTextSelectable(tx.rrAmountText),
 
         WidgetsTextSelectable(tx.balanceText),
 
-        WidgetsTextSelectable(row['usd'] ??= usdValue == CoreDecimal.zero ? '-' : usdValue.toStringFormatted(limitDecimals: 2)),
+        WidgetsTextSelectable(usdValue == CoreDecimal.zero ? '-' : usdValue.toStringFormatted(limitDecimals: 2)),
 
-        WidgetsTextSelectable(row['rate'] ??= tx.isCapital ? ' - ' : '${tx.rateText} $_resultSymbol/${row['_sourceSymbol']}'),
+        WidgetsTextSelectable(tx.isCapital ? ' - ' : '${tx.rateText} $_resultSymbol/$sourceSymbol'),
 
         if (_hasCapital)
-          WidgetsTextSelectable(
-            row['capital'] ??= row['_capitalUsed'] == CoreDecimal.zero
-                ? ' - '
-                : "${row['_capitalUsed'].toStringFormatted()} ${row['_capitalSymbol']}",
-          ),
+          WidgetsTextSelectable(capitalUsed == CoreDecimal.zero ? ' - ' : "${capitalUsed.toStringFormatted()} $capitalSymbol"),
 
         if (_isCompound)
-          WidgetsTextBalance(
-            text: row['compound'] ??= row['_compound'] == CoreDecimal.zero ? '-' : row['_compound'].toStringFormatted(),
-            value: gl,
-            hidePrefix: true,
-          ),
+          WidgetsTextBalance(text: compound == CoreDecimal.zero ? '-' : compound.toStringFormatted(), value: gl, hidePrefix: true),
 
         Row(
           key: Key("action-${tx.uuid}"),
@@ -350,7 +348,7 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
     return SizedBox(
       width: double.infinity,
       height: tableCalculateHeight(),
-      child: WidgetsVirtualizedTable<Map<String, dynamic>>(
+      child: WidgetsVirtualizedTable<TransactionsModel>(
         vController: widget.scrollController,
         positionTop: widget.positionTop,
         data: tableData,

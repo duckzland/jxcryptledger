@@ -36,11 +36,11 @@ class TransactionsJournalView extends StatefulWidget {
 class _TransactionsJournalViewState extends State<TransactionsJournalView>
     with
         MixinsState,
-        MixinsTable<TransactionsJournalView>,
+        MixinsTable<TransactionsJournalView, TransactionsModel>,
         AutomaticKeepAliveClientMixin,
-        MixinsSortableTable<TransactionsJournalView>,
+        MixinsSortableTable<TransactionsJournalView, TransactionsModel>,
         MixinsScrollToTable<TransactionsJournalView, TransactionsModel>,
-        TransactionsMixinsSortableTable<TransactionsJournalView>,
+        TransactionsMixinsSortableTable<TransactionsJournalView, TransactionsModel>,
         TransactionsMixinsFlags {
   CryptosController get _cryptosController => CoreLocator.getit<CryptosController>();
   late List<TransactionsModel> txs;
@@ -120,22 +120,8 @@ class _TransactionsJournalViewState extends State<TransactionsJournalView>
     });
   }
 
-  List<Map<String, dynamic>> tablePopulateData() {
-    tableData = <Map<String, dynamic>>[];
-
-    for (final tx in txs) {
-      final sourceSymbol = _cryptosController.getSymbol(tx.srId) ?? 'Unknown Coin';
-      final resultSymbol = _cryptosController.getSymbol(tx.rrId) ?? 'Unknown Coin';
-
-      tableData.add({
-        'tx': tx,
-
-        '_balanceSymbol': resultSymbol,
-        '_sourceSymbol': sourceSymbol,
-        '_resultSymbol': resultSymbol,
-        '_rateSymbol': "$resultSymbol/$sourceSymbol",
-      });
-    }
+  List<TransactionsModel> tablePopulateData() {
+    tableData = txs;
     return tableData;
   }
 
@@ -153,8 +139,9 @@ class _TransactionsJournalViewState extends State<TransactionsJournalView>
     return tableColumns;
   }
 
-  WidgetsTableRow tableBuildRow(Map<String, dynamic> row) {
-    final tx = row['tx'] as TransactionsModel;
+  WidgetsTableRow tableBuildRow(TransactionsModel tx) {
+    final sourceSymbol = _cryptosController.getSymbol(tx.srId) ?? 'Unknown Coin';
+    final resultSymbol = _cryptosController.getSymbol(tx.rrId) ?? 'Unknown Coin';
 
     return WidgetsTableRow(
       key: ValueKey(tx.uuid),
@@ -164,13 +151,13 @@ class _TransactionsJournalViewState extends State<TransactionsJournalView>
       cells: [
         WidgetsWithTooltip(WidgetsTextSelectable(tx.timestampAsFormattedDate), tx.noteText, tx.meta['accent_color']),
 
-        WidgetsTextSelectable(row['source'] ??= tx.isCapital ? 'Capital' : '${tx.srAmountText} ${row['_sourceSymbol']}'),
+        WidgetsTextSelectable(tx.isCapital ? 'Capital' : '${tx.srAmountText} $sourceSymbol'),
 
-        WidgetsTextSelectable(row['result'] ??= tx.isCapital ? ' - ' : '${tx.rrAmountText} ${row['_resultSymbol']}'),
+        WidgetsTextSelectable(tx.isCapital ? ' - ' : '${tx.rrAmountText} $resultSymbol'),
 
-        WidgetsTextSelectable(row['balance'] ??= '${tx.balanceText} ${row['_balanceSymbol']}'),
+        WidgetsTextSelectable('${tx.balanceText} $resultSymbol'),
 
-        WidgetsTextSelectable(row['rate'] ??= tx.isCapital ? ' - ' : '${tx.rateText} ${row['_rateSymbol']}'),
+        WidgetsTextSelectable(tx.isCapital ? ' - ' : '${tx.rateText} $resultSymbol/$sourceSymbol'),
 
         Row(
           key: Key("action-${tx.uuid}"),
@@ -200,7 +187,7 @@ class _TransactionsJournalViewState extends State<TransactionsJournalView>
   }
 
   Widget tableBuild() {
-    return WidgetsVirtualizedTable<Map<String, dynamic>>(
+    return WidgetsVirtualizedTable<TransactionsModel>(
       vController: scrollToUtil.controller,
       data: tableData,
       rowBuilder: tableBuildRow,

@@ -34,8 +34,8 @@ class WatchboardScreensMarket extends StatefulWidget {
 class _WatchboardScreensMarketState extends State<WatchboardScreensMarket>
     with
         MixinsState,
-        MixinsTable<WatchboardScreensMarket>,
-        MixinsSortableTable<WatchboardScreensMarket>,
+        MixinsTable<WatchboardScreensMarket, MarketsModel>,
+        MixinsSortableTable<WatchboardScreensMarket, MarketsModel>,
         MixinsScrollToTable<WatchboardScreensMarket, MarketsModel>,
         MixinsActionBar<WatchboardScreensMarket>,
         WatchboardMarketsMixinsFilterable<WatchboardScreensMarket> {
@@ -64,14 +64,14 @@ class _WatchboardScreensMarketState extends State<WatchboardScreensMarket>
     _controller.addListener(onMarketChange);
 
     sortableSorters = {
-      "rank": (col, asc) => sortableOnSort((d) => (d['tx'] as MarketsModel).rank, "rank", col, asc),
-      "symbol": (col, asc) => sortableOnSort((d) => (d['tx'] as MarketsModel).symbol, "symbol", col, asc),
-      "price": (col, asc) => sortableOnSort((d) => (d['tx'] as MarketsModel).price ?? 0, "price", col, asc),
-      "percent1h": (col, asc) => sortableOnSort((d) => (d['tx'] as MarketsModel).percent1h ?? 0, "percent1h", col, asc),
-      "percent24h": (col, asc) => sortableOnSort((d) => (d['tx'] as MarketsModel).percent24h ?? 0, "percent24h", col, asc),
-      "percent7d": (col, asc) => sortableOnSort((d) => (d['tx'] as MarketsModel).percent7d ?? 0, "percent7d", col, asc),
-      "percent30d": (col, asc) => sortableOnSort((d) => (d['tx'] as MarketsModel).percent30d ?? 0, "percent30d", col, asc),
-      "marketCap": (col, asc) => sortableOnSort((d) => (d['tx'] as MarketsModel).marketCap ?? 0, "marketCap", col, asc),
+      "rank": (col, asc) => sortableOnSort((tx) => tx.rank, "rank", col, asc),
+      "symbol": (col, asc) => sortableOnSort((tx) => tx.symbol, "symbol", col, asc),
+      "price": (col, asc) => sortableOnSort((tx) => tx.price ?? 0, "price", col, asc),
+      "percent1h": (col, asc) => sortableOnSort((tx) => tx.percent1h ?? 0, "percent1h", col, asc),
+      "percent24h": (col, asc) => sortableOnSort((tx) => tx.percent24h ?? 0, "percent24h", col, asc),
+      "percent7d": (col, asc) => sortableOnSort((tx) => tx.percent7d ?? 0, "percent7d", col, asc),
+      "percent30d": (col, asc) => sortableOnSort((tx) => tx.percent30d ?? 0, "percent30d", col, asc),
+      "marketCap": (col, asc) => sortableOnSort((tx) => tx.marketCap ?? 0, "marketCap", col, asc),
     };
 
     sortableAscending = states.get("[np]-$sortableKey-sortable-ascending", defaultValue: true);
@@ -101,12 +101,8 @@ class _WatchboardScreensMarketState extends State<WatchboardScreensMarket>
     return Row(mainAxisSize: MainAxisSize.min, spacing: 10, children: navigation);
   }
 
-  List<Map<String, dynamic>> tablePopulateData() {
-    tableData = <Map<String, dynamic>>[];
-
-    for (final m in txs) {
-      tableData.add({'tx': m});
-    }
+  List<MarketsModel> tablePopulateData() {
+    tableData = txs;
     return tableData;
   }
 
@@ -126,8 +122,7 @@ class _WatchboardScreensMarketState extends State<WatchboardScreensMarket>
     return tableColumns;
   }
 
-  WidgetsTableRow tableBuildRow(Map<String, dynamic> row) {
-    final MarketsModel tx = row['tx'];
+  WidgetsTableRow tableBuildRow(MarketsModel tx) {
     return WidgetsTableRow(
       key: ValueKey(tx.uuid),
       cells: [
@@ -152,7 +147,7 @@ class _WatchboardScreensMarketState extends State<WatchboardScreensMarket>
   }
 
   Widget tableBuild() {
-    return WidgetsVirtualizedTable<Map<String, dynamic>>(
+    return WidgetsVirtualizedTable<MarketsModel>(
       vController: scrollToUtil.controller,
       headerHeight: tableHeadingHeight,
       rowHeight: tableRowHeight,

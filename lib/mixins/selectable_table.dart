@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'table.dart';
 
-mixin MixinsSelectableTable<T extends StatefulWidget> on State<T>, MixinsTable<T> {
+mixin MixinsSelectableTable<T extends StatefulWidget, M> on State<T>, MixinsTable<T, M> {
   List<String> selectableSelectedRows = [];
   String get selectableKey => "";
 

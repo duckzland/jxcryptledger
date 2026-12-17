@@ -4,8 +4,8 @@ import '../app/theme.dart';
 import '../widgets/table/column.dart';
 import 'state.dart';
 
-mixin MixinsTable<T extends StatefulWidget> on State<T>, MixinsState {
-  List<Map<String, dynamic>> tableData = <Map<String, dynamic>>[];
+mixin MixinsTable<T extends StatefulWidget, M> on State<T>, MixinsState {
+  List<M> tableData = <M>[];
   List<WidgetsTableColumn> tableColumns = [];
 
   double get tableHeightOffset => 0.0;

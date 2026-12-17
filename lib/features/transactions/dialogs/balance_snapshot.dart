@@ -27,7 +27,7 @@ class TransactionsDialogsBalanceSnapshots extends StatefulWidget {
 }
 
 class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialogsBalanceSnapshots>
-    with MixinsState, MixinsTable<TransactionsDialogsBalanceSnapshots> {
+    with MixinsState, MixinsTable<TransactionsDialogsBalanceSnapshots, TransactionsModel> {
   CryptosController get _cryptoController => CoreLocator.getit<CryptosController>();
   TransactionsController get _txController => CoreLocator.getit<TransactionsController>();
   RatesController get _rateController => CoreLocator.getit<RatesController>();
@@ -155,10 +155,8 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
     return suggestedHeight;
   }
 
-  List<Map<String, dynamic>> tablePopulateData() {
-    tableData = [
-      for (final tx in tradableLeaves) {'tx': tx},
-    ];
+  List<TransactionsModel> tablePopulateData() {
+    tableData = tradableLeaves;
     return tableData;
   }
 
@@ -175,11 +173,10 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
     return tableColumns;
   }
 
-  WidgetsTableRow tableBuildRow(Map<String, dynamic> row) {
-    final tx = row['tx'] as TransactionsModel;
+  WidgetsTableRow tableBuildRow(TransactionsModel tx) {
     final invalidRate = CoreDecimal.fromInt(-9999);
 
-    final rate = row['_rate'] ??= () {
+    final rate = () {
       final stored = _rateController.getStoredRate(tx.rrId, tradeSourceId);
       if (stored == invalidRate) {
         return _cachedRates[tx.rrId] ?? invalidRate;
@@ -187,9 +184,9 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
       return _cachedRates[tx.rrId] = stored;
     }();
 
-    final resultSymbol = row['_resultSymbol'] ??= _cryptoController.getSymbol(tx.rrId) ?? 'Unknown Coin';
+    final resultSymbol = _cryptoController.getSymbol(tx.rrId) ?? 'Unknown Coin';
 
-    final transactionText = row['transaction'] ??= () {
+    final transactionText = () {
       if (tx.rrId == tradeSourceId) {
         return 'Balance ${tx.balanceText} $resultSymbol';
       }
@@ -197,13 +194,13 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
       return '${tx.srAmountText} $sourceSymbol → ${tx.rrAmountText} $resultSymbol';
     }();
 
-    final balanceText = row['balance'] ??= '${tx.balanceText} $resultSymbol';
+    final balanceText = '${tx.balanceText} $resultSymbol';
 
-    final rateText = row['rate'] ??= (rate == invalidRate || tx.rrId == tradeSourceId)
+    final rateText = (rate == invalidRate || tx.rrId == tradeSourceId)
         ? '-'
         : '1 $resultSymbol = ${rate.toStringFormatted()} $tradeSourceSymbol';
 
-    final amountText = row['amount'] ??= (rate == invalidRate) ? '' : '${(tx.balance * rate).toStringFormatted()} $tradeSourceSymbol';
+    final amountText = (rate == invalidRate) ? '' : '${(tx.balance * rate).toStringFormatted()} $tradeSourceSymbol';
 
     return WidgetsTableRow(
       key: ValueKey(tx.uuid),
@@ -221,7 +218,7 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
     return SizedBox(
       width: double.infinity,
       height: tableCalculateAdjustedMaxHeight(),
-      child: WidgetsVirtualizedTable<Map<String, dynamic>>(
+      child: WidgetsVirtualizedTable<TransactionsModel>(
         vController: tableScrollController,
         data: tableData,
         rowBuilder: tableBuildRow,

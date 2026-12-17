@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/decimal.dart';
 import 'table.dart';
 
-mixin MixinsSortableTable<T extends StatefulWidget> on State<T>, MixinsTable<T> {
+mixin MixinsSortableTable<T extends StatefulWidget, M> on State<T>, MixinsTable<T, M> {
   int sortableColumnIndex = 0;
 
   bool sortableAscending = false;
@@ -30,7 +30,7 @@ mixin MixinsSortableTable<T extends StatefulWidget> on State<T>, MixinsTable<T> 
 
   void sortableAfterSorting() {}
 
-  void sortableOnSort<U>(U Function(Map<String, dynamic> d) getField, String sortKey, int columnIndex, bool ascending) {
+  void sortableOnSort<U>(U Function(M d) getField, String sortKey, int columnIndex, bool ascending) {
     tableData.sort((a, b) {
       final aField = getField(a);
       final bField = getField(b);

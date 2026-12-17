@@ -44,8 +44,8 @@ class ArchivesPage extends StatefulWidget {
 class _ArchivesPageState extends State<ArchivesPage>
     with
         MixinsState,
-        MixinsTable<ArchivesPage>,
-        MixinsSortableTable<ArchivesPage>,
+        MixinsTable<ArchivesPage, ArchivesModel>,
+        MixinsSortableTable<ArchivesPage, ArchivesModel>,
         MixinsActionBar<ArchivesPage>,
         MixinsScrollToTable<ArchivesPage, ArchivesModel> {
   late final ArchivesController _controller;
@@ -79,8 +79,8 @@ class _ArchivesPageState extends State<ArchivesPage>
 
     txs = _controller.items;
     sortableSorters = {
-      "timestamp": (col, asc) => sortableOnSort((d) => d['tx'].timestamp, "timestamp", col, asc),
-      "type": (col, asc) => sortableOnSort((d) => d['tx'].type, "type", col, asc),
+      "timestamp": (col, asc) => sortableOnSort((tx) => tx.timestamp, "timestamp", col, asc),
+      "type": (col, asc) => sortableOnSort((tx) => tx.type, "type", col, asc),
     };
 
     tableBuildColumns();
@@ -177,8 +177,7 @@ class _ArchivesPageState extends State<ArchivesPage>
     return tableColumns;
   }
 
-  WidgetsTableRow tableBuildRow(Map<String, dynamic> row) {
-    final tx = row['tx'] as ArchivesModel;
+  WidgetsTableRow tableBuildRow(ArchivesModel tx) {
     return WidgetsTableRow(
       cells: [
         WidgetsTextSelectable(tx.timestampAsFormattedDate),
@@ -196,7 +195,7 @@ class _ArchivesPageState extends State<ArchivesPage>
   }
 
   Widget tableBuild() {
-    return WidgetsVirtualizedTable<Map<String, dynamic>>(
+    return WidgetsVirtualizedTable<ArchivesModel>(
       vController: tableScrollController,
       data: tableData,
       rowBuilder: tableBuildRow,
@@ -287,13 +286,8 @@ class _ArchivesPageState extends State<ArchivesPage>
         _sxController.items.isNotEmpty;
   }
 
-  List<Map<String, dynamic>> tablePopulateData() {
-    tableData = <Map<String, dynamic>>[];
-
-    for (final tx in txs) {
-      tableData.add({'tx': tx});
-    }
-
+  List<ArchivesModel> tablePopulateData() {
+    tableData = txs;
     return tableData;
   }
 }

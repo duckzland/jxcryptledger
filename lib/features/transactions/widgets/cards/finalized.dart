@@ -73,10 +73,10 @@ class TransactionsWidgetsCardsFinalized extends StatefulWidget {
 class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsCardsFinalized>
     with
         MixinsState,
-        MixinsTable<TransactionsWidgetsCardsFinalized>,
-        MixinsSelectableTable<TransactionsWidgetsCardsFinalized>,
-        MixinsSortableTable<TransactionsWidgetsCardsFinalized>,
-        TransactionsMixinsSortableTable<TransactionsWidgetsCardsFinalized>,
+        MixinsTable<TransactionsWidgetsCardsFinalized, TransactionsModel>,
+        MixinsSelectableTable<TransactionsWidgetsCardsFinalized, TransactionsModel>,
+        MixinsSortableTable<TransactionsWidgetsCardsFinalized, TransactionsModel>,
+        TransactionsMixinsSortableTable<TransactionsWidgetsCardsFinalized, TransactionsModel>,
         TransactionsMixinsActions,
         TransactionsMixinsFlags {
   final Map<String, CoreDecimal> _capitalCache = {};
@@ -164,17 +164,14 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
     sortableApplySorting();
   }
 
-  List<Map<String, dynamic>> tablePopulateData() {
-    tableData = <Map<String, dynamic>>[];
+  List<TransactionsModel> tablePopulateData() {
+    tableData = <TransactionsModel>[];
 
     if (_isOpen == false) {
       return tableData;
     }
 
-    for (final tx in txs) {
-      tableData.add({'tx': tx, '_sourceSymbol': crxController.getSymbol(tx.srId), '_resultSymbol': crxController.getSymbol(tx.rrId)});
-    }
-
+    tableData = txs;
     return tableData;
   }
 
@@ -200,11 +197,11 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
     return tableColumns;
   }
 
-  WidgetsTableRow tableBuildRow(Map<String, dynamic> row) {
-    final tx = row['tx'] as TransactionsModel;
-
-    row['_capitalSymbol'] = sortableGetCapitalSymbol(row);
-    row['_capitalUsed'] = sortableGetCapitalUsed(row);
+  WidgetsTableRow tableBuildRow(TransactionsModel tx) {
+    final capitalSymbol = sortableGetCapitalSymbol(tx);
+    final capitalUsed = sortableGetCapitalUsed(tx);
+    final sourceSymbol = crxController.getSymbol(tx.srId);
+    final resultSymbol = crxController.getSymbol(tx.rrId);
 
     return WidgetsTableRow(
       key: ValueKey(tx.uuid),
@@ -218,22 +215,18 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
         TransactionsDialogsDetails.show(context, tx);
       },
       cells: [
-        WidgetsWithTooltip(WidgetsTextSelectable(row['date'] ??= tx.timestampAsFormattedDate), tx.noteText, tx.meta['accent_color']),
+        WidgetsWithTooltip(WidgetsTextSelectable(tx.timestampAsFormattedDate), tx.noteText, tx.meta['accent_color']),
 
-        WidgetsTextSelectable(row['from'] ??= '${tx.srAmountText} ${row['_sourceSymbol']}'),
+        WidgetsTextSelectable('${tx.srAmountText} $sourceSymbol'),
 
-        WidgetsTextSelectable(row['to'] ??= '${tx.rrAmountText} ${row['_resultSymbol']}'),
+        WidgetsTextSelectable('${tx.rrAmountText} $resultSymbol'),
 
-        WidgetsTextSelectable(row['balance'] ??= '${tx.balanceText} ${row['_resultSymbol']}'),
+        WidgetsTextSelectable('${tx.balanceText} $resultSymbol'),
 
-        WidgetsTextSelectable(row['rate'] ??= '${tx.rateText} ${row['_sourceSymbol']}/${row['_resultSymbol']}'),
+        WidgetsTextSelectable('${tx.rateText} $sourceSymbol/$resultSymbol'),
 
         if (_finalizedCapital.isNotEmpty)
-          WidgetsTextSelectable(
-            row['capital'] ??= (row['_capitalUsed'] == CoreDecimal.zero)
-                ? '-'
-                : "${row['_capitalUsed'].toStringFormatted()} ${row['_capitalSymbol']}",
-          ),
+          WidgetsTextSelectable((capitalUsed == CoreDecimal.zero) ? '-' : "${capitalUsed.toStringFormatted()} $capitalSymbol"),
 
         TransactionsWidgetsButtonsAction(
           parentContext: context,
@@ -260,7 +253,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
     return SizedBox(
       width: double.infinity,
       height: tableCalculateHeight(),
-      child: WidgetsVirtualizedTable<Map<String, dynamic>>(
+      child: WidgetsVirtualizedTable<TransactionsModel>(
         vController: widget.scrollController,
         positionTop: widget.positionTop,
         data: tableData,

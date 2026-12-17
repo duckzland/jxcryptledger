@@ -37,8 +37,8 @@ class TransactionsDialogsBatchAction extends StatefulWidget {
 class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatchAction>
     with
         MixinsState,
-        MixinsTable<TransactionsDialogsBatchAction>,
-        MixinsSelectableTable<TransactionsDialogsBatchAction>,
+        MixinsTable<TransactionsDialogsBatchAction, TransactionsModel>,
+        MixinsSelectableTable<TransactionsDialogsBatchAction, TransactionsModel>,
         MixinsRateable<TransactionsDialogsBatchAction> {
   CryptosController get _cryptoController => CoreLocator.getit<CryptosController>();
   TransactionsController get _txController => CoreLocator.getit<TransactionsController>();
@@ -71,7 +71,7 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
   void initState() {
     super.initState();
 
-    txs = List.from(widget.transactions ?? []);
+    txs = List<TransactionsModel>.from(widget.transactions ?? []);
 
     switch (widget.mode) {
       case TransactionsBatchActionMode.close:
@@ -141,10 +141,8 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
     super.dispose();
   }
 
-  List<Map<String, dynamic>> tablePopulateData() {
-    tableData = [
-      for (final tx in txs) {'tx': tx},
-    ];
+  List<TransactionsModel> tablePopulateData() {
+    tableData = txs;
     return tableData;
   }
 
@@ -159,19 +157,9 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
     return tableColumns;
   }
 
-  WidgetsTableRow tableBuildRow(Map<String, dynamic> row) {
-    final tx = row['tx'] as TransactionsModel;
-
-    final transactionText = row['transaction'] ??= () {
-      final sourceSymbol = _cryptoController.getSymbol(tx.srId) ?? 'Unknown Coin';
-      final resultSymbol = _cryptoController.getSymbol(tx.rrId) ?? 'Unknown Coin';
-      return '${tx.srAmountText} $sourceSymbol → ${tx.rrAmountText} $resultSymbol';
-    }();
-
-    final balanceText = row['balance'] ??= () {
-      final resultSymbol = _cryptoController.getSymbol(tx.rrId) ?? 'Unknown Coin';
-      return '${tx.balanceText} $resultSymbol';
-    }();
+  WidgetsTableRow tableBuildRow(TransactionsModel tx) {
+    final sourceSymbol = _cryptoController.getSymbol(tx.srId) ?? 'Unknown Coin';
+    final resultSymbol = _cryptoController.getSymbol(tx.rrId) ?? 'Unknown Coin';
 
     return WidgetsTableRow(
       key: ValueKey(tx.uuid),
@@ -181,8 +169,8 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
       },
       cells: [
         WidgetsWithTooltip(WidgetsTextSelectable(tx.timestampAsFormattedDate), tx.noteText, tx.meta['accent_color']),
-        WidgetsTextSelectable(transactionText),
-        WidgetsTextSelectable(balanceText),
+        WidgetsTextSelectable('${tx.srAmountText} $sourceSymbol → ${tx.rrAmountText} $resultSymbol'),
+        WidgetsTextSelectable('${tx.balanceText} $resultSymbol'),
       ],
     );
   }
@@ -191,7 +179,7 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
     return SizedBox(
       width: double.infinity,
       height: tableCalculateAdjustedMaxHeight(),
-      child: WidgetsVirtualizedTable<Map<String, dynamic>>(
+      child: WidgetsVirtualizedTable<TransactionsModel>(
         vController: tableScrollController,
         data: tableData,
         rowBuilder: tableBuildRow,
@@ -205,8 +193,8 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
           empty: Center(
             child: Text("No transactions available", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
           ),
-          isAllSelected: selectableIsAllSelected(() => tableData.map((r) => (r['tx'] as TransactionsModel).uuid)),
-          onSelectAll: selectableOnSelectAll(() => tableData.map((r) => (r['tx'] as TransactionsModel).uuid)),
+          isAllSelected: selectableIsAllSelected(() => tableData.map((tx) => tx.uuid)),
+          onSelectAll: selectableOnSelectAll(() => tableData.map((tx) => tx.uuid)),
           columns: tableColumns,
           rows: rows,
         ),

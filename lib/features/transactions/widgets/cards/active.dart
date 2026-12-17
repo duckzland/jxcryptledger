@@ -84,11 +84,11 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
     with
         MixinsActionable,
         MixinsState,
-        MixinsTable<TransactionsWidgetsCardsActive>,
-        MixinsSelectableTable<TransactionsWidgetsCardsActive>,
-        MixinsSortableTable<TransactionsWidgetsCardsActive>,
+        MixinsTable<TransactionsWidgetsCardsActive, TransactionsModel>,
+        MixinsSelectableTable<TransactionsWidgetsCardsActive, TransactionsModel>,
+        MixinsSortableTable<TransactionsWidgetsCardsActive, TransactionsModel>,
         MixinsRateable<TransactionsWidgetsCardsActive>,
-        TransactionsMixinsSortableTable<TransactionsWidgetsCardsActive>,
+        TransactionsMixinsSortableTable<TransactionsWidgetsCardsActive, TransactionsModel>,
         TransactionsMixinsActions,
         TransactionsMixinsFlags {
   final _calc = TransactionCalculation();
@@ -277,8 +277,8 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
     super.sortableApplySorting(pauseRefresh: pauseRefresh);
   }
 
-  List<Map<String, dynamic>> tablePopulateData() {
-    tableData = <Map<String, dynamic>>[];
+  List<TransactionsModel> tablePopulateData() {
+    tableData = <TransactionsModel>[];
     sortableRate = _customRate ?? effectiveMarketRate ?? CoreDecimal.zero;
     sortableRateIsReversed = _isReversed;
 
@@ -291,8 +291,12 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
         _hasCapital = txController.getCapitalUsed(tx) > CoreDecimal.zero;
       }
 
-      tableData.add({'tx': tx});
+      if (_hasCapital) {
+        break;
+      }
     }
+
+    tableData = txs;
 
     return tableData;
   }
@@ -382,31 +386,30 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
     return tableColumns;
   }
 
-  WidgetsTableRow tableBuildRow(Map<String, dynamic> row) {
-    final tx = row['tx'] as TransactionsModel;
+  WidgetsTableRow tableBuildRow(TransactionsModel tx) {
     final canSelect = tx.isActive || tx.isPartial;
 
     sortableRate = _customRate ?? effectiveMarketRate ?? CoreDecimal.zero;
     sortableRateIsReversed = _isReversed;
 
-    row['_compound'] = sortableGetCompound(row);
-    row['_capitalSymbol'] = sortableGetCapitalSymbol(row);
-    row['_capitalUsed'] = sortableGetCapitalUsed(row);
-    row['_current'] = sortableGetCurrentValue(row);
-    row['_profit'] = sortableGetProfit(row);
-    row['_profitPercentage'] = sortableGetProfitPercentage(row);
+    final comp = sortableGetCompound(tx);
+    final capSymbol = sortableGetCapitalSymbol(tx);
+    final capUsed = sortableGetCapitalUsed(tx);
+    final cur = sortableGetCurrentValue(tx);
+    final profit = sortableGetProfit(tx);
+    final profitPercent = sortableGetProfitPercentage(tx);
 
     double pl = 0.0;
-    if (row['_profit'] > CoreDecimal.zero) {
+    if (profit > CoreDecimal.zero) {
       pl = 1.0;
-    } else if (row['_profit'] < CoreDecimal.zero) {
+    } else if (profit < CoreDecimal.zero) {
       pl = -1.0;
     }
 
     double gl = 0.0;
-    if (row['_compound'] > CoreDecimal.zero) {
+    if (comp > CoreDecimal.zero) {
       gl = 1.0;
-    } else if (row['_compound'] < CoreDecimal.zero) {
+    } else if (comp < CoreDecimal.zero) {
       gl = -1.0;
     }
 
@@ -427,53 +430,35 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
 
         WidgetsTextSelectable(_isReversed ? tx.rateReversedText : tx.rateText),
 
+        WidgetsTextBalance(text: (sortableRate == CoreDecimal.zero) ? '-' : sortableRate.toStringFormatted(), value: pl, hidePrefix: true),
+
         WidgetsTextBalance(
-          text: row['rate'] ??= (sortableRate == CoreDecimal.zero) ? '-' : sortableRate.toStringFormatted(),
+          text: (sortableRate == CoreDecimal.zero || cur == CoreDecimal.zero) ? '-' : cur.toStringFormatted(),
           value: pl,
           hidePrefix: true,
         ),
 
         WidgetsTextBalance(
-          text: row['value'] ??= (sortableRate == CoreDecimal.zero || row['_current'] == CoreDecimal.zero)
+          text: (sortableRate == CoreDecimal.zero || profit == CoreDecimal.zero) ? '-' : profit.toStringFormatted(),
+          value: pl,
+          hidePrefix: true,
+        ),
+
+        WidgetsTextBalance(
+          text: (sortableRate == CoreDecimal.zero || profitPercent == CoreDecimal.zero)
               ? '-'
-              : row['_current'].toStringFormatted(),
+              : profitPercent.toStringFormatted(maxDecimals: 2, limitDecimals: 4),
           value: pl,
           hidePrefix: true,
         ),
 
-        WidgetsTextBalance(
-          text: row['profitLoss'] ??= (sortableRate == CoreDecimal.zero || row['_profit'] == CoreDecimal.zero)
-              ? '-'
-              : row['_profit'].toStringFormatted(),
-          value: pl,
-          hidePrefix: true,
-        ),
-
-        WidgetsTextBalance(
-          text: row['profitLossPercentage'] ??= (sortableRate == CoreDecimal.zero || row['_profitPercentage'] == CoreDecimal.zero)
-              ? '-'
-              : row['_profitPercentage'].toStringFormatted(maxDecimals: 2, limitDecimals: 4),
-          value: pl,
-          hidePrefix: true,
-        ),
-
-        if (_isCompound)
-          WidgetsTextBalance(
-            text: row['compound'] ??= (row['_compound'] == CoreDecimal.zero) ? '-' : row['_compound'].toStringFormatted(),
-            value: gl,
-            hidePrefix: true,
-          ),
+        if (_isCompound) WidgetsTextBalance(text: (comp == CoreDecimal.zero) ? '-' : comp.toStringFormatted(), value: gl, hidePrefix: true),
       ];
     }
 
     cells = [
       ...cells,
-      if (_hasCapital)
-        WidgetsTextSelectable(
-          row['capital'] ??= (row['_capitalUsed'] == CoreDecimal.zero)
-              ? '-'
-              : "${row['_capitalUsed'].toStringFormatted()} ${row['_capitalSymbol']}",
-        ),
+      if (_hasCapital) WidgetsTextSelectable((capUsed == CoreDecimal.zero) ? '-' : "${capUsed.toStringFormatted()} $capSymbol"),
 
       Row(
         key: Key("action-${tx.uuid}"),
@@ -521,7 +506,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
     return SizedBox(
       width: double.infinity,
       height: tableCalculateHeight(),
-      child: WidgetsVirtualizedTable<Map<String, dynamic>>(
+      child: WidgetsVirtualizedTable<TransactionsModel>(
         vController: widget.vController,
         positionTop: widget.positionTop,
         data: tableData,

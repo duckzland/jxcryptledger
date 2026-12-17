@@ -7,10 +7,9 @@ import '../core/abstracts/models/with_id.dart';
 mixin MixinsScrollToTable<T extends StatefulWidget, K extends CoreModelWithId> {
   CoreScrollTo get scrollToUtil;
 
-  List<Map<String, dynamic>> tableData = <Map<String, dynamic>>[];
+  List<K> tableData = <K>[];
 
   double scrollToRowHeight = AppTheme.tableWidgetsTableRowMinHeight;
-  String scrollToRowIndexKey = 'uuid';
 
   void scrollToTableNewRow(K tx) {
     final index = scrollToFindTableRowIndex(tx);
@@ -18,7 +17,7 @@ mixin MixinsScrollToTable<T extends StatefulWidget, K extends CoreModelWithId> {
   }
 
   int scrollToFindTableRowIndex(K tx) {
-    return tableData.indexWhere((ltx) => ltx[scrollToRowIndexKey] == tx.uuid);
+    return tableData.indexWhere((ltx) => ltx.uuid == tx.uuid);
   }
 
   void scrollToTableRowIndex(int index) {

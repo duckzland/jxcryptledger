@@ -49,8 +49,8 @@ class TransactionsDialogsBatchTrade extends StatefulWidget {
 class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatchTrade>
     with
         MixinsState,
-        MixinsTable<TransactionsDialogsBatchTrade>,
-        MixinsSelectableTable<TransactionsDialogsBatchTrade>,
+        MixinsTable<TransactionsDialogsBatchTrade, TransactionsModel>,
+        MixinsSelectableTable<TransactionsDialogsBatchTrade, TransactionsModel>,
         MixinsRateable<TransactionsDialogsBatchTrade> {
   CryptosController get cryptoController => CoreLocator.getit<CryptosController>();
   TransactionsController get txController => CoreLocator.getit<TransactionsController>();
@@ -192,21 +192,19 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     return suggestedHeight;
   }
 
-  List<Map<String, dynamic>> tablePopulateData() {
-    tableData = <Map<String, dynamic>>[];
+  List<TransactionsModel> tablePopulateData() {
+    tableData = <TransactionsModel>[];
 
     final selectedTxs = _getSelectedTransactions();
     _allocations = _resolveAllocations(selectedTxs);
 
-    final stxs = List.from(txs);
+    final stxs = List<TransactionsModel>.from(txs);
 
     if (_isTakeProfit) {
       stxs.retainWhere((tx) => _compoundedProfits[tx.uuid] != null);
     }
 
-    for (final tx in stxs) {
-      tableData.add({'tx': tx});
-    }
+    tableData = stxs;
 
     return tableData;
   }
@@ -229,8 +227,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     return tableColumns;
   }
 
-  WidgetsTableRow tableBuildRow(Map<String, dynamic> row) {
-    final tx = row['tx'] as TransactionsModel;
+  WidgetsTableRow tableBuildRow(TransactionsModel tx) {
     final canSelect = tx.isActive || tx.isPartial;
     final isSelected = canSelect && selectableIsSelected(tx.uuid);
 
@@ -282,7 +279,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     return SizedBox(
       width: double.infinity,
       height: tableCalculateAdjustedMaxHeight(),
-      child: WidgetsVirtualizedTable<Map<String, dynamic>>(
+      child: WidgetsVirtualizedTable<TransactionsModel>(
         vController: tableScrollController,
         data: tableData,
         rowBuilder: tableBuildRow,
@@ -301,7 +298,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
               child: Text("No transactions available", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
             ),
             onSelectAll: (bool? selected) {
-              selectableOnSelectAll(() => tableData.map((r) => (r['tx'] as TransactionsModel).uuid))(selected);
+              selectableOnSelectAll(() => tableData.map((tx) => tx.uuid))(selected);
               _updateField();
               _updateTableState();
             },

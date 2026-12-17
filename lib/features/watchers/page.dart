@@ -41,8 +41,8 @@ class WatchersPage extends StatefulWidget {
 class _WatchersPageState extends State<WatchersPage>
     with
         MixinsState,
-        MixinsTable<WatchersPage>,
-        MixinsSortableTable<WatchersPage>,
+        MixinsTable<WatchersPage, WatchersModel>,
+        MixinsSortableTable<WatchersPage, WatchersModel>,
         MixinsActionBar<WatchersPage>,
         MixinsScrollToTable<WatchersPage, WatchersModel> {
   final CryptosController _cryptosController = CoreLocator.getit<CryptosController>();
@@ -69,13 +69,13 @@ class _WatchersPageState extends State<WatchersPage>
 
     txs = _wxController.items;
     sortableSorters = {
-      "srId": (col, asc) => sortableOnSort((d) => d['tx'].srId, "srId", col, asc),
-      "rrId": (col, asc) => sortableOnSort((d) => d['tx'].rrId, "rrId", col, asc),
-      "ops": (col, asc) => sortableOnSort((d) => d['tx'].operatorText, "ops", col, asc),
-      "rate": (col, asc) => sortableOnSort((d) => d['tx'].rates, "rate", col, asc),
-      "sent": (col, asc) => sortableOnSort((d) => d['tx'].sent, "sent", col, asc),
-      "limit": (col, asc) => sortableOnSort((d) => d['tx'].limit, "limit", col, asc),
-      "duration": (col, asc) => sortableOnSort((d) => d['tx'].duration, "duration", col, asc),
+      "srId": (col, asc) => sortableOnSort((tx) => tx.srId, "srId", col, asc),
+      "rrId": (col, asc) => sortableOnSort((tx) => tx.rrId, "rrId", col, asc),
+      "ops": (col, asc) => sortableOnSort((tx) => tx.operatorText, "ops", col, asc),
+      "rate": (col, asc) => sortableOnSort((tx) => tx.rates, "rate", col, asc),
+      "sent": (col, asc) => sortableOnSort((tx) => tx.sent, "sent", col, asc),
+      "limit": (col, asc) => sortableOnSort((tx) => tx.limit, "limit", col, asc),
+      "duration": (col, asc) => sortableOnSort((tx) => tx.duration, "duration", col, asc),
     };
 
     tableBuildColumns();
@@ -174,12 +174,8 @@ class _WatchersPageState extends State<WatchersPage>
     );
   }
 
-  List<Map<String, dynamic>> tablePopulateData() {
-    tableData = <Map<String, dynamic>>[];
-
-    for (final tx in txs) {
-      tableData.add({'tx': tx});
-    }
+  List<WatchersModel> tablePopulateData() {
+    tableData = txs;
 
     return tableData;
   }
@@ -200,8 +196,7 @@ class _WatchersPageState extends State<WatchersPage>
     return tableColumns;
   }
 
-  WidgetsTableRow tableBuildRow(Map<String, dynamic> row) {
-    final WatchersModel tx = row['tx'];
+  WidgetsTableRow tableBuildRow(WatchersModel tx) {
     return WidgetsTableRow(
       cells: [
         WidgetsTextSelectable(_cryptosController.getSymbol(tx.srId) ?? 'Unknown Coin'),
@@ -223,7 +218,7 @@ class _WatchersPageState extends State<WatchersPage>
   }
 
   Widget tableBuild() {
-    return WidgetsVirtualizedTable<Map<String, dynamic>>(
+    return WidgetsVirtualizedTable<WatchersModel>(
       vController: scrollToUtil.controller,
       data: tableData,
       rowBuilder: tableBuildRow,
