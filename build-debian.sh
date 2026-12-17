@@ -2,6 +2,13 @@
 
 set -e
 
+cleanup() {
+    echo "[INFO] Resetting lib/app/constants.dart..."
+    git checkout -- lib/app/constants.dart >/dev/null 2>&1 || true
+    echo "[INFO] Cleanup complete."
+}
+trap cleanup EXIT
+
 if [ -f version.txt ]; then
     FULL_VERSION=$(cat version.txt | xargs)
     IFS='.' read -r a b c d <<< "$FULL_VERSION"
