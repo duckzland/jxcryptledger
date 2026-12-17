@@ -1,6 +1,13 @@
 @echo off
 setlocal enabledelayedexpansion
 
+:: --- PARENT GUARD: CATCHES CTRL-C (BREAK) & ERRORS TO ALWAYS RESET constants.dart ---
+if not "%~1"=="--worker" (
+    powershell -NoProfile -Command "try { Write-Host '[INFO] Starting build worker...'; & cmd.exe /c '\"%~f0\" --worker %*' } finally { Write-Host '[INFO] Resetting lib/app/constants.dart...'; git checkout -- lib/app/constants.dart; Write-Host '[INFO] Cleanup complete.' }"
+    exit /b %ERRORLEVEL%
+)
+shift
+
 :: Parse input arguments
 set SKIP_FLUTTER=0
 set SKIP_ICON=1
@@ -22,16 +29,6 @@ shift
 goto parseArgs
 
 :done
-:: Guard: handle Ctrl-C
-if not defined BREAK_HANDLER (
-    set BREAK_HANDLER=1
-    break >nul
-    if errorlevel 1 (
-        echo Ctrl-C pressed, resetting Git state...
-        git reset --hard HEAD
-        exit /b 1
-    )
-)
 
 if not exist version.txt (
     echo Error: version.txt not found!
