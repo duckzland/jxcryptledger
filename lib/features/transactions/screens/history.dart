@@ -18,15 +18,8 @@ class TransactionHistory extends StatefulWidget {
   final List<TransactionsModel> transactions;
   final int sortMode;
   final VoidCallback onStatusChanged;
-  final Map<String, Map<TransactionsFlagsType, bool>> txsFlags;
 
-  const TransactionHistory({
-    super.key,
-    required this.transactions,
-    required this.sortMode,
-    required this.onStatusChanged,
-    required this.txsFlags,
-  });
+  const TransactionHistory({super.key, required this.transactions, required this.sortMode, required this.onStatusChanged});
 
   @override
   State<TransactionHistory> createState() => _TransactionHistoryState();
@@ -35,6 +28,7 @@ class TransactionHistory extends StatefulWidget {
 class _TransactionHistoryState extends State<TransactionHistory>
     with MixinsState, MixinsScrollToGroup<TransactionHistory, TransactionsModel>, TransactionsMixinsFlags {
   CryptosController get _cryptosController => CoreLocator.getit<CryptosController>();
+  late List<TransactionsModel> txs;
 
   Map<String, int> _cacheDepth = const {};
   final Set<String> _collapsedIds = <String>{};
@@ -54,7 +48,6 @@ class _TransactionHistoryState extends State<TransactionHistory>
     _txsVersion = txController.version;
 
     txs = widget.transactions;
-    fxs = widget.txsFlags;
     txs = _processTx();
   }
 
@@ -120,7 +113,6 @@ class _TransactionHistoryState extends State<TransactionHistory>
 
     txs = widget.transactions;
     txs = _processTx();
-    fxs = widget.txsFlags;
   }
 
   @override

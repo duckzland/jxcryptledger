@@ -47,7 +47,6 @@ class TransactionsWidgetsCardsActive extends StatefulWidget {
   final int rrid;
 
   final List<TransactionsModel> transactions;
-  final Map<String, Map<TransactionsFlagsType, bool>> txsFlags;
   final ValueNotifier<List<String>> selectableGroup;
 
   final VoidCallback onStatusChanged;
@@ -72,7 +71,6 @@ class TransactionsWidgetsCardsActive extends StatefulWidget {
     required this.onStatusChanged,
     required this.onToggleChanged,
     required this.isOpen,
-    required this.txsFlags,
     required this.vController,
     required this.selectableGroup,
     required this.positionTop,
@@ -177,7 +175,6 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
     _isReversed = states.get("[np]-$cardKey-is-reversed", defaultValue: false);
 
     txs = widget.transactions;
-    fxs = widget.txsFlags;
 
     txController = CoreLocator.getit<TransactionsController>();
 
@@ -232,7 +229,6 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
     }
 
     txs = widget.transactions;
-    fxs = widget.txsFlags;
 
     _txsVersion = txController.version;
 

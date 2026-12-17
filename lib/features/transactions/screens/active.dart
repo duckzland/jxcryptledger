@@ -10,13 +10,11 @@ import '../../../widgets/virtualized/list.dart';
 import '../../cryptos/controller.dart';
 import '../widgets/cards/active.dart';
 import '../widgets/balance_bar.dart';
-import '../mixins/flags.dart';
 import '../controller.dart';
 import '../model.dart';
 
 class TransactionsActiveView extends StatefulWidget {
   final List<TransactionsModel> transactions;
-  final Map<String, Map<TransactionsFlagsType, bool>> txsFlags;
   final int filterMode;
   final int sortMode;
   final VoidCallback onStatusChanged;
@@ -27,7 +25,6 @@ class TransactionsActiveView extends StatefulWidget {
     required this.filterMode,
     required this.sortMode,
     required this.onStatusChanged,
-    required this.txsFlags,
   });
 
   @override
@@ -202,7 +199,6 @@ class _TransactionsActiveViewState extends State<TransactionsActiveView>
                 srid: int.parse(parts[0]),
                 rrid: int.parse(parts[1]),
                 transactions: stxs,
-                txsFlags: widget.txsFlags,
                 onStatusChanged: widget.onStatusChanged,
                 onToggleChanged: _toggleAction,
                 parentContext: context,

@@ -85,13 +85,12 @@ void main() {
   });
 
   testWidgets('transaction screens render empty states', (tester) async {
-    final commonFlags = <String, Map<TransactionsFlagsType, bool>>{};
     final screens = <Widget>[
-      TransactionsActiveView(transactions: const [], txsFlags: commonFlags, filterMode: 0, sortMode: 0, onStatusChanged: () {}),
-      TransactionsOverviewView(transactions: const [], txsFlags: commonFlags, filterMode: 0, sortMode: 0, onStatusChanged: () {}),
-      TransactionsJournalView(transactions: const [], txsFlags: commonFlags, filterMode: 0, onStatusChanged: () {}),
-      TransactionHistory(transactions: const [], sortMode: 0, onStatusChanged: () {}, txsFlags: commonFlags),
-      TransactionsFinalizedView(transactions: const [], txsFlags: commonFlags, filterMode: 0, onStatusChanged: () {}),
+      TransactionsActiveView(transactions: const [], filterMode: 0, sortMode: 0, onStatusChanged: () {}),
+      TransactionsOverviewView(transactions: const [], filterMode: 0, sortMode: 0, onStatusChanged: () {}),
+      TransactionsJournalView(transactions: const [], filterMode: 0, onStatusChanged: () {}),
+      TransactionHistory(transactions: const [], sortMode: 0, onStatusChanged: () {}),
+      TransactionsFinalizedView(transactions: const [], filterMode: 0, onStatusChanged: () {}),
     ];
 
     const emptyMessages = [
@@ -113,14 +112,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
   });
 
-  test('flags mixin reads precomputed flags for a canonical transaction', () {
-    final flags = _FlagsHarness()
-      ..fxs = {
-        tree.leaf.tid: {TransactionsFlagsType.tradable: true, TransactionsFlagsType.closable: false, TransactionsFlagsType.hasLeaf: true},
-      };
+  test('flags mixin computes and caches flags for a canonical transaction', () async {
+    final ctx = await TransactionsTestContext.open('flags_test');
+    addTearDown(ctx.close);
+    await ctx.seed(tree.transactions);
+
+    final flags = _FlagsHarness()..txController = ctx.controller;
 
     expect(flags.fxsIsTradable(tree.leaf), isTrue);
-    expect(flags.fxsIsClosable(tree.leaf), isFalse);
-    expect(flags.fxsHasLeaf(tree.leaf), isTrue);
+    expect(flags.fxsIsClosable(tree.leaf), isTrue);
+    expect(flags.fxsHasLeaf(tree.leaf), isFalse);
   });
 }

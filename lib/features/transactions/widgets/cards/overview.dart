@@ -42,7 +42,6 @@ import '../status_text.dart';
 class TransactionsWidgetsCardsOverview extends StatefulWidget {
   final int id;
   final List<TransactionsModel> transactions;
-  final Map<String, Map<TransactionsFlagsType, bool>> txsFlags;
   final ValueNotifier<List<String>> selectableGroup;
 
   final VoidCallback onStatusChanged;
@@ -64,7 +63,6 @@ class TransactionsWidgetsCardsOverview extends StatefulWidget {
     required this.theme,
     required this.id,
     required this.transactions,
-    required this.txsFlags,
     required this.onStatusChanged,
     required this.onToggleChanged,
     required this.isOpen,
@@ -129,7 +127,6 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
     _isOpen = widget.isOpen;
 
     txs = widget.transactions;
-    fxs = widget.txsFlags;
 
     _resultSymbol = crxController.getSymbol(widget.id) ?? 'Unknown Coin';
 
@@ -177,7 +174,6 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
     }
 
     txs = widget.transactions;
-    fxs = widget.txsFlags;
 
     _txsVersion = txController.version;
 

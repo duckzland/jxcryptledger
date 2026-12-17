@@ -38,7 +38,6 @@ class TransactionsWidgetsCardsFinalized extends StatefulWidget {
   final int id;
 
   final List<TransactionsModel> transactions;
-  final Map<String, Map<TransactionsFlagsType, bool>> txsFlags;
   final ValueNotifier<List<String>> selectableGroup;
 
   final VoidCallback onStatusChanged;
@@ -59,7 +58,6 @@ class TransactionsWidgetsCardsFinalized extends StatefulWidget {
     required this.theme,
     required this.id,
     required this.transactions,
-    required this.txsFlags,
     required this.onStatusChanged,
     required this.onToggleChanged,
     required this.isOpen,
@@ -113,7 +111,6 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
     _txsVersion = txController.version;
 
     txs = widget.transactions;
-    fxs = widget.txsFlags;
 
     _isOpen = widget.isOpen;
 
@@ -151,7 +148,6 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
     }
 
     txs = widget.transactions;
-    fxs = widget.txsFlags;
 
     _txsVersion = txController.version;
 

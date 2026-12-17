@@ -437,6 +437,10 @@ class TransactionsRepository extends CoreBaseRepository<TransactionsModel>
     return _cache.getCapitalUsed(tx);
   }
 
+  int getFlags(TransactionsModel tx, int Function(TransactionsModel tx) computeMask) {
+    return _cache.getFlags(tx, computeMask);
+  }
+
   bool canAdd(TransactionsModel tx, {bool? silent}) {
     return TransactionsRulesCreate(tx, getIndexedMap(), getIndexedParentMap(), getIndexedRootMap(), silent ?? !debugLogs).validate();
   }

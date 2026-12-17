@@ -100,6 +100,10 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
     return repo.getCapitalUsed(tx);
   }
 
+  int getFlags(TransactionsModel tx, int Function(TransactionsModel tx) computeMask) {
+    return repo.getFlags(tx, computeMask);
+  }
+
   bool hasLeaf(TransactionsModel tx) {
     final leaf = TransactionsHelper.getLeaf(tx, ctxsMap: repo.getIndexedParentMap());
     return leaf.isNotEmpty;

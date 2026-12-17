@@ -9,23 +9,16 @@ import '../../../mixins/state.dart';
 import '../../../widgets/virtualized/list.dart';
 import '../widgets/balance_bar.dart';
 import '../widgets/cards/finalized.dart';
-import '../mixins/flags.dart';
+
 import '../controller.dart';
 import '../model.dart';
 
 class TransactionsFinalizedView extends StatefulWidget {
   final List<TransactionsModel> transactions;
-  final Map<String, Map<TransactionsFlagsType, bool>> txsFlags;
   final int filterMode;
   final VoidCallback onStatusChanged;
 
-  const TransactionsFinalizedView({
-    super.key,
-    required this.transactions,
-    required this.filterMode,
-    required this.onStatusChanged,
-    required this.txsFlags,
-  });
+  const TransactionsFinalizedView({super.key, required this.transactions, required this.filterMode, required this.onStatusChanged});
 
   @override
   State<TransactionsFinalizedView> createState() => _TransactionsFinalizedViewState();
@@ -174,7 +167,7 @@ class _TransactionsFinalizedViewState extends State<TransactionsFinalizedView>
                 key: ValueKey(rrId),
                 id: int.parse(rrId),
                 transactions: stxs,
-                txsFlags: widget.txsFlags,
+  
                 onStatusChanged: widget.onStatusChanged,
                 onToggleChanged: _toggleAction,
                 parentContext: context,

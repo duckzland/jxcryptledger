@@ -15,6 +15,8 @@ class TransactionsIndex {
   final Map<String, CoreDecimal> _compoundCache = {};
   final Map<String, CoreDecimal> _capitalCache = {};
 
+  final Map<String, int> _flagsCache = {};
+
   TransactionsIndex(this._sourceExtractor);
 
   bool get isInitialized => _byTid != null;
@@ -41,6 +43,7 @@ class TransactionsIndex {
 
     _compoundCache.clear();
     _capitalCache.clear();
+    _flagsCache.clear();
   }
 
   void update(TransactionsModel tx) {
@@ -53,6 +56,7 @@ class TransactionsIndex {
 
     _capitalCache.clear();
     _compoundCache.clear();
+    _flagsCache.clear();
   }
 
   void remove(TransactionsModel tx) {
@@ -68,6 +72,7 @@ class TransactionsIndex {
 
     _capitalCache.clear();
     _compoundCache.clear();
+    _flagsCache.clear();
 
     final toClean = <TransactionsModel>[?tx, ...?ridGroup?.values, ...?pidChildren];
 
@@ -111,6 +116,7 @@ class TransactionsIndex {
 
     _capitalCache.clear();
     _compoundCache.clear();
+    _flagsCache.clear();
 
     logln("Generating tx indexes", "INDEXING");
   }
@@ -137,5 +143,9 @@ class TransactionsIndex {
       txsMap: (branchMap == null || branchMap.isEmpty) ? byTid : branchMap,
       txsByParent: byPid,
     );
+  }
+
+  int getFlags(TransactionsModel tx, int Function(TransactionsModel tx) computeMask) {
+    return _flagsCache[tx.tid] ??= computeMask(tx);
   }
 }

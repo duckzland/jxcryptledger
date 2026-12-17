@@ -40,6 +40,7 @@ class TransactionsPage extends StatefulWidget {
 class TransactionsPageState extends State<TransactionsPage>
     with MixinsActionable, MixinsState, MixinsActionBar<TransactionsPage>, TransactionsMixinsFlags {
   final CryptosController _cryptosController = CoreLocator.getit<CryptosController>();
+  late List<TransactionsModel> txs;
 
   late Map<int, String> _sortableOptions;
   late Map<int, String> _filterableOptions;
@@ -63,8 +64,6 @@ class TransactionsPageState extends State<TransactionsPage>
     _txsVersion = txController.version;
 
     txs = txController.items;
-    fxs = {};
-    fxsRebuild();
 
     _detectFilterAndSortOptions();
     _setFilterAndSortDefault();
@@ -92,8 +91,6 @@ class TransactionsPageState extends State<TransactionsPage>
     if (_txsVersion != txController.version) {
       setState(() {
         txs = txController.items;
-        fxs = {};
-        fxsRebuild();
         _txsVersion = txController.version;
       });
     }
@@ -613,7 +610,6 @@ class TransactionsPageState extends State<TransactionsPage>
             transactions: txs,
             filterMode: _filterMode,
             sortMode: _sortMode,
-            txsFlags: fxs,
             onStatusChanged: _handleStatusChange,
           ),
         );
@@ -628,7 +624,6 @@ class TransactionsPageState extends State<TransactionsPage>
             transactions: txs,
             filterMode: _filterMode,
             sortMode: _sortMode,
-            txsFlags: fxs,
             onStatusChanged: _handleStatusChange,
           ),
         );
@@ -639,7 +634,7 @@ class TransactionsPageState extends State<TransactionsPage>
         return Padding(
           key: const ValueKey('tx-screen-journal'),
           padding: EdgeInsets.only(left: 16, right: 16, bottom: 12),
-          child: TransactionsJournalView(filterMode: _filterMode, transactions: txs, txsFlags: fxs, onStatusChanged: _handleStatusChange),
+          child: TransactionsJournalView(filterMode: _filterMode, transactions: txs, onStatusChanged: _handleStatusChange),
         );
 
       case TransactionsViewMode.history:
@@ -648,7 +643,7 @@ class TransactionsPageState extends State<TransactionsPage>
         return Padding(
           key: const ValueKey('tx-screen-history'),
           padding: EdgeInsets.only(left: 16, right: 16, bottom: 12),
-          child: TransactionHistory(sortMode: _sortMode, transactions: txs, txsFlags: fxs, onStatusChanged: _handleStatusChange),
+          child: TransactionHistory(sortMode: _sortMode, transactions: txs, onStatusChanged: _handleStatusChange),
         );
 
       case TransactionsViewMode.finalized:
@@ -657,7 +652,7 @@ class TransactionsPageState extends State<TransactionsPage>
         return Padding(
           key: const ValueKey('tx-screen-finalized'),
           padding: EdgeInsets.only(left: 16, right: 16),
-          child: TransactionsFinalizedView(transactions: txs, filterMode: _filterMode, txsFlags: fxs, onStatusChanged: _handleStatusChange),
+          child: TransactionsFinalizedView(transactions: txs, filterMode: _filterMode, onStatusChanged: _handleStatusChange),
         );
     }
   }

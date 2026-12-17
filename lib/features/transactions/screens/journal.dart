@@ -24,17 +24,10 @@ import '../controller.dart';
 
 class TransactionsJournalView extends StatefulWidget {
   final List<TransactionsModel> transactions;
-  final Map<String, Map<TransactionsFlagsType, bool>> txsFlags;
   final int filterMode;
   final VoidCallback onStatusChanged;
 
-  const TransactionsJournalView({
-    super.key,
-    required this.transactions,
-    required this.txsFlags,
-    required this.filterMode,
-    required this.onStatusChanged,
-  });
+  const TransactionsJournalView({super.key, required this.transactions, required this.filterMode, required this.onStatusChanged});
 
   @override
   State<TransactionsJournalView> createState() => _TransactionsJournalViewState();
@@ -50,6 +43,7 @@ class _TransactionsJournalViewState extends State<TransactionsJournalView>
         TransactionsMixinsSortableTable<TransactionsJournalView>,
         TransactionsMixinsFlags {
   CryptosController get _cryptosController => CoreLocator.getit<CryptosController>();
+  late List<TransactionsModel> txs;
 
   int _filterMode = 0;
   int _txsVersion = 0;
@@ -76,7 +70,6 @@ class _TransactionsJournalViewState extends State<TransactionsJournalView>
     _txsVersion = txController.version;
 
     txs = widget.transactions;
-    fxs = widget.txsFlags;
     txs = _processTx();
 
     tableBuildColumns();
@@ -112,7 +105,6 @@ class _TransactionsJournalViewState extends State<TransactionsJournalView>
     _filterMode = widget.filterMode;
 
     txs = widget.transactions;
-    fxs = widget.txsFlags;
     txs = _processTx();
 
     _txsVersion = txController.version;
