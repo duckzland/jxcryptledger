@@ -172,7 +172,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
     _customRate = states.get("[np]-$cardKey-custom-rate", defaultValue: null);
     _isReversed = states.get("[np]-$cardKey-is-reversed", defaultValue: false);
 
-    txs = widget.transactions;
+    txs = List.of(widget.transactions);
 
     txController = CoreLocator.getit<TransactionsController>();
 
@@ -226,7 +226,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
       return;
     }
 
-    txs = widget.transactions;
+    txs = List.of(widget.transactions);
 
     _txsVersion = txController.version;
 

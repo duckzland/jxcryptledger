@@ -4,7 +4,6 @@ import 'package:get_it/get_it.dart';
 import 'package:jxledger/features/cryptos/controller.dart';
 import 'package:jxledger/features/rates/controller.dart';
 import 'package:jxledger/features/transactions/controller.dart';
-import 'package:jxledger/features/transactions/mixins/capabilities.dart';
 import 'package:jxledger/features/transactions/model.dart';
 import 'package:jxledger/features/transactions/page.dart';
 import 'package:jxledger/features/transactions/screens/active.dart';
@@ -18,8 +17,6 @@ import 'package:jxledger/system/settings/states.dart';
 
 import '../../faker/controllers.dart';
 import '../../units/transactions/support.dart';
-
-class _FlagsHarness with TransactionsMixinsCapabilities {}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -112,15 +109,21 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
   });
 
-  test('flags mixin computes and caches flags for a canonical transaction', () async {
-    final ctx = await TransactionsTestContext.open('flags_test');
+  test('controller computes and caches capabilities for a canonical transaction', () async {
+    final ctx = await TransactionsTestContext.open('capabilities_test');
     addTearDown(ctx.close);
     await ctx.seed(tree.transactions);
 
-    final flags = _FlagsHarness()..txController = ctx.controller;
+    final controller = ctx.controller;
 
-    expect(flags.txController.isTradable(tree.leaf), isTrue);
-    expect(flags.txController.isClosable(tree.leaf), isTrue);
-    expect(flags.txController.hasLeaf(tree.leaf), isFalse);
+    // Cold evaluation
+    expect(controller.isTradable(tree.leaf), isTrue);
+    expect(controller.isClosable(tree.leaf), isTrue);
+    expect(controller.hasLeaf(tree.leaf), isFalse);
+
+    // Warm cache hit (returns same results without re-evaluating rules)
+    expect(controller.isTradable(tree.leaf), isTrue);
+    expect(controller.isClosable(tree.leaf), isTrue);
+    expect(controller.hasLeaf(tree.leaf), isFalse);
   });
 }

@@ -67,7 +67,7 @@ class _TransactionsJournalViewState extends State<TransactionsJournalView>
 
     _txsVersion = txController.version;
 
-    txs = widget.transactions;
+    txs = List.of(widget.transactions);
     txs = _processTx();
 
     tableBuildColumns();
@@ -102,7 +102,7 @@ class _TransactionsJournalViewState extends State<TransactionsJournalView>
 
     _filterMode = widget.filterMode;
 
-    txs = widget.transactions;
+    txs = List.of(widget.transactions);
     txs = _processTx();
 
     _txsVersion = txController.version;

@@ -77,7 +77,7 @@ class _ArchivesPageState extends State<ArchivesPage>
 
     _cryptosController.addListener(_onControllerChanged);
 
-    txs = _controller.items;
+    txs = List<ArchivesModel>.of(_controller.items);
     sortableSorters = {
       "timestamp": (col, asc) => sortableOnSort((tx) => tx.timestamp, "timestamp", col, asc),
       "type": (col, asc) => sortableOnSort((tx) => tx.type, "type", col, asc),
@@ -270,7 +270,7 @@ class _ArchivesPageState extends State<ArchivesPage>
   void _onControllerChanged() {
     setState(() {
       final ntx = _controller.findNew(oldItems: txs, newItems: _controller.items);
-      txs = _controller.items;
+      txs = List<ArchivesModel>.of(_controller.items);
       tablePopulateData();
       sortableApplySorting();
       if (ntx != null) {

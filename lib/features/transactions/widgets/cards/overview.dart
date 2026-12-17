@@ -124,7 +124,7 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
     _txsVersion = txController.version;
     _isOpen = widget.isOpen;
 
-    txs = widget.transactions;
+    txs = List.of(widget.transactions);
 
     _resultSymbol = crxController.getSymbol(widget.id) ?? 'Unknown Coin';
 
@@ -171,7 +171,7 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
       return;
     }
 
-    txs = widget.transactions;
+    txs = List.of(widget.transactions);
 
     _txsVersion = txController.version;
 

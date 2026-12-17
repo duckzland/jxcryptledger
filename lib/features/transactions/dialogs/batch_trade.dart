@@ -106,8 +106,21 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
 
     _txsVersion = txController.version;
 
-    txs = List.from(widget.transactions ?? []);
-    txs.retainWhere((tx) => tx.isActive || tx.isPartial);
+    final source = widget.transactions;
+    final filtered = <TransactionsModel>[];
+    final selectedUuids = <String>[];
+
+    if (source != null) {
+      for (var i = 0; i < source.length; i++) {
+        final tx = source[i];
+        if (tx.isActive || tx.isPartial) {
+          filtered.add(tx);
+          selectedUuids.add(tx.uuid);
+        }
+      }
+    }
+
+    txs = filtered;
 
     rateController = TextEditingController();
     toController = TextEditingController();
@@ -116,9 +129,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     _selectedSymbol = cryptoController.getSymbol(widget.srId) ?? 'Unknown Coin';
     _maxAmount = _calc.totalActiveBalance(txs).toDecimalAdaptiveRounding();
 
-    for (final tx in txs) {
-      selectableSetSelected(tx.uuid, true, refresh: false);
-    }
+    selectableSetRowsSelected(selectedUuids, true, refresh: false);
 
     _updateCompoundedProfits();
     _updateTableState();
@@ -143,8 +154,21 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
       return;
     }
 
-    txs = List.from(widget.transactions ?? []);
-    txs.retainWhere((tx) => tx.isActive || tx.isPartial);
+    _txsVersion = txController.version;
+
+    final source = widget.transactions;
+    final filtered = <TransactionsModel>[];
+
+    if (source != null) {
+      for (var i = 0; i < source.length; i++) {
+        final tx = source[i];
+        if (tx.isActive || tx.isPartial) {
+          filtered.add(tx);
+        }
+      }
+    }
+
+    txs = filtered;
 
     _updateCompoundedProfits();
     _updateTableState();
@@ -193,19 +217,23 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
   }
 
   List<TransactionsModel> tablePopulateData() {
-    tableData = <TransactionsModel>[];
-
     final selectedTxs = _getSelectedTransactions();
     _allocations = _resolveAllocations(selectedTxs);
 
-    final stxs = List<TransactionsModel>.from(txs);
-
-    if (_isTakeProfit) {
-      stxs.retainWhere((tx) => _compoundedProfits[tx.uuid] != null);
+    if (!_isTakeProfit) {
+      tableData = List<TransactionsModel>.of(txs);
+      return tableData;
     }
 
-    tableData = stxs;
+    final filtered = <TransactionsModel>[];
+    for (var i = 0; i < txs.length; i++) {
+      final tx = txs[i];
+      if (_compoundedProfits[tx.uuid] != null) {
+        filtered.add(tx);
+      }
+    }
 
+    tableData = filtered;
     return tableData;
   }
 

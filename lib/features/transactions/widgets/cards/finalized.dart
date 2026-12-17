@@ -108,7 +108,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
 
     _txsVersion = txController.version;
 
-    txs = widget.transactions;
+    txs = List.of(widget.transactions);
 
     _isOpen = widget.isOpen;
 
@@ -145,7 +145,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
       return;
     }
 
-    txs = widget.transactions;
+    txs = List.of(widget.transactions);
 
     _txsVersion = txController.version;
 

@@ -67,7 +67,7 @@ class _WatchersPageState extends State<WatchersPage>
     _wxController.addListener(_onControllerChanged);
     _cryptosController.addListener(_onControllerChanged);
 
-    txs = _wxController.items;
+    txs = List.of(_wxController.items);
     sortableSorters = {
       "srId": (col, asc) => sortableOnSort((tx) => tx.srId, "srId", col, asc),
       "rrId": (col, asc) => sortableOnSort((tx) => tx.rrId, "rrId", col, asc),
@@ -291,7 +291,7 @@ class _WatchersPageState extends State<WatchersPage>
   void _onControllerChanged() {
     setState(() {
       final ntx = _wxController.findNew(oldItems: txs, newItems: _wxController.items);
-      txs = _wxController.items;
+      txs = List.of(_wxController.items);
 
       tablePopulateData();
       sortableApplySorting(pauseRefresh: true);

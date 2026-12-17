@@ -193,7 +193,7 @@ class _WatchboardScreensMarketState extends State<WatchboardScreensMarket>
   }
 
   void _processTxs() {
-    txs = [..._controller.items];
+    txs = List.of(_controller.items);
     txs = marketFilterableFilter(txs);
     tablePopulateData();
     sortableApplySorting(pauseRefresh: true);
