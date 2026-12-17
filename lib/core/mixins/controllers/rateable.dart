@@ -64,7 +64,6 @@ mixin CoreMixinsControllersRateable<T extends CoreModelWithId, R extends CoreBas
 
     if (payload.isNotEmpty) {
       await repo.addAll(payload);
-      onAction('rateUpdated', null);
       load();
     }
   }
