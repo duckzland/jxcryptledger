@@ -119,7 +119,7 @@ mixin TransactionsMixinsSortableTable<T extends StatefulWidget, M> on State<T>, 
 
   CoreDecimal sortableGetProfit(TransactionsModel tx) {
     final currentRate = sortableRate;
-    if (!tx.isFinalized && (tx.isClosed || tx.balance.sign == 0 || currentRate.sign == 0)) {
+    if (tx.isFinalized || tx.isClosed || tx.balance.sign == 0 || currentRate.sign == 0) {
       return CoreDecimal.zero;
     }
 

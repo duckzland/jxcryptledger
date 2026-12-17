@@ -19,16 +19,14 @@ mixin CoreMixinsControllersRateable<T extends CoreModelWithId, R extends CoreBas
   Future<void> add(T tx) async {
     final rx = tx as CoreModelRateable;
     rateableController.addQueue(rx.srId, rx.rrId);
-    await repo.add(tx);
-    load();
+    await super.add(tx);
   }
 
   @override
   Future<void> update(T tx) async {
     final rx = tx as CoreModelRateable;
     rateableController.addQueue(rx.srId, rx.rrId);
-    await repo.update(tx);
-    load();
+    await super.update(tx);
   }
 
   void scheduleRates() {
@@ -66,6 +64,7 @@ mixin CoreMixinsControllersRateable<T extends CoreModelWithId, R extends CoreBas
 
     if (payload.isNotEmpty) {
       await repo.addAll(payload);
+      onAction('rateUpdated', null);
       load();
     }
   }

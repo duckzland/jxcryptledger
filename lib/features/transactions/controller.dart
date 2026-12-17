@@ -32,6 +32,7 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
 
   @override
   void onAction(String op, String? uuid) {
+    print("Firing onaction $op, $uuid");
     _cache.invalidate();
   }
 
@@ -61,6 +62,8 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
         action.error = StateError('Skipped because a previous step in the group failed.');
         continue;
       }
+
+      _cache.invalidate();
 
       try {
         await switch (action) {

@@ -6,7 +6,9 @@ mixin CoreMixinsControllersExportable<T extends CoreModelWithId, R extends CoreM
     on CoreBaseController<T, R> {
   Future<String> exportDatabase() async {
     try {
-      return await repo.export();
+      final result = await repo.export();
+      onAction('export', result);
+      return result;
     } catch (e) {
       return '';
     }
@@ -14,6 +16,7 @@ mixin CoreMixinsControllersExportable<T extends CoreModelWithId, R extends CoreM
 
   Future<void> importDatabase(String rawJson) async {
     await repo.import(rawJson);
+    onAction('import', null);
     load();
   }
 }
