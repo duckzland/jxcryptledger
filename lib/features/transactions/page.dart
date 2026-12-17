@@ -528,6 +528,7 @@ class TransactionsPageState extends State<TransactionsPage> with MixinsActionabl
 
   Widget _buildSorter() {
     return DropdownMenu<int>(
+      key: ValueKey("sorter-$_viewMode"),
       initialSelection: _sortMode,
       alignmentOffset: Offset(0, 3),
       requestFocusOnTap: false,
@@ -562,6 +563,7 @@ class TransactionsPageState extends State<TransactionsPage> with MixinsActionabl
 
   Widget _buildFilter() {
     return DropdownMenu<int>(
+      key: ValueKey("filter-$_viewMode"),
       initialSelection: _filterableOptions.containsKey(_filterMode) ? _filterMode : _filterableOptions.keys.first,
       requestFocusOnTap: false,
       alignmentOffset: Offset(0, 3),

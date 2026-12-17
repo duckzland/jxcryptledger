@@ -304,7 +304,7 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
 
         WidgetsTextSelectable(tx.balanceText),
 
-        WidgetsTextSelectable(usdValue == CoreDecimal.zero ? '-' : usdValue.toStringFormatted(limitDecimals: 2)),
+        WidgetsTextSelectable(usdValue == CoreDecimal.zero || !tx.isTradable ? '-' : usdValue.toStringFormatted(limitDecimals: 2)),
 
         WidgetsTextSelectable(tx.isCapital ? ' - ' : '${tx.rateText} $_resultSymbol/$sourceSymbol'),
 

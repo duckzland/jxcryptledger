@@ -183,7 +183,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
         WidgetsTableColumn(label: Text('Date '), fixedWidth: 120, onSort: sortableSorters["timestamp"]),
         WidgetsTableColumn(label: Text('From '), onSort: sortableSorters["srAmount"]),
         WidgetsTableColumn(label: Text('To '), onSort: sortableSorters["rrAmount"]),
-        WidgetsTableColumn(label: Text('Balance '), onSort: sortableSorters["balance"]),
+        WidgetsTableColumn(label: Text('F.Balance '), onSort: sortableSorters["balance"]),
         WidgetsTableColumn(label: Text('Rate '), onSort: sortableSorters["rate"]),
 
         if (_finalizedCapital.isNotEmpty) WidgetsTableColumn(label: Text('Capital Used '), onSort: sortableSorters["capital"]),

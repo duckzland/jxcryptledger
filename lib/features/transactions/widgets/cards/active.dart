@@ -428,10 +428,10 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
 
         WidgetsTextSelectable(_isReversed ? tx.rateReversedText : tx.rateText),
 
-        WidgetsTextBalance(text: (sortableRate == CoreDecimal.zero) ? '-' : sortableRate.toStringFormatted(), value: pl, hidePrefix: true),
+        WidgetsTextBalance(text: (sortableRate == CoreDecimal.zero || !tx.isTradable) ? '-' : sortableRate.toStringFormatted(), value: pl, hidePrefix: true),
 
         WidgetsTextBalance(
-          text: (sortableRate == CoreDecimal.zero || cur == CoreDecimal.zero) ? '-' : cur.toStringFormatted(),
+          text: (sortableRate == CoreDecimal.zero || cur == CoreDecimal.zero || !tx.isTradable) ? '-' : cur.toStringFormatted(),
           value: pl,
           hidePrefix: true,
         ),
