@@ -1,8 +1,11 @@
 import '../../../ipc/client.dart';
+import '../../../ipc/protocol/converter.dart';
 import '../../../ipc/status/op.dart';
 import '../../../ipc/server.dart';
 import '../../locator.dart';
 import '../ipc/adapters.dart';
+import '../ipc/reader.dart';
+import '../ipc/writer.dart';
 
 Future<void> init() async {
   IpcStatusOp.register(0x00, "response");
@@ -28,7 +31,10 @@ Future<void> init() async {
 
   // IpcClient
   CoreLocator.getit.registerLazySingleton<CoreRuntimeIpcAdapters>(() => CoreRuntimeIpcAdapters());
-  CoreLocator.getit.registerLazySingleton<IpcClient>(() => IpcClient(CoreLocator.getit<CoreRuntimeIpcAdapters>()));
+  CoreLocator.getit.registerLazySingleton<IpcConverter>(
+    () => IpcConverter(adapters: CoreLocator.getit<CoreRuntimeIpcAdapters>(), reader: CoreIpcReader.new, writer: CoreIpcWriter.new),
+  );
+  CoreLocator.getit.registerLazySingleton<IpcClient>(() => IpcClient(CoreLocator.getit<IpcConverter>()));
 
   // IpcServer
   CoreLocator.getit.registerLazySingleton<IpcServer>(() => IpcServer());

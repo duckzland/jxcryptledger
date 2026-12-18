@@ -5,7 +5,7 @@ import 'dart:typed_data';
 
 import 'package:hive_ce/hive_ce.dart';
 
-import '../../core/decimal.dart';
+typedef IpcWriterFactory = IpcWriter Function();
 
 class IpcWriter implements BinaryWriter {
   Uint8List _buffer = Uint8List(1024);
@@ -186,9 +186,6 @@ class IpcWriter implements BinaryWriter {
       if (withTypeId) writeByte(9);
       write(value.key);
       write(value.value);
-    } else if (value is CoreDecimal) {
-      if (withTypeId) writeByte(10);
-      writeString(value.toString());
     } else {
       throw UnsupportedError(
         'Unsupported runtime type: ${value.runtimeType}. '

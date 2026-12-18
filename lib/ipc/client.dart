@@ -3,7 +3,6 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui';
 
-import 'abstracts/adapters.dart';
 import 'status/op.dart';
 
 import 'protocol/buffer.dart';
@@ -13,13 +12,9 @@ import 'protocol/packet.dart';
 import 'protocol/event.dart';
 
 class IpcClient {
-  final IpcAdapters adapters;
-  late IpcConverter converter;
+  final IpcConverter converter;
 
-  IpcClient(this.adapters) {
-    converter = IpcConverter(adapters);
-  }
-
+  IpcClient(this.converter);
   final Map<int, Completer<dynamic>> _pending = {};
   final IpcBuffer _incomingBuffer = IpcBuffer();
   final StreamController<IpcBroadcastEvent> _broadcastController = StreamController<IpcBroadcastEvent>.broadcast();

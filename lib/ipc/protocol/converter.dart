@@ -11,8 +11,10 @@ import 'reader.dart';
 
 class IpcConverter {
   final IpcAdapters adapters;
+  final IpcReaderFactory reader;
+  final IpcWriterFactory writer;
 
-  IpcConverter(this.adapters);
+  IpcConverter({required this.adapters, this.reader = IpcReader.new, this.writer = IpcWriter.new});
 
   Future<Uint8List?> toBytes(int op, String action, dynamic payload) async {
     final opName = IpcStatusOp.getName(op);
@@ -83,14 +85,14 @@ class IpcConverter {
   }
 
   Uint8List _modelToBytes(String action, dynamic payload) {
-    final writer = IpcWriter();
+    final writer = this.writer();
     final adapter = adapters.get(action);
     adapter.write(writer, payload);
     return writer.toBytes();
   }
 
   Uint8List _modelToBatchBytes(String action, dynamic payload) {
-    final writer = IpcWriter();
+    final writer = this.writer();
     final adapter = adapters.get(action);
     writer.writeInt(payload.length);
     for (final value in payload) {
@@ -101,13 +103,13 @@ class IpcConverter {
 
   dynamic _bytesToModel(String action, dynamic bytes) {
     final adapter = adapters.get(action);
-    final reader = IpcReader(bytes);
+    final reader = this.reader(bytes);
     return reader.read(null, adapter);
   }
 
   dynamic _bytesToBatchModels(String action, dynamic bytes) {
     List<dynamic> results = [];
-    final reader = IpcReader(bytes);
+    final reader = this.reader(bytes);
     final int count = reader.readInt();
     final adapter = adapters.get(action);
 

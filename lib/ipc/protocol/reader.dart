@@ -5,7 +5,7 @@ import 'dart:typed_data';
 
 import 'package:hive_ce/hive_ce.dart';
 
-import '../../core/decimal.dart';
+typedef IpcReaderFactory = IpcReader Function(Uint8List bytes);
 
 class IpcReader implements BinaryReader {
   final ByteData _data;
@@ -192,9 +192,6 @@ class IpcReader implements BinaryReader {
         final dynamic k = read();
         final dynamic v = read();
         return MapEntry(k, v);
-      case 10:
-        final String rawStr = readString();
-        return CoreDecimal.tryParse(rawStr) ?? CoreDecimal.zero;
       default:
         if (adapter != null) {
           return adapter.read(this);
