@@ -24,20 +24,20 @@ class TransactionsCache {
   bool get isEmpty => _cache.isEmpty;
   int get length => _cache.length;
 
-  T? get<T>(String tid, TransactionsCacheKey capability) {
-    return _cache[tid]?[capability] as T?;
+  T? get<T>(String tid, TransactionsCacheKey key) {
+    return _cache[tid]?[key] as T?;
   }
 
-  void set(String tid, TransactionsCacheKey capability, Object value) {
-    (_cache[tid] ??= {})[capability] = value;
+  void set(String tid, TransactionsCacheKey key, Object value) {
+    (_cache[tid] ??= {})[key] = value;
   }
 
-  T getOrCompute<T extends Object>(String tid, TransactionsCacheKey capability, T Function() compute) {
-    final cached = get<T>(tid, capability);
+  T getOrCompute<T extends Object>(String tid, TransactionsCacheKey key, T Function() compute) {
+    final cached = get<T>(tid, key);
     if (cached != null) return cached;
 
     final value = compute();
-    set(tid, capability, value);
+    set(tid, key, value);
     return value;
   }
 
