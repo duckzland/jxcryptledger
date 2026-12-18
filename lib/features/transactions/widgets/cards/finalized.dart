@@ -342,7 +342,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
 
       final used = _capitalCache[tx.tid] ??= tx.isRoot
           ? tx.srAmount * ((tx.rrAmount.sign <= 0 || tx.balance >= tx.rrAmount) ? CoreDecimal.one : (tx.balance / tx.rrAmount))
-          : txController.getCapitalUsed(tx);
+          : txController.getTotalCapitalUsed(tx);
 
       data[ctx.srId] = (data[ctx.srId] ?? CoreDecimal.zero) + used;
     }

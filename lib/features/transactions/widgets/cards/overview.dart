@@ -211,7 +211,7 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
 
     for (final tx in txs) {
       if (!_hasCapital) {
-        _hasCapital = txController.getCapitalUsed(tx) > CoreDecimal.zero;
+        _hasCapital = txController.getTotalCapitalUsed(tx) > CoreDecimal.zero;
       }
 
       if (_hasCapital) {
@@ -464,7 +464,7 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
 
     for (final tx in stxs) {
       if (tx.isFinalized) continue;
-      final gain = txController.getCompoundedGain(tx);
+      final gain = txController.getTotalCompoundedGain(tx);
       if (gain != CoreDecimal.zero) {
         _totalGain = (_totalGain + gain);
         _isCompound = true;

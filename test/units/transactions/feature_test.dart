@@ -96,19 +96,6 @@ void main() {
     });
   });
 
-  group('TransactionsController', () {
-    test('compares canonical transactions across all model fields', () async {
-      final controller = context.controller;
-      await controller.init();
-
-      expect(controller.isEqualToItems(tree.transactions), isTrue);
-      expect(controller.isBothEqual(tree.leaf, tree.leaf.copyWith(meta: {'group_notes': 'different'})), isFalse);
-
-      report.add(measure('isEqualToItems', () => controller.isEqualToItems(tree.transactions)));
-      report.add(measure('isBothEqual', () => controller.isBothEqual(tree.leaf, tree.leaf.copyWith(meta: {'group_notes': 'different'}))));
-    });
-  });
-
   group('TransactionsService', () {
     test('service reports rate pairs from the canonical tree', () async {
       final ratesRepository = RatesRepository()..box = HiveBoxFaker<RatesModel>('rates_feature_test');

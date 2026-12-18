@@ -286,7 +286,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
 
     for (final tx in txs) {
       if (!_hasCapital) {
-        _hasCapital = txController.getCapitalUsed(tx) > CoreDecimal.zero;
+        _hasCapital = txController.getTotalCapitalUsed(tx) > CoreDecimal.zero;
       }
 
       if (_hasCapital) {
@@ -428,7 +428,11 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
 
         WidgetsTextSelectable(_isReversed ? tx.rateReversedText : tx.rateText),
 
-        WidgetsTextBalance(text: (sortableRate == CoreDecimal.zero || !tx.isTradable) ? '-' : sortableRate.toStringFormatted(), value: pl, hidePrefix: true),
+        WidgetsTextBalance(
+          text: (sortableRate == CoreDecimal.zero || !tx.isTradable) ? '-' : sortableRate.toStringFormatted(),
+          value: pl,
+          hidePrefix: true,
+        ),
 
         WidgetsTextBalance(
           text: (sortableRate == CoreDecimal.zero || cur == CoreDecimal.zero || !tx.isTradable) ? '-' : cur.toStringFormatted(),
@@ -690,7 +694,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
     _isCompound = false;
 
     for (final tx in atxs) {
-      final gain = txController.getCompoundedGain(tx);
+      final gain = txController.getTotalCompoundedGain(tx);
       if (gain != CoreDecimal.zero) {
         _totalGain = (_totalGain + gain);
         _isCompound = true;

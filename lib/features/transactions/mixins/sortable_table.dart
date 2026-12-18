@@ -90,7 +90,7 @@ mixin TransactionsMixinsSortableTable<T extends StatefulWidget, M> on State<T>, 
   }
 
   CoreDecimal sortableGetCompound(TransactionsModel tx) {
-    return (tx.balance.sign == 0 || tx.isClosed) ? CoreDecimal.zero : txController.getCompoundedGain(tx);
+    return (tx.balance.sign == 0 || tx.isClosed) ? CoreDecimal.zero : txController.getTotalCompoundedGain(tx);
   }
 
   String sortableGetCapitalSymbol(TransactionsModel tx) {
@@ -100,7 +100,7 @@ mixin TransactionsMixinsSortableTable<T extends StatefulWidget, M> on State<T>, 
   }
 
   CoreDecimal sortableGetCapitalUsed(TransactionsModel tx) {
-    return txController.getCapitalUsed(tx);
+    return txController.getTotalCapitalUsed(tx);
   }
 
   CoreDecimal sortableGetCurrentValue(TransactionsModel tx) {

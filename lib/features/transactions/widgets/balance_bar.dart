@@ -201,7 +201,7 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
     for (final uuid in widget.data.value) {
       final tx = txsMap[uuid] ?? txController.get(uuid);
       if (tx != null) {
-        final comp = txController.getCompoundedGain(tx);
+        final comp = txController.getTotalCompoundedGain(tx);
         if (comp != CoreDecimal.zero) {
           _compoundCache[uuid] = comp;
         }
@@ -229,7 +229,7 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
           (capitalUsed[ctx.srId] ?? CoreDecimal.zero) +
           (tx.isRoot
               ? (tx.srAmount * ((tx.rrAmount.sign <= 0 || tx.balance >= tx.rrAmount) ? CoreDecimal.one : (tx.balance / tx.rrAmount)))
-              : txController.getCapitalUsed(tx));
+              : txController.getTotalCapitalUsed(tx));
     }
 
     List<String> cptUsed = [];
@@ -256,7 +256,7 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
     }
 
     for (final tx in txs) {
-      final v = (_displayMode == TransactionsWidgetsBalanceBarDisplayType.profit) ? txController.getCompoundedGain(tx) : tx.balance;
+      final v = (_displayMode == TransactionsWidgetsBalanceBarDisplayType.profit) ? txController.getTotalCompoundedGain(tx) : tx.balance;
       if (v == CoreDecimal.zero) {
         continue;
       }
@@ -299,7 +299,7 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
       final rate = storedRate > CoreDecimal.zero ? storedRate : _lastKnownRates[pair];
       if (rate == null) continue;
 
-      final v = (_displayMode == TransactionsWidgetsBalanceBarDisplayType.profit) ? txController.getCompoundedGain(tx) : tx.balance;
+      final v = (_displayMode == TransactionsWidgetsBalanceBarDisplayType.profit) ? txController.getTotalCompoundedGain(tx) : tx.balance;
       if (v == CoreDecimal.zero) {
         continue;
       }

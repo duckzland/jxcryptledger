@@ -55,7 +55,7 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
     final data = widget.initialData;
     if (data == null) return [];
 
-    final leaves = _txController.collectTradableLeaves(data);
+    final leaves = _txController.getTradableLeaves(data);
     if (data.isPartial) {
       leaves.insert(0, data);
     }
@@ -67,7 +67,7 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
     final data = widget.initialData;
     if (data == null) return [];
 
-    final leaves = _txController.collectFinalizedLeaves(data);
+    final leaves = _txController.getFinalizedLeaves(data);
     if (data.isPartial) {
       leaves.insert(0, data);
     }

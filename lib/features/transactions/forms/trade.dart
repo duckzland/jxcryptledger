@@ -73,7 +73,7 @@ class _TransactionFormTradeState extends State<TransactionFormTrade> {
     }
 
     if (widget.initialData != null) {
-      _compoundedProfit = _txController.getCompoundedGain(widget.initialData!).toDecimalAdaptiveRounding();
+      _compoundedProfit = _txController.getTotalCompoundedGain(widget.initialData!).toDecimalAdaptiveRounding();
     }
 
     _selectedRrId = null;

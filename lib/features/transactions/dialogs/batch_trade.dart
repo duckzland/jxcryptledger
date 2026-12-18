@@ -735,7 +735,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
     _compoundedProfits.clear();
     if (txs.isEmpty) return;
     for (final tx in txs) {
-      final profit = txController.getCompoundedGain(tx);
+      final profit = txController.getTotalCompoundedGain(tx);
       if (profit > CoreDecimal.zero) {
         _compoundedProfits[tx.uuid] = profit;
       }

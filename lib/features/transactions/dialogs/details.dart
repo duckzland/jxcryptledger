@@ -84,8 +84,8 @@ class TransactionsDialogsDetails extends StatelessWidget with MixinsState {
     final root = tx.isRoot ? tx : _txController.getRoot(tx);
     final rootSymbol = _cryptosController.getSymbol(root?.srId ?? 0);
 
-    final capitalUsed = _txController.getCapitalUsed(tx);
-    final comp = _txController.getCompoundedGain(tx).toDecimalAdaptiveRounding();
+    final capitalUsed = _txController.getTotalCapitalUsed(tx);
+    final comp = _txController.getTotalCompoundedGain(tx).toDecimalAdaptiveRounding();
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -127,7 +127,7 @@ class TransactionsDialogsDetails extends StatelessWidget with MixinsState {
   }
 
   Widget _buildHistory(BuildContext context) {
-    final txs = _txController.collectBranchWithTarget(tx);
+    final txs = _txController.getBranchWithTarget(tx);
     if (txs.isEmpty) return const SizedBox.shrink();
 
     final txsMap = {for (final item in txs) item.tid: item};
@@ -174,7 +174,7 @@ class TransactionsDialogsDetails extends StatelessWidget with MixinsState {
   }
 
   double calculateAdjustedMaxHeight() {
-    List<TransactionsModel> txs = _txController.collectBranchWithTarget(tx);
+    List<TransactionsModel> txs = _txController.getBranchWithTarget(tx);
     double maxHeight = states.get('viewport-height', defaultValue: -1.00);
 
     final double itemHeight = 77;
