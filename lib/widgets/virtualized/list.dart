@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import 'pager.dart';
 
 class WidgetsVirtualizedList extends StatefulWidget {
@@ -80,7 +81,9 @@ class _WidgetsVirtualizedListState extends State<WidgetsVirtualizedList> {
       final h = widget.itemHeightBuilder(i, width);
       _tops[i] = _totalHeight;
       _heights[i] = h;
-      _totalHeight += h + widget.separatorHeight;
+      if (h != 0.0) {
+        _totalHeight += h + widget.separatorHeight;
+      }
     }
   }
 

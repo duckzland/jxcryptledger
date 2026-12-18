@@ -219,7 +219,7 @@ class WidgetsTable extends StatelessWidget {
       if (content != null)
         for (final (n, item) in content.indexed)
           _buildRow(
-            key: item.key,
+            key: ValueKey("${item.key}-$n"),
             decoration: BoxDecoration(
               border: n < content.length - 1 ? _rowBorder : null,
               color: item.selected ? AppTheme.tableSelectedBg : AppTheme.tableRowBg,

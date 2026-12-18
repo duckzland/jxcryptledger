@@ -16,6 +16,7 @@ enum TransactionsCacheKey {
   tradableLeaves,
   finalizedLeaves,
   branchWithTarget,
+  allRoots,
 }
 
 class TransactionsCache {

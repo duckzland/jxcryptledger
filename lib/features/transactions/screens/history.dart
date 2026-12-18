@@ -30,6 +30,7 @@ class _TransactionHistoryState extends State<TransactionHistory>
   TransactionsController get txController => CoreLocator.getit<TransactionsController>();
 
   late List<TransactionsModel> txs;
+  List<TransactionsModel>? _sortedRoots;
 
   Map<String, int> _cacheDepth = const {};
   final Set<String> _collapsedIds = <String>{};
@@ -69,34 +70,13 @@ class _TransactionHistoryState extends State<TransactionHistory>
         states.remove("tx-toggle-panels");
         if (_collapsedIds.isNotEmpty) {
           _collapsedIds.clear();
-          txs = _processTx();
         }
         return;
       case "close":
         states.remove("tx-toggle-panels");
-        var matchCount = 0;
-        var hasChanged = false;
-
-        for (final tx in widget.transactions) {
-          if (txController.hasLeaf(tx)) {
-            matchCount++;
-            if (!_collapsedIds.contains(tx.tid)) {
-              hasChanged = true;
-              break;
-            }
-          }
-        }
-
-        if (!hasChanged && matchCount != _collapsedIds.length) {
-          hasChanged = true;
-        }
-
-        if (hasChanged) {
-          _collapsedIds
-            ..clear()
-            ..addAll(widget.transactions.where((tx) => txController.hasLeaf(tx)).map((tx) => tx.tid));
-          txs = _processTx();
-        }
+        _collapsedIds
+          ..clear()
+          ..addAll(txs.where((tx) => !tx.isRoot).map((tx) => tx.tid));
         return;
       default:
         break;
@@ -110,8 +90,8 @@ class _TransactionHistoryState extends State<TransactionHistory>
 
     _sortMode = widget.sortMode;
     _txsVersion = txController.version;
+    _sortedRoots = null;
 
-    txs = widget.transactions;
     txs = _processTx();
   }
 
@@ -145,10 +125,14 @@ class _TransactionHistoryState extends State<TransactionHistory>
         idBuilder: (idx) => txs[idx].tid,
         parentIdBuilder: (idx) => txs[idx].isRoot ? null : txs[idx].pid,
         itemHeightBuilder: (index, crossAxisExtent) {
-          return scrollToGroupGetGroupHeight(txs[index].tid, [], crossAxisExtent);
+          final tx = txs[index];
+          if (_collapsedIds.contains(txs[index].tid)) return 0.0;
+          return scrollToGroupGetGroupHeight(tx.tid, [], crossAxisExtent);
         },
         itemBuilder: (context, idx, cardTop, _) {
           final tx = txs[idx];
+
+          if (_collapsedIds.contains(tx.tid)) return const SizedBox.shrink();
 
           return Padding(
             key: ValueKey(tx.uuid),
@@ -174,50 +158,58 @@ class _TransactionHistoryState extends State<TransactionHistory>
   }
 
   void _toggleNode(String tid) {
+    final tx = txController.getIndexedMap()[tid];
+    if (tx == null) return;
+
+    final leaves = TransactionsHelper.collectAllLeaves(tx, ctxsMap: txController.getIndexedParentMap());
+    if (leaves.isEmpty) return;
+
     setState(() {
-      if (!_collapsedIds.remove(tid)) {
-        _collapsedIds.add(tid);
+      final isCollapsed = _collapsedIds.contains(leaves.first.tid);
+
+      if (!isCollapsed) {
+        for (final leaf in leaves) {
+          _collapsedIds.add(leaf.tid);
+        }
+      } else {
+        for (final leaf in leaves) {
+          _collapsedIds.remove(leaf.tid);
+        }
       }
-      txs = widget.transactions;
-      txs = _processTx();
     });
   }
 
-  List<TransactionsModel> _processTx() {
-    int compareTx(TransactionsModel a, TransactionsModel b) {
-      switch (_sortMode) {
-        case 0:
-          final aSr = crxController.getSymbol(a.srId) ?? a.srId.toString();
-          final bSr = crxController.getSymbol(b.srId) ?? b.srId.toString();
-          return aSr.compareTo(bSr);
-        case 1:
-          return a.sanitizedTimestamp.compareTo(b.sanitizedTimestamp);
-        default:
-          return b.sanitizedTimestamp.compareTo(a.sanitizedTimestamp);
-      }
+  List<TransactionsModel> _sortTxs() {
+    if (_sortedRoots != null) return _sortedRoots!;
+
+    final roots = txController.getRoots(widget.transactions);
+
+    switch (_sortMode) {
+      case 0:
+        final symbols = <int, String>{};
+        String symbolOf(int srId) => symbols[srId] ??= (crxController.getSymbol(srId) ?? srId.toString());
+        roots.sort((a, b) => symbolOf(a.srId).compareTo(symbolOf(b.srId)));
+      case 1:
+        roots.sort((a, b) => a.sanitizedTimestamp.compareTo(b.sanitizedTimestamp));
+      default:
+        roots.sort((a, b) => b.sanitizedTimestamp.compareTo(a.sanitizedTimestamp));
     }
 
-    final txsMap = txController.getIndexedMap();
-    final txsByParent = txController.getIndexedParentMap();
+    return _sortedRoots = roots;
+  }
 
-    final roots = TransactionsHelper.collectAllRoots(txs: widget.transactions)..sort(compareTx);
-
+  List<TransactionsModel> _processTx() {
+    final roots = _sortTxs();
     final ordered = <TransactionsModel>[
-      for (final root in roots) ...[
-        root,
-        if (!_collapsedIds.contains(root.tid))
-          ...TransactionsHelper.collectAllLeaves(root, ctxsMap: txsByParent).where((leaf) {
-            final ancestors = TransactionsHelper.collectInBetweenLeaves(leaf, root, txsMap: txsMap);
-            return !ancestors.any((a) => _collapsedIds.contains(a.tid));
-          }),
-      ],
+      for (final root in roots) ...[root, ...TransactionsHelper.collectAllLeaves(root, ctxsMap: txController.getIndexedParentMap())],
     ];
 
-    _cacheDepth = {
-      for (final tx in ordered)
-        tx.tid: tx.isRoot ? 0 : TransactionsHelper.collectInBetweenLeaves(tx, txsMap[tx.rid] ?? tx, txsMap: txsMap).length,
-    };
+    final depths = <String, int>{};
+    for (final tx in ordered) {
+      depths[tx.tid] = tx.isRoot ? 0 : (depths[tx.pid] ?? 0) + 1;
+    }
 
+    _cacheDepth = depths;
     return ordered;
   }
 }

@@ -10,20 +10,19 @@ class TransactionsHelper {
     Map<String, TransactionsModel>? txsMap,
   }) {
     if (rtxsMap != null) {
-      final roots = <TransactionsModel>[];
-      for (final entry in rtxsMap.entries) {
-        final root = entry.value[entry.key];
-        if (root != null && root.isRoot) {
-          roots.add(root);
-        }
-      }
-      return roots;
+      return [
+        for (final rootId in rtxsMap.keys)
+          if (rtxsMap[rootId]?[rootId] case final root? when root.isRoot) root,
+      ];
     }
 
     final values = txsMap?.values ?? txs;
     if (values == null) return const <TransactionsModel>[];
 
-    return values.where((tx) => tx.isRoot).toList();
+    return [
+      for (final tx in values)
+        if (tx.isRoot) tx,
+    ];
   }
 
   static List<TransactionsModel> collectAllLeaves(

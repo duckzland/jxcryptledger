@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+
 import '../../app/theme.dart';
 import 'list.dart';
 
@@ -64,6 +65,7 @@ class _WidgetsVirtualizedTreeState extends State<WidgetsVirtualizedList> {
     final parentsWithKids = <String>{};
 
     for (var i = 0; i < count; i++) {
+      if (widget.itemHeightBuilder(i, 0) == 0.0) continue;
       _depths[i] = widget.depthBuilder(i);
       final pid = widget.parentIdBuilder(i);
       if (pid != null && pid.isNotEmpty && pid != '0') {
@@ -115,6 +117,10 @@ class _WidgetsVirtualizedTreeState extends State<WidgetsVirtualizedList> {
               pager: widget.pager,
               pagerX: 0,
               itemBuilder: (context, index, itemTop, itemHeight) {
+                if (itemHeight == 0.0) {
+                  return const SizedBox.shrink();
+                }
+
                 final depth = _depths[index];
                 final double indent = depth * widget.indentWidth;
 

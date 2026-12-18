@@ -105,6 +105,12 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
     return repo.getIndexedMap()[tx.isRoot ? tx.tid : tx.rid];
   }
 
+  List<TransactionsModel> getRoots(List<TransactionsModel> txs) {
+    return _cache.getOrCompute('__global__', TransactionsCacheKey.allRoots, () {
+      return TransactionsHelper.collectAllRoots(txs: txs, txsMap: repo.getIndexedMap());
+    });
+  }
+
   Map<String, TransactionsModel> getIndexedMap() {
     return repo.getIndexedMap();
   }
