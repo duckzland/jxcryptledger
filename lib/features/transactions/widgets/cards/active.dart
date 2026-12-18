@@ -89,7 +89,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
         MixinsRateable<TransactionsWidgetsCardsActive>,
         TransactionsMixinsSortableTable<TransactionsWidgetsCardsActive, TransactionsModel>,
         TransactionsMixinsActions {
-  final _calc = TransactionCalculation();
+  final _calc = const TransactionCalculation();
 
   late String _sourceSymbol;
   late String _resultSymbol;

@@ -21,7 +21,7 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
   TransactionsController(super.repo);
 
   final _cache = TransactionsCache();
-  final _calc = TransactionCalculation();
+  final _calc = const TransactionCalculation();
 
   @override
   Future<void> init() async {

@@ -55,7 +55,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
   CryptosController get cryptoController => CoreLocator.getit<CryptosController>();
   TransactionsController get txController => CoreLocator.getit<TransactionsController>();
 
-  final _calc = TransactionCalculation();
+  final _calc = const TransactionCalculation();
 
   final _formKey = GlobalKey<FormState>();
 

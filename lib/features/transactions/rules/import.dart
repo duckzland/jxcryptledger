@@ -10,7 +10,7 @@ import '../model.dart';
 class TransactionsRulesImport {
   TransactionsRulesImport();
 
-  final _calc = TransactionCalculation();
+  final _calc = const TransactionCalculation();
 
   List<TransactionsModel> validateJson(String rawJson) {
     final decoded = jsonDecode(rawJson);
