@@ -32,7 +32,11 @@ Future<void> init() async {
   // IpcClient
   CoreLocator.getit.registerLazySingleton<CoreRuntimeIpcAdapters>(() => CoreRuntimeIpcAdapters());
   CoreLocator.getit.registerLazySingleton<IpcConverter>(
-    () => IpcConverter(adapters: CoreLocator.getit<CoreRuntimeIpcAdapters>(), reader: CoreIpcReader.new, writer: CoreIpcWriter.new),
+    () => IpcConverter(
+      adapters: CoreLocator.getit<CoreRuntimeIpcAdapters>(),
+      reader: CoreRuntimeIpcReader.new,
+      writer: CoreRuntimeIpcWriter.new,
+    ),
   );
   CoreLocator.getit.registerLazySingleton<IpcClient>(() => IpcClient(CoreLocator.getit<IpcConverter>()));
 

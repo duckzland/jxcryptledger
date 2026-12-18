@@ -3,8 +3,8 @@ import 'package:hive_ce/hive_ce.dart';
 import '../../../ipc/protocol/reader.dart';
 import '../../decimal.dart';
 
-class CoreIpcReader extends IpcReader {
-  CoreIpcReader(super.bytes);
+class CoreRuntimeIpcReader extends IpcReader {
+  CoreRuntimeIpcReader(super.bytes);
 
   @override
   dynamic read([int? typeId, TypeAdapter? adapter]) {
