@@ -22,6 +22,7 @@ class TransactionsCache {
   final Map<String, Map<TransactionsCacheKey, Object>> _cache = {};
 
   bool get isEmpty => _cache.isEmpty;
+  int get length => _cache.length;
 
   T? get<T>(String tid, TransactionsCacheKey capability) {
     return _cache[tid]?[capability] as T?;

@@ -33,7 +33,18 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
 
   @override
   void onAction(String op, String? uuid) {
-    _cache.invalidate();
+    if (uuid == null) return _cache.invalidate();
+
+    final tx = repo.getIndexedMap()[uuid];
+    final rootId = tx == null ? uuid : (tx.isRoot ? tx.tid : tx.rid);
+    final branch = repo.getIndexedRootMap()[rootId];
+
+    if (branch == null || branch.length > 10000) {
+      return _cache.invalidate();
+    }
+
+    branch.keys.forEach(_cache.invalidate);
+    _cache.invalidate('__global__');
   }
 
   Future<void> close(TransactionsModel tx) async {
