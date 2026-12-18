@@ -53,26 +53,18 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
 
   List<TransactionsModel> get tradableLeaves {
     final data = widget.initialData;
-    if (data == null) return [];
+    if (data == null) return const [];
 
     final leaves = _txController.getTradableLeaves(data);
-    if (data.isPartial) {
-      leaves.insert(0, data);
-    }
-
-    return leaves;
+    return data.isPartial ? [data, ...leaves] : leaves;
   }
 
   List<TransactionsModel> get finalizedLeaves {
     final data = widget.initialData;
-    if (data == null) return [];
+    if (data == null) return const [];
 
     final leaves = _txController.getFinalizedLeaves(data);
-    if (data.isPartial) {
-      leaves.insert(0, data);
-    }
-
-    return leaves;
+    return data.isPartial ? [data, ...leaves] : leaves;
   }
 
   @override
@@ -99,6 +91,7 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
   @override
   void dispose() {
     _rateController.removeListener(_onControllerChanged);
+    tableScrollController.dispose();
     super.dispose();
   }
 
