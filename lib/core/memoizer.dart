@@ -29,6 +29,12 @@ class CoreMemoizer<K extends Enum> {
   }
 
   void invalidate([String? tid]) {
+    if (!shouldCache) {
+      if (_cache.isNotEmpty) {
+        _cache.clear();
+      }
+      return;
+    }
     if (tid != null) {
       _cache.remove(tid);
     } else {
