@@ -57,11 +57,11 @@ class _TransactionFormCreateState extends State<TransactionFormCreate> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      insetPadding: EdgeInsets.all(24),
-      constraints: BoxConstraints(maxWidth: 1600),
+      insetPadding: const EdgeInsets.all(24),
+      constraints: const BoxConstraints(maxWidth: 1600),
       child: SingleChildScrollView(
         child: Padding(
-          padding: EdgeInsets.all(24.0),
+          padding: const EdgeInsets.all(24.0),
           child: Form(
             key: _formKey,
             child: Column(
@@ -132,7 +132,7 @@ class _TransactionFormCreateState extends State<TransactionFormCreate> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Text("From:", style: TextStyle(fontSize: 13, color: AppTheme.textMuted)),
+            const Text("From:", style: TextStyle(fontSize: 13, color: AppTheme.textMuted)),
             const Spacer(),
             SizedBox(
               height: 20,
@@ -226,7 +226,7 @@ class _TransactionFormCreateState extends State<TransactionFormCreate> {
 
   Widget _buildButtons() {
     return Padding(
-      padding: EdgeInsets.only(top: 15.0, bottom: 5),
+      padding: const EdgeInsets.only(top: 15.0, bottom: 5),
       child: Wrap(
         direction: Axis.horizontal,
         runSpacing: 20,

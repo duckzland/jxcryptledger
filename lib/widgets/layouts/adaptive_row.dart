@@ -72,7 +72,7 @@ class WidgetsLayoutAdaptiveRow extends StatelessWidget {
                       ? SliverToBoxAdapter(
                           key: centerKey,
                           child: Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 8.0),
+                            padding: const EdgeInsets.symmetric(horizontal: 8.0),
                             child: Row(mainAxisSize: MainAxisSize.min, spacing: 16, children: [?mainActions]),
                           ),
                         )

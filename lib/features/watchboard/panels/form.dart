@@ -116,11 +116,11 @@ class _PanelsFormState extends State<PanelsForm> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      insetPadding: EdgeInsets.all(24),
-      constraints: BoxConstraints(maxWidth: 1200),
+      insetPadding: const EdgeInsets.all(24),
+      constraints: const BoxConstraints(maxWidth: 1200),
       child: SingleChildScrollView(
         child: Padding(
-          padding: EdgeInsets.all(24.0),
+          padding: const EdgeInsets.all(24.0),
           child: Form(
             key: _formKey,
             child: Column(
@@ -249,7 +249,7 @@ class _PanelsFormState extends State<PanelsForm> {
           );
         },
         initialValue: _digit?.toString(),
-        decoration: InputDecoration(labelText: "Digit"),
+        decoration: const InputDecoration(labelText: "Digit"),
         keyboardType: TextInputType.number,
         onChanged: (v) => _digit = int.tryParse(v),
       ),

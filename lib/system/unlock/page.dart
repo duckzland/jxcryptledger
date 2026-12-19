@@ -86,8 +86,8 @@ class _SystemUnlockPageState extends State<SystemUnlockPage> with IpcMixinsBroad
             Align(
               alignment: Alignment.bottomRight,
               child: Padding(
-                padding: EdgeInsets.all(8.0),
-                child: Text('v$appVersion', style: TextStyle(fontSize: 12, color: AppTheme.textInactive)),
+                padding: const EdgeInsets.all(8.0),
+                child: Text('v$appVersion', style: const TextStyle(fontSize: 12, color: AppTheme.textInactive)),
               ),
             ),
           ],
@@ -155,7 +155,7 @@ class _SystemUnlockPageState extends State<SystemUnlockPage> with IpcMixinsBroad
           Text(
             error!,
             textAlign: TextAlign.center,
-            style: TextStyle(color: AppTheme.inputErrorText),
+            style: const TextStyle(color: AppTheme.inputErrorText),
           ),
 
         Row(

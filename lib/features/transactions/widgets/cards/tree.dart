@@ -53,7 +53,7 @@ class TransactionsWidgetsCardsTree extends StatefulWidget {
 }
 
 class _TransactionsWidgetsCardsTreeState extends State<TransactionsWidgetsCardsTree> {
-  CryptosController get _cryptosController => CoreLocator.getit<CryptosController>();
+  CryptosController get crxController => CoreLocator.getit<CryptosController>();
   TransactionsController get txController => CoreLocator.getit<TransactionsController>();
 
   final ScrollController _leftScrollController = ScrollController();
@@ -142,10 +142,10 @@ class _TransactionsWidgetsCardsTreeState extends State<TransactionsWidgetsCardsT
 
   @override
   Widget build(BuildContext context) {
-    final srSymbol = _cryptosController.getSymbol(_tx.srId) ?? '';
-    final rrSymbol = _cryptosController.getSymbol(_tx.rrId) ?? '';
+    final srSymbol = crxController.getSymbol(_tx.srId) ?? '';
+    final rrSymbol = crxController.getSymbol(_tx.rrId) ?? '';
     final btnSize = const Size(34, 34);
-    final btnPadding = EdgeInsets.only(left: 4, right: 4, top: 4, bottom: 4);
+    final btnPadding = const EdgeInsets.only(left: 4, right: 4, top: 4, bottom: 4);
     final iconSize = 16.0;
 
     final statusWidget = WidgetsWithTooltip(
@@ -193,7 +193,7 @@ class _TransactionsWidgetsCardsTreeState extends State<TransactionsWidgetsCardsT
                   parentContext: context,
                   key: Key("action-${_tx.uuid}"),
                   tx: _tx,
-                  cryptosController: _cryptosController,
+                  cryptosController: crxController,
                   txController: txController,
                   isTradable: widget.isTradable,
                   isClosable: widget.isClosable,

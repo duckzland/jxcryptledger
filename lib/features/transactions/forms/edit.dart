@@ -73,11 +73,11 @@ class _TransactionFormEditState extends State<TransactionFormEdit> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      insetPadding: EdgeInsets.all(24),
-      constraints: BoxConstraints(maxWidth: 1600),
+      insetPadding: const EdgeInsets.all(24),
+      constraints: const BoxConstraints(maxWidth: 1600),
       child: SingleChildScrollView(
         child: Padding(
-          padding: EdgeInsets.all(24.0),
+          padding: const EdgeInsets.all(24.0),
           child: Form(
             key: _formKey,
             child: Column(
@@ -145,7 +145,7 @@ class _TransactionFormEditState extends State<TransactionFormEdit> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Text("From:", style: TextStyle(fontSize: 13, color: AppTheme.textMuted)),
+                  const Text("From:", style: TextStyle(fontSize: 13, color: AppTheme.textMuted)),
                   const Spacer(),
                   SizedBox(
                     height: 20,
@@ -169,7 +169,7 @@ class _TransactionFormEditState extends State<TransactionFormEdit> {
                   ),
                 ],
               )
-            : Text("From:", style: TextStyle(fontSize: 13, color: AppTheme.textMuted)),
+            : const Text("From:", style: TextStyle(fontSize: 13, color: AppTheme.textMuted)),
         Row(
           spacing: 12,
           children: [
@@ -209,7 +209,7 @@ class _TransactionFormEditState extends State<TransactionFormEdit> {
   }
 
   Widget _buildTitle() {
-    return Text('Edit Transaction', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18));
+    return const Text('Edit Transaction', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18));
   }
 
   Widget _buildSourceAmountField() {
@@ -337,7 +337,7 @@ class _TransactionFormEditState extends State<TransactionFormEdit> {
 
   Widget _buildButtons() {
     return Padding(
-      padding: EdgeInsets.only(top: 15.0, bottom: 5),
+      padding: const EdgeInsets.only(top: 15.0, bottom: 5),
       child: Wrap(
         direction: Axis.horizontal,
         runSpacing: 20,

@@ -301,7 +301,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
 
   List<WidgetsTableColumn> tableBuildColumns() {
     tableColumns = [
-      WidgetsTableColumn(label: Text('Date '), fixedWidth: 100, onSort: sortableSorters['timestamp']),
+      WidgetsTableColumn(label: const Text('Date '), fixedWidth: 100, onSort: sortableSorters['timestamp']),
       WidgetsTableColumn(
         label: WidgetsHeader(title: (!isCapital) ? 'From ' : 'Capital ', subtitle: _sourceSymbol),
         onSort: sortableSorters["srAmount"],
@@ -372,12 +372,8 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
     tableColumns = [
       ...tableColumns,
       ...[
-        if (_hasCapital)
-          WidgetsTableColumn(
-            label: WidgetsHeader(title: 'Cap. Used'),
-            onSort: sortableSorters["capital"],
-          ),
-        WidgetsTableColumn(label: Text('Status '), fixedWidth: 70, onSort: sortableSorters["status"]),
+        if (_hasCapital) WidgetsTableColumn(label: const Text('Cap. Used'), onSort: sortableSorters["capital"]),
+        WidgetsTableColumn(label: const Text('Status '), fixedWidth: 70, onSort: sortableSorters["status"]),
       ],
     ];
 
@@ -428,39 +424,30 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
 
         WidgetsTextSelectable(_isReversed ? tx.rateReversedText : tx.rateText),
 
-        WidgetsTextBalance(
-          text: (sortableRate == CoreDecimal.zero || !tx.isTradable) ? '-' : sortableRate.toStringFormatted(),
-          value: pl,
-          hidePrefix: true,
-        ),
+        (sortableRate == CoreDecimal.zero || !tx.isTradable)
+            ? const Text('-')
+            : WidgetsTextBalance(text: sortableRate.toStringFormatted(), value: pl, hidePrefix: true),
 
-        WidgetsTextBalance(
-          text: (sortableRate == CoreDecimal.zero || cur == CoreDecimal.zero || !tx.isTradable) ? '-' : cur.toStringFormatted(),
-          value: pl,
-          hidePrefix: true,
-        ),
+        (sortableRate == CoreDecimal.zero || cur == CoreDecimal.zero || !tx.isTradable)
+            ? const Text('-')
+            : WidgetsTextBalance(text: cur.toStringFormatted(), value: pl, hidePrefix: true),
 
-        WidgetsTextBalance(
-          text: (sortableRate == CoreDecimal.zero || profit == CoreDecimal.zero) ? '-' : profit.toStringFormatted(),
-          value: pl,
-          hidePrefix: true,
-        ),
+        (sortableRate == CoreDecimal.zero || profit == CoreDecimal.zero)
+            ? const Text('-')
+            : WidgetsTextBalance(text: profit.toStringFormatted(), value: pl, hidePrefix: true),
 
-        WidgetsTextBalance(
-          text: (sortableRate == CoreDecimal.zero || profitPercent == CoreDecimal.zero)
-              ? '-'
-              : profitPercent.toStringFormatted(maxDecimals: 2, limitDecimals: 4),
-          value: pl,
-          hidePrefix: true,
-        ),
+        (sortableRate == CoreDecimal.zero || profitPercent == CoreDecimal.zero)
+            ? const Text('-')
+            : WidgetsTextBalance(text: profitPercent.toStringFormatted(maxDecimals: 2, limitDecimals: 4), value: pl, hidePrefix: true),
 
-        if (_isCompound) WidgetsTextBalance(text: (comp == CoreDecimal.zero) ? '-' : comp.toStringFormatted(), value: gl, hidePrefix: true),
+        if (_isCompound)
+          (comp == CoreDecimal.zero) ? const Text('-') : WidgetsTextBalance(text: comp.toStringFormatted(), value: gl, hidePrefix: true),
       ];
     }
 
     cells = [
       ...cells,
-      if (_hasCapital) WidgetsTextSelectable((capUsed == CoreDecimal.zero) ? '-' : "${capUsed.toStringFormatted()} $capSymbol"),
+      if (_hasCapital) (capUsed == CoreDecimal.zero) ? const Text('-') : WidgetsTextSelectable("${capUsed.toStringFormatted()} $capSymbol"),
 
       Row(
         key: Key("action-${tx.uuid}"),
@@ -541,7 +528,7 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
   Widget build(BuildContext context) {
     return WidgetsPanel(
       child: txs.isEmpty
-          ? Center(child: CircularProgressIndicator())
+          ? const Center(child: CircularProgressIndicator())
           : Column(spacing: 20, children: [_buildHeader(), if (_isOpen) tableBuild()]),
     );
   }

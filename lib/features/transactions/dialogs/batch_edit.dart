@@ -113,10 +113,10 @@ class _TransactionsDialogsBatchEditState extends State<TransactionsDialogsBatchE
   List<WidgetsTableColumn> tableBuildColumns() {
     if (tableColumns.isEmpty) {
       tableColumns = [
-        WidgetsTableColumn(label: Text('Date '), fixedWidth: 100),
-        WidgetsTableColumn(label: Text('Transactions ')),
-        WidgetsTableColumn(label: Text('Balance ')),
-        WidgetsTableColumn(label: Text('Status '), fixedWidth: 140),
+        WidgetsTableColumn(label: const Text('Date '), fixedWidth: 100),
+        WidgetsTableColumn(label: const Text('Transactions ')),
+        WidgetsTableColumn(label: const Text('Balance ')),
+        WidgetsTableColumn(label: const Text('Status '), fixedWidth: 140),
       ];
     }
     return tableColumns;
@@ -155,7 +155,7 @@ class _TransactionsDialogsBatchEditState extends State<TransactionsDialogsBatchE
           hController: hController,
           showCheckbox: true,
           minWidth: 800,
-          empty: Center(
+          empty: const Center(
             child: Text("No transactions available", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
           ),
           isAllSelected: selectableHasSelectedRows,

@@ -54,16 +54,16 @@ class _WidgetsScreensFetchCryptosState extends State<WidgetsScreensFetchCryptos>
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(Icons.cloud_download_outlined, size: 60, color: AppTheme.separator),
-          SizedBox(height: 16),
-          Text('Cryptocurrency data not available', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
-          SizedBox(height: 8),
+          const Icon(Icons.cloud_download_outlined, size: 60, color: AppTheme.separator),
+          const SizedBox(height: 16),
+          Text('Cryptocurrency data not available', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
           Text(
             widget.description,
-            style: TextStyle(fontSize: 14, color: AppTheme.textMuted),
+            style: const TextStyle(fontSize: 14, color: AppTheme.textMuted),
             textAlign: TextAlign.center,
           ),
-          SizedBox(height: 24),
+          const SizedBox(height: 24),
           ListenableBuilder(
             listenable: _cryptosController,
             builder: (context, _) {
@@ -72,7 +72,7 @@ class _WidgetsScreensFetchCryptosState extends State<WidgetsScreensFetchCryptos>
                 iconSize: 16,
                 label: "Download",
                 initialState: WidgetsButtonActionState.action,
-                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 18),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
                 minimumSize: const Size(40, 40),
                 onPressed: _fetchCryptos,
                 filledMode: true,

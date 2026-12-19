@@ -187,7 +187,7 @@ class _WidgetsFieldsAmountState extends State<WidgetsFieldsAmount> with MixinsSu
       enabled: widget.enabled,
       onChanged: (value) {
         _debounce?.cancel();
-        _debounce = Timer(Duration(milliseconds: 100), () {
+        _debounce = Timer(const Duration(milliseconds: 100), () {
           widget.onChanged?.call(value);
           setState(() {});
         });

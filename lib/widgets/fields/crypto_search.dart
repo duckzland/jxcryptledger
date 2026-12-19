@@ -193,7 +193,7 @@ class _WidgetsFieldsCryptoSearchState extends State<WidgetsFieldsCryptoSearch>
                                   ),
                                   Text(
                                     suggestion.name,
-                                    style: TextStyle(fontSize: 12, color: AppTheme.textMuted),
+                                    style: const TextStyle(fontSize: 12, color: AppTheme.textMuted),
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ],

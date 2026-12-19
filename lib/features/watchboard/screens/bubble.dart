@@ -1,4 +1,5 @@
 import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/content.dart';
@@ -75,7 +76,7 @@ class _WatchboardScreensBubbleState extends State<WatchboardScreensBubble>
     }
 
     return AppContent(
-      padding: EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16),
       spacing: 10,
       children: [
         LayoutBuilder(

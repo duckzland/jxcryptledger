@@ -74,7 +74,7 @@ class _WatchboardsMarketsWidgetsBubbleState extends State<WatchboardsMarketsWidg
     left = double.parse(left.toStringAsFixed(2));
 
     return AnimatedPositioned(
-      duration: Duration(milliseconds: 200),
+      duration: const Duration(milliseconds: 200),
       curve: Curves.linear,
       left: left,
       top: top,
@@ -98,7 +98,7 @@ class _WatchboardsMarketsWidgetsBubbleState extends State<WatchboardsMarketsWidg
                 children: [
                   (showPercentage)
                       ? AnimatedSwitcher(
-                          duration: Duration(milliseconds: 200),
+                          duration: const Duration(milliseconds: 200),
                           transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
                           child: WidgetsTextSelectable(
                             widget.tx.symbol.toUpperCase(),

@@ -55,7 +55,7 @@ class _AppRootState extends State<AppRoot> with MixinsState {
         return ExcludeSemantics(
           child: MediaQuery(
             data: mq.copyWith(size: Size(effectiveWidth, mq.size.height), textScaler: TextScaler.noScaling),
-            child: ScrollConfiguration(behavior: AppScrollBehavior(), child: content),
+            child: ScrollConfiguration(behavior: const AppScrollBehavior(), child: content),
           ),
         );
       },

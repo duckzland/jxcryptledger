@@ -61,7 +61,7 @@ class TransactionsWidgetsButtonsAction extends StatelessWidget with MixinsAction
     final targetSymbol = cryptosController.getSymbol(tx.rrId) ?? "";
 
     final btnSize = const Size(34, 34);
-    final btnPadding = EdgeInsets.only(left: 4, right: 4, top: 4, bottom: 4);
+    final btnPadding = const EdgeInsets.only(left: 4, right: 4, top: 4, bottom: 4);
     final iconSize = 16.0;
 
     final List<Widget> buttons = [];

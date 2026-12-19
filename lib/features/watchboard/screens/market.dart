@@ -109,14 +109,14 @@ class _WatchboardScreensMarketState extends State<WatchboardScreensMarket>
   List<WidgetsTableColumn> tableBuildColumns() {
     if (tableColumns.isEmpty) {
       tableColumns = [
-        WidgetsTableColumn(label: Text('# '), fixedWidth: 50, onSort: sortableSorters["rank"]),
-        WidgetsTableColumn(label: Text('Name '), fixedWidth: 300, onSort: sortableSorters["name"]),
-        WidgetsTableColumn(label: Text('Price '), onSort: sortableSorters["price"]),
-        WidgetsTableColumn(label: Text('1h % '), onSort: sortableSorters["percent1h"]),
-        WidgetsTableColumn(label: Text('24h % '), onSort: sortableSorters["percent24h"]),
-        WidgetsTableColumn(label: Text('7d % '), onSort: sortableSorters["percent7d"]),
-        WidgetsTableColumn(label: Text('30d % '), onSort: sortableSorters["percent30d"]),
-        WidgetsTableColumn(label: Text('M.Cap '), fixedWidth: 100, onSort: sortableSorters["marketCap"]),
+        WidgetsTableColumn(label: const Text('# '), fixedWidth: 50, onSort: sortableSorters["rank"]),
+        WidgetsTableColumn(label: const Text('Name '), fixedWidth: 300, onSort: sortableSorters["name"]),
+        WidgetsTableColumn(label: const Text('Price '), onSort: sortableSorters["price"]),
+        WidgetsTableColumn(label: const Text('1h % '), onSort: sortableSorters["percent1h"]),
+        WidgetsTableColumn(label: const Text('24h % '), onSort: sortableSorters["percent24h"]),
+        WidgetsTableColumn(label: const Text('7d % '), onSort: sortableSorters["percent7d"]),
+        WidgetsTableColumn(label: const Text('30d % '), onSort: sortableSorters["percent30d"]),
+        WidgetsTableColumn(label: const Text('M.Cap '), fixedWidth: 100, onSort: sortableSorters["marketCap"]),
       ];
     }
     return tableColumns;
@@ -181,7 +181,7 @@ class _WatchboardScreensMarketState extends State<WatchboardScreensMarket>
     }
 
     return AppContent(
-      padding: EdgeInsets.only(left: 16, right: 16, bottom: 12),
+      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 12),
       children: [WidgetsPanel(child: tableBuild())],
     );
   }

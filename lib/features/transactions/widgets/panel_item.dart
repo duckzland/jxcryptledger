@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-
 import '../../../app/theme.dart';
 import '../../../widgets/text/balance.dart';
 
@@ -24,9 +23,9 @@ class TransactionsWidgetsPanelItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
+      spacing: 1,
       children: [
-        Text(title, style: TextStyle(fontSize: 12, color: AppTheme.textMuted)),
-        SizedBox(height: 1),
+        Text(title, style: const TextStyle(fontSize: 12, color: AppTheme.textMuted)),
         RepaintBoundary(
           child: WidgetsTextBalance(text: subtitle, value: value, comparator: comparator, fontSize: 13, selectable: selectable),
         ),

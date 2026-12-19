@@ -85,11 +85,11 @@ class _TransactionFormTradeState extends State<TransactionFormTrade> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      insetPadding: EdgeInsets.all(24),
-      constraints: BoxConstraints(maxWidth: 1600),
+      insetPadding: const EdgeInsets.all(24),
+      constraints: const BoxConstraints(maxWidth: 1600),
       child: SingleChildScrollView(
         child: Padding(
-          padding: EdgeInsets.all(24.0),
+          padding: const EdgeInsets.all(24.0),
           child: Form(
             key: _formKey,
             child: Column(
@@ -179,7 +179,7 @@ class _TransactionFormTradeState extends State<TransactionFormTrade> {
   }
 
   Widget _buildTitle() {
-    return Text('Trade Crypto', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18));
+    return const Text('Trade Crypto', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18));
   }
 
   Widget _buildFromTitleField() {
@@ -187,7 +187,7 @@ class _TransactionFormTradeState extends State<TransactionFormTrade> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Text("From:", style: TextStyle(fontSize: 13, color: AppTheme.textMuted)),
+        const Text("From:", style: TextStyle(fontSize: 13, color: AppTheme.textMuted)),
         Spacer(),
         if (_compoundedProfit > CoreDecimal.zero) ...[
           SizedBox(
@@ -272,7 +272,7 @@ class _TransactionFormTradeState extends State<TransactionFormTrade> {
 
   Widget _buildButtons() {
     return Padding(
-      padding: EdgeInsets.only(top: 15.0, bottom: 5),
+      padding: const EdgeInsets.only(top: 15.0, bottom: 5),
       child: Wrap(
         direction: Axis.horizontal,
         runSpacing: 20,

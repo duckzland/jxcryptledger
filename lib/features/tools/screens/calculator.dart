@@ -86,25 +86,31 @@ class _ToolsCalculatorViewState extends State<ToolsCalculatorView> with MixinsRa
                       child: WidgetsHeader(subtitle: "From:", subtitleFontSize: 13, spacing: 10, child: _buildSourceAmountField()),
                     ),
 
-                    SizedBox(width: 5),
+                    const SizedBox(width: 5),
 
                     Expanded(
                       child: WidgetsHeader(subtitle: " ", subtitleFontSize: 13, spacing: 10, child: _buildSourceCryptoField()),
                     ),
 
-                    Padding(padding: EdgeInsets.symmetric(horizontal: 10, vertical: 38), child: Icon(Icons.arrow_forward, size: 24)),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 38),
+                      child: const Icon(Icons.arrow_forward, size: 24),
+                    ),
 
                     Expanded(
                       child: WidgetsHeader(subtitle: "To:", subtitleFontSize: 13, spacing: 10, child: _buildResultCryptoField()),
                     ),
 
-                    Padding(padding: EdgeInsets.symmetric(horizontal: 10, vertical: 38), child: Icon(Icons.clear, size: 24)),
+                    Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 38), child: const Icon(Icons.clear, size: 24)),
 
                     Expanded(
                       child: WidgetsHeader(subtitle: "Sell Rate:", subtitleFontSize: 13, spacing: 10, child: _buildRatesAmountField()),
                     ),
 
-                    Padding(padding: EdgeInsets.symmetric(horizontal: 10, vertical: 38), child: Icon(Icons.swap_horiz, size: 24)),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 38),
+                      child: const Icon(Icons.swap_horiz, size: 24),
+                    ),
 
                     Expanded(
                       child: WidgetsHeader(
@@ -119,11 +125,11 @@ class _ToolsCalculatorViewState extends State<ToolsCalculatorView> with MixinsRa
 
                 _buildResetButton(),
 
-                SizedBox(height: 50),
+                const SizedBox(height: 50),
 
                 _buildCalculatedResult(),
 
-                SizedBox(height: 28),
+                const SizedBox(height: 28),
               ],
             );
           } else {
@@ -145,11 +151,11 @@ class _ToolsCalculatorViewState extends State<ToolsCalculatorView> with MixinsRa
 
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [_buildResetButton()]),
 
-                SizedBox(height: 50),
+                const SizedBox(height: 50),
 
                 _buildCalculatedResult(mini: true),
 
-                SizedBox(height: 28),
+                const SizedBox(height: 28),
               ],
             );
           }
@@ -345,7 +351,7 @@ class _ToolsCalculatorViewState extends State<ToolsCalculatorView> with MixinsRa
         sourceSymbol == "UNK" ||
         targetSymbol == "" ||
         sourceSymbol == "") {
-      return Text("");
+      return const Text("");
     }
 
     final CoreDecimal stage1Balance = source * entryRate;
@@ -383,7 +389,7 @@ class _ToolsCalculatorViewState extends State<ToolsCalculatorView> with MixinsRa
                 foregroundColor: WidgetStateProperty.resolveWith((states) {
                   return states.contains(WidgetState.hovered) ? AppTheme.action : AppTheme.textMuted;
                 }),
-                padding: WidgetStateProperty.all(EdgeInsets.only(left: 3, right: 3, top: 5, bottom: 5)),
+                padding: WidgetStateProperty.all(const EdgeInsets.only(left: 3, right: 3, top: 5, bottom: 5)),
                 minimumSize: WidgetStateProperty.all(const Size(16, 16)),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
@@ -410,9 +416,9 @@ class _ToolsCalculatorViewState extends State<ToolsCalculatorView> with MixinsRa
         ),
 
         if (returnRate > CoreDecimal.zero && profit != CoreDecimal.zero) ...[
-          SizedBox(height: 12),
+          const SizedBox(height: 12),
           Container(
-            padding: EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
             decoration: BoxDecoration(
               color: AppTheme.tableRowBg,
               borderRadius: BorderRadius.circular(100),

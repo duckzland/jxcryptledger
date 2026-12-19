@@ -117,8 +117,8 @@ class _SettingsPageState extends State<SettingsPage> with MixinsActionBar<Settin
     final editableKeys = SettingKey.values.where((k) => k.isUserEditable).toList();
 
     return AppContent(
-      boxConstraints: BoxConstraints(maxWidth: 1024),
-      padding: EdgeInsets.only(left: 16, right: 16, bottom: 12),
+      boxConstraints: const BoxConstraints(maxWidth: 1024),
+      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 12),
       children: [
         WidgetsPanel(
           key: Key("settings-panel-$_buildCount"),
@@ -126,9 +126,9 @@ class _SettingsPageState extends State<SettingsPage> with MixinsActionBar<Settin
             key: _formKey,
             child: ListView.separated(
               controller: scrollToUtil.controller,
-              padding: EdgeInsets.only(bottom: 20),
+              padding: const EdgeInsets.only(bottom: 20),
               itemCount: editableKeys.length + 1,
-              separatorBuilder: (context, index) => SizedBox(height: 30),
+              separatorBuilder: (context, index) => const SizedBox(height: 30),
               itemBuilder: (context, index) {
                 return _buildItem(index, editableKeys);
               },
@@ -148,7 +148,7 @@ class _SettingsPageState extends State<SettingsPage> with MixinsActionBar<Settin
   Widget _buildItem(int index, List<SettingKey> editableKeys) {
     if (index == editableKeys.length) {
       return Padding(
-        padding: EdgeInsets.only(top: 15.0, bottom: 5),
+        padding: const EdgeInsets.only(top: 15.0, bottom: 5),
         child: Wrap(
           direction: Axis.horizontal,
           runSpacing: 20,
@@ -319,7 +319,7 @@ class _SettingsPageState extends State<SettingsPage> with MixinsActionBar<Settin
       dialogTitle: "Reset Settings",
       dialogMessage: "Are you sure you want to reset all settings to default values?",
       dialogConfirmLabel: "Reset",
-      padding: EdgeInsets.symmetric(horizontal: 48, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 16),
       filledMode: true,
       actionStartCallback: () async {
         Map<SettingKey, dynamic> newBuff = {};

@@ -44,6 +44,7 @@ class TransactionsPageState extends State<TransactionsPage> with MixinsActionabl
 
   late Map<int, String> _sortableOptions;
   late Map<int, String> _filterableOptions;
+  late InputDecorationThemeData inputTheme;
 
   TransactionsViewMode _viewMode = TransactionsViewMode.active;
 
@@ -68,6 +69,8 @@ class TransactionsPageState extends State<TransactionsPage> with MixinsActionabl
     _setFilterAndSortDefault();
 
     actionbarRegister("Transactions");
+
+    inputTheme = Theme.of(context).inputDecorationTheme.copyWith(isDense: true, constraints: const BoxConstraints(maxHeight: 38));
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       logln("Transaction page rendered", "UX");
@@ -123,21 +126,21 @@ class TransactionsPageState extends State<TransactionsPage> with MixinsActionabl
   }
 
   void _detectFilterAndSortOptions() {
-    _sortableOptions = {};
-    _filterableOptions = {};
+    _sortableOptions = const {};
+    _filterableOptions = const {};
     switch (_viewMode) {
       case TransactionsViewMode.active:
-        _sortableOptions = {0: "Alphabetically", 1: "Oldest Trades", 2: "Latest Trades"};
-        _filterableOptions = {0: "Tradable Only", 1: "All Trades"};
+        _sortableOptions = const {0: "Alphabetically", 1: "Oldest Trades", 2: "Latest Trades"};
+        _filterableOptions = const {0: "Tradable Only", 1: "All Trades"};
         break;
 
       case TransactionsViewMode.overview:
-        _sortableOptions = {0: "Alphabetically", 1: "Oldest Trades", 2: "Latest Trades"};
-        _filterableOptions = {0: "Tradable Only", 1: "All Trades"};
+        _sortableOptions = const {0: "Alphabetically", 1: "Oldest Trades", 2: "Latest Trades"};
+        _filterableOptions = const {0: "Tradable Only", 1: "All Trades"};
         break;
       case TransactionsViewMode.journal:
-        _sortableOptions = {};
-        _filterableOptions = {
+        _sortableOptions = const {};
+        _filterableOptions = const {
           0: "Show All",
           1: "Active Trades",
           2: "Partial Trades",
@@ -147,12 +150,12 @@ class TransactionsPageState extends State<TransactionsPage> with MixinsActionabl
         };
         break;
       case TransactionsViewMode.history:
-        _sortableOptions = {0: "Alphabetically", 1: "Oldest Trades", 2: "Latest Trades"};
-        _filterableOptions = {};
+        _sortableOptions = const {0: "Alphabetically", 1: "Oldest Trades", 2: "Latest Trades"};
+        _filterableOptions = const {};
         break;
       case TransactionsViewMode.finalized:
-        _sortableOptions = {};
-        _filterableOptions = {0: "By Result", 1: "By Capital"};
+        _sortableOptions = const {};
+        _filterableOptions = const {0: "By Result", 1: "By Capital"};
         break;
     }
   }
@@ -169,7 +172,7 @@ class TransactionsPageState extends State<TransactionsPage> with MixinsActionabl
             WidgetsButtonsAction(
               key: const Key("view-active"),
               icon: Icons.show_chart,
-              padding: EdgeInsets.all(8),
+              padding: const EdgeInsets.all(8),
               iconSize: 20,
               minimumSize: const Size(40, 40),
               tooltip: "Active Trading",
@@ -193,7 +196,7 @@ class TransactionsPageState extends State<TransactionsPage> with MixinsActionabl
             WidgetsButtonsAction(
               key: const Key("view-balance"),
               icon: Icons.account_balance_wallet_outlined,
-              padding: EdgeInsets.all(8),
+              padding: const EdgeInsets.all(8),
               iconSize: 20,
               minimumSize: const Size(40, 40),
               tooltip: "Balance Overview",
@@ -217,7 +220,7 @@ class TransactionsPageState extends State<TransactionsPage> with MixinsActionabl
             WidgetsButtonsAction(
               key: const Key("view-journal"),
               icon: Icons.article_outlined,
-              padding: EdgeInsets.all(8),
+              padding: const EdgeInsets.all(8),
               iconSize: 20,
               minimumSize: const Size(40, 40),
               tooltip: "Journal View",
@@ -241,7 +244,7 @@ class TransactionsPageState extends State<TransactionsPage> with MixinsActionabl
             WidgetsButtonsAction(
               key: const Key("view-finalized"),
               icon: Icons.wallet_giftcard,
-              padding: EdgeInsets.all(8),
+              padding: const EdgeInsets.all(8),
               iconSize: 20,
               minimumSize: const Size(40, 40),
               tooltip: "Finalized view",
@@ -265,7 +268,7 @@ class TransactionsPageState extends State<TransactionsPage> with MixinsActionabl
             WidgetsButtonsAction(
               key: const Key("view-history"),
               icon: Icons.history,
-              padding: EdgeInsets.all(8),
+              padding: const EdgeInsets.all(8),
               iconSize: 20,
               minimumSize: const Size(40, 40),
               tooltip: "History View",
@@ -310,7 +313,7 @@ class TransactionsPageState extends State<TransactionsPage> with MixinsActionabl
               WidgetsButtonsAction(
                 key: const Key("toggle-hide-button"),
                 icon: Icons.expand_less,
-                padding: EdgeInsets.all(0),
+                padding: const EdgeInsets.all(0),
                 iconSize: 18,
                 minimumSize: const Size(40, 40),
                 tooltip: "Hide content",
@@ -322,7 +325,7 @@ class TransactionsPageState extends State<TransactionsPage> with MixinsActionabl
               WidgetsButtonsAction(
                 key: const Key("toggle-show-button"),
                 icon: Icons.expand_more,
-                padding: EdgeInsets.all(0),
+                padding: const EdgeInsets.all(0),
                 iconSize: 18,
                 minimumSize: const Size(40, 40),
                 tooltip: "Show content",
@@ -440,7 +443,7 @@ class TransactionsPageState extends State<TransactionsPage> with MixinsActionabl
               label: "Import DB",
               iconSize: 20,
               minimumSize: const Size(40, 40),
-              padding: EdgeInsets.all(8),
+              padding: const EdgeInsets.all(8),
               showDialogBeforeImport: true,
               onImport: (String json) async {
                 await txController.importDatabase(json);
@@ -530,9 +533,9 @@ class TransactionsPageState extends State<TransactionsPage> with MixinsActionabl
     return DropdownMenu<int>(
       key: ValueKey("sorter-$_viewMode"),
       initialSelection: _sortMode,
-      alignmentOffset: Offset(0, 3),
+      alignmentOffset: const Offset(0, 3),
       requestFocusOnTap: false,
-      inputDecorationTheme: Theme.of(context).inputDecorationTheme.copyWith(isDense: true, constraints: BoxConstraints(maxHeight: 38)),
+      inputDecorationTheme: inputTheme,
       showTrailingIcon: false,
       dropdownMenuEntries: _sortableOptions.entries.map((e) {
         return DropdownMenuEntry<int>(value: e.key, label: e.value);
@@ -566,9 +569,9 @@ class TransactionsPageState extends State<TransactionsPage> with MixinsActionabl
       key: ValueKey("filter-$_viewMode"),
       initialSelection: _filterableOptions.containsKey(_filterMode) ? _filterMode : _filterableOptions.keys.first,
       requestFocusOnTap: false,
-      alignmentOffset: Offset(0, 3),
+      alignmentOffset: const Offset(0, 3),
       showTrailingIcon: false,
-      inputDecorationTheme: Theme.of(context).inputDecorationTheme.copyWith(isDense: true, constraints: BoxConstraints(maxHeight: 38)),
+      inputDecorationTheme: inputTheme,
       dropdownMenuEntries: _filterableOptions.entries.map((e) {
         return DropdownMenuEntry<int>(value: e.key, label: e.value);
       }).toList(),
@@ -606,7 +609,7 @@ class TransactionsPageState extends State<TransactionsPage> with MixinsActionabl
 
         return Padding(
           key: const ValueKey('tx-screen-overview'),
-          padding: EdgeInsets.only(left: 16, right: 16),
+          padding: const EdgeInsets.only(left: 16, right: 16),
           child: TransactionsOverviewView(
             transactions: txs,
             filterMode: _filterMode,
@@ -620,7 +623,7 @@ class TransactionsPageState extends State<TransactionsPage> with MixinsActionabl
 
         return Padding(
           key: const ValueKey('tx-screen-active'),
-          padding: EdgeInsets.only(left: 16, right: 16),
+          padding: const EdgeInsets.only(left: 16, right: 16),
           child: TransactionsActiveView(
             transactions: txs,
             filterMode: _filterMode,
@@ -634,7 +637,7 @@ class TransactionsPageState extends State<TransactionsPage> with MixinsActionabl
 
         return Padding(
           key: const ValueKey('tx-screen-journal'),
-          padding: EdgeInsets.only(left: 16, right: 16, bottom: 12),
+          padding: const EdgeInsets.only(left: 16, right: 16, bottom: 12),
           child: TransactionsJournalView(filterMode: _filterMode, transactions: txs, onStatusChanged: _handleStatusChange),
         );
 
@@ -643,7 +646,7 @@ class TransactionsPageState extends State<TransactionsPage> with MixinsActionabl
 
         return Padding(
           key: const ValueKey('tx-screen-history'),
-          padding: EdgeInsets.only(left: 16, right: 16, bottom: 12),
+          padding: const EdgeInsets.only(left: 16, right: 16, bottom: 12),
           child: TransactionHistory(sortMode: _sortMode, transactions: txs, onStatusChanged: _handleStatusChange),
         );
 
@@ -652,7 +655,7 @@ class TransactionsPageState extends State<TransactionsPage> with MixinsActionabl
 
         return Padding(
           key: const ValueKey('tx-screen-finalized'),
-          padding: EdgeInsets.only(left: 16, right: 16),
+          padding: const EdgeInsets.only(left: 16, right: 16),
           child: TransactionsFinalizedView(transactions: txs, filterMode: _filterMode, onStatusChanged: _handleStatusChange),
         );
     }

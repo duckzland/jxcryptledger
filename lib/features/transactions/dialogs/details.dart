@@ -28,16 +28,16 @@ class TransactionsDialogsDetails extends StatelessWidget with MixinsState {
     const divider = Divider(height: 1, thickness: 1);
 
     return Dialog(
-      insetPadding: EdgeInsets.all(24.0),
-      constraints: BoxConstraints(maxWidth: 1200),
+      insetPadding: const EdgeInsets.all(24.0),
+      constraints: const BoxConstraints(maxWidth: 1200),
       child: SingleChildScrollView(
         child: Padding(
-          padding: EdgeInsets.all(24.0),
+          padding: const EdgeInsets.all(24.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 30,
             children: [
-              Text("Transaction Information", style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
+              const Text("Transaction Information", style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
 
               _buildInformation(),
 
@@ -65,7 +65,7 @@ class TransactionsDialogsDetails extends StatelessWidget with MixinsState {
               ),
 
               Padding(
-                padding: EdgeInsets.only(top: 15.0, bottom: 5),
+                padding: const EdgeInsets.only(top: 15.0, bottom: 5),
                 child: Center(
                   child: WidgetsButtonsAction(label: 'Close', onPressed: (_) => Navigator.pop(context)),
                 ),

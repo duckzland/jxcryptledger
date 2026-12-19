@@ -111,7 +111,7 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
             WidgetsButtonsAction(
               key: _enableTickers ? const Key("ticker-shown") : const Key("ticker-hidden"),
               icon: Icons.remove_red_eye,
-              padding: EdgeInsets.all(8),
+              padding: const EdgeInsets.all(8),
               initialState: WidgetsButtonActionState.normal,
               iconSize: 20,
               minimumSize: const Size(40, 40),
@@ -122,7 +122,7 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
             WidgetsButtonsAction(
               key: _enableDrag ? const Key("panel-drag-allowed") : const Key("panel-drag-disabled"),
               icon: Icons.drag_indicator,
-              padding: EdgeInsets.all(8),
+              padding: const EdgeInsets.all(8),
               initialState: WidgetsButtonActionState.normal,
               iconSize: 20,
               minimumSize: const Size(40, 40),
@@ -260,7 +260,7 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
     final panelsView = ListenableBuilder(listenable: _pxController, builder: (_, _) => _buildPanels());
 
     return AppContent(
-      padding: EdgeInsets.only(left: 16, right: 16),
+      padding: const EdgeInsets.only(left: 16, right: 16),
       spacing: 10,
       children: _enableTickers ? [tickersView, Flexible(flex: 10, fit: FlexFit.loose, child: panelsView)] : [panelsView],
     );
@@ -269,7 +269,7 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
   Widget _buildPanels() {
     return ReorderableGridView.builder(
       controller: scrollUtil.controller,
-      padding: EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 12),
       gridDelegate: SliverGridDelegateWithMinWidth(
         minCrossAxisExtent: 320,
         itemHeight: 107,
@@ -278,7 +278,7 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
         horizontalPadding: 10,
       ),
       dragEnabled: _enableDrag,
-      dragStartDelay: Duration(microseconds: 10),
+      dragStartDelay: const Duration(microseconds: 10),
       itemCount: txs.length,
       itemBuilder: _panelItemBuilder,
       dragWidgetBuilder: _buildDragElement,
@@ -323,7 +323,7 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
               horizontalPadding: 6,
             ),
             dragEnabled: _enableDrag,
-            dragStartDelay: Duration(microseconds: 10),
+            dragStartDelay: const Duration(microseconds: 10),
             itemCount: tickers.length,
             itemBuilder: _tickerItemBuilder,
             dragWidgetBuilder: _buildDragElement,

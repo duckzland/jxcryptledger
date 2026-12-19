@@ -36,8 +36,8 @@ class _SystemErrorPageState extends State<SystemErrorPage> {
             Align(
               alignment: Alignment.bottomRight,
               child: Padding(
-                padding: EdgeInsets.all(8.0),
-                child: Text('v$appVersion', style: TextStyle(fontSize: 12, color: AppTheme.textInactive)),
+                padding: const EdgeInsets.all(8.0),
+                child: Text('v$appVersion', style: const TextStyle(fontSize: 12, color: AppTheme.textInactive)),
               ),
             ),
           ],
@@ -51,11 +51,11 @@ class _SystemErrorPageState extends State<SystemErrorPage> {
       spacing: 20,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.error_outline, size: 64, color: Colors.redAccent),
+        const Icon(Icons.error_outline, size: 64, color: Colors.redAccent),
         Text(
           "Critical Error",
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.redAccent),
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.redAccent),
         ),
         Text(
           "Oops, something went wrong.\n"
@@ -63,7 +63,7 @@ class _SystemErrorPageState extends State<SystemErrorPage> {
           "Please restart the app.\n"
           "If the problem continues, close any leftover app windows using Task Manager.",
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 16, color: AppTheme.textMuted),
+          style: const TextStyle(fontSize: 16, color: AppTheme.textMuted),
         ),
       ],
     );

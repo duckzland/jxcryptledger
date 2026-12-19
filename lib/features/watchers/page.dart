@@ -105,7 +105,7 @@ class _WatchersPageState extends State<WatchersPage>
           spacing: 4,
           children: [
             WidgetsDialogsAlert<WatchersModel>(
-              key: Key("restart-button-batch"),
+              key: const Key("restart-button-batch"),
               icon: Icons.refresh,
               initialState: WidgetsButtonActionState.warning,
               tooltip: "Restart all rate watchers",
@@ -138,7 +138,7 @@ class _WatchersPageState extends State<WatchersPage>
           spacing: 4,
           children: [
             WidgetsDialogsImport(
-              key: Key("import-button-batch"),
+              key: const Key("import-button-batch"),
               tooltip: "Import rate watchers to database",
               showDialogBeforeImport: true,
               onImport: (String json) async {
@@ -183,14 +183,14 @@ class _WatchersPageState extends State<WatchersPage>
   List<WidgetsTableColumn> tableBuildColumns() {
     if (tableColumns.isEmpty) {
       tableColumns = [
-        WidgetsTableColumn(label: Text("From "), onSort: sortableSorters["srId"]),
-        WidgetsTableColumn(label: Text("To "), onSort: sortableSorters["rrId"]),
-        WidgetsTableColumn(label: Text("Ops "), onSort: sortableSorters["ops"]),
-        WidgetsTableColumn(label: Text("Rate "), onSort: sortableSorters["rate"]),
-        WidgetsTableColumn(label: Text("Sent "), onSort: sortableSorters["sent"]),
-        WidgetsTableColumn(label: Text("Limit "), onSort: sortableSorters["limit"]),
-        WidgetsTableColumn(label: Text("Duration "), onSort: sortableSorters["duration"]),
-        WidgetsTableColumn(label: Text("Action "), fixedWidth: 110),
+        WidgetsTableColumn(label: const Text("From "), onSort: sortableSorters["srId"]),
+        WidgetsTableColumn(label: const Text("To "), onSort: sortableSorters["rrId"]),
+        WidgetsTableColumn(label: const Text("Ops "), onSort: sortableSorters["ops"]),
+        WidgetsTableColumn(label: const Text("Rate "), onSort: sortableSorters["rate"]),
+        WidgetsTableColumn(label: const Text("Sent "), onSort: sortableSorters["sent"]),
+        WidgetsTableColumn(label: const Text("Limit "), onSort: sortableSorters["limit"]),
+        WidgetsTableColumn(label: const Text("Duration "), onSort: sortableSorters["duration"]),
+        WidgetsTableColumn(label: const Text("Action "), fixedWidth: 110),
       ];
     }
     return tableColumns;
@@ -262,7 +262,7 @@ class _WatchersPageState extends State<WatchersPage>
     actionbarRegister("Rate Watchers");
 
     return AppContent(
-      padding: EdgeInsets.only(left: 16, right: 16, bottom: 12),
+      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 12),
       children: [WidgetsPanel(child: tableBuild())],
     );
   }

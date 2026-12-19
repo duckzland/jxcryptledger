@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -41,7 +42,7 @@ class _ToolsQRGeneratorViewState extends State<ToolsQRGeneratorView> {
             },
           ),
 
-          SizedBox(height: 30),
+          const SizedBox(height: 30),
           Center(child: _buildBarcodeResult()),
         ],
       ),
@@ -52,7 +53,7 @@ class _ToolsQRGeneratorViewState extends State<ToolsQRGeneratorView> {
     if (_inputText == null || _inputText!.isEmpty) {
       return Text(
         "Enter text above to generate the QRCode",
-        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: AppTheme.textMuted, letterSpacing: 0.5),
+        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: AppTheme.textMuted, letterSpacing: 0.5),
       );
     }
 
@@ -61,12 +62,13 @@ class _ToolsQRGeneratorViewState extends State<ToolsQRGeneratorView> {
       children: [
         Text(
           "Generated QRCode",
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: AppTheme.textMuted),
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: AppTheme.textMuted),
         ),
-        SizedBox(height: 16),
+
+        const SizedBox(height: 16),
 
         Container(
-          padding: EdgeInsets.all(20),
+          padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),

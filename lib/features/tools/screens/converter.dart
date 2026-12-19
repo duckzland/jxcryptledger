@@ -72,19 +72,19 @@ class _ToolsConverterViewState extends State<ToolsConverterView> with MixinsRate
                       child: WidgetsHeader(subtitle: "From:", subtitleFontSize: 13, spacing: 10, child: _buildSourceAmountField()),
                     ),
 
-                    SizedBox(width: 5),
+                    const SizedBox(width: 5),
 
                     Expanded(
                       child: WidgetsHeader(subtitle: " ", subtitleFontSize: 13, spacing: 10, child: _buildSourceCryptoField()),
                     ),
 
-                    Padding(padding: EdgeInsets.symmetric(horizontal: 10, vertical: 38), child: Icon(Icons.arrow_forward, size: 24)),
+                    Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 38), child: const Icon(Icons.arrow_forward, size: 24)),
 
                     Expanded(
                       child: WidgetsHeader(subtitle: "To:", subtitleFontSize: 13, spacing: 10, child: _buildResultCryptoField()),
                     ),
 
-                    SizedBox(width: 4),
+                    const SizedBox(width: 4),
 
                     WidgetsHeader(
                       subtitle: " ",
@@ -93,7 +93,7 @@ class _ToolsConverterViewState extends State<ToolsConverterView> with MixinsRate
                       child: WidgetsButtonsAction(
                         icon: Icons.swap_horiz,
                         tooltip: "Convert",
-                        padding: EdgeInsets.all(0),
+                        padding: const EdgeInsets.all(0),
                         iconSize: 24,
                         minimumSize: const Size(52, 52),
                         initialState: WidgetsButtonActionState.action,
@@ -119,11 +119,11 @@ class _ToolsConverterViewState extends State<ToolsConverterView> with MixinsRate
 
                 _buildResetButton(),
 
-                SizedBox(height: 50),
+                const SizedBox(height: 50),
 
                 _buildCalculatedResult(),
 
-                SizedBox(height: 28),
+                const SizedBox(height: 28),
               ],
             );
           } else {
@@ -162,9 +162,9 @@ class _ToolsConverterViewState extends State<ToolsConverterView> with MixinsRate
 
                 _buildResetButton(),
 
-                SizedBox(height: 50),
+                const SizedBox(height: 50),
                 _buildCalculatedResult(mini: true),
-                SizedBox(height: 28),
+                const SizedBox(height: 28),
               ],
             );
           }
@@ -279,7 +279,7 @@ class _ToolsConverterViewState extends State<ToolsConverterView> with MixinsRate
         targetSymbol == "UNK" ||
         targetSymbol == "" ||
         sourceSymbol == "") {
-      return Text("");
+      return const Text("");
     }
 
     final CoreDecimal resultValue = source * rate;
@@ -308,7 +308,7 @@ class _ToolsConverterViewState extends State<ToolsConverterView> with MixinsRate
                 foregroundColor: WidgetStateProperty.resolveWith((states) {
                   return states.contains(WidgetState.hovered) ? AppTheme.action : AppTheme.textMuted;
                 }),
-                padding: WidgetStateProperty.all(EdgeInsets.only(left: 3, right: 3, top: 5, bottom: 5)),
+                padding: WidgetStateProperty.all(const EdgeInsets.only(left: 3, right: 3, top: 5, bottom: 5)),
                 minimumSize: WidgetStateProperty.all(const Size(16, 16)),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),

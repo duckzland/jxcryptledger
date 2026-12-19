@@ -82,11 +82,11 @@ class _WatchersFormState extends State<WatchersForm> with MixinsRateable<Watcher
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      insetPadding: EdgeInsets.all(24),
-      constraints: BoxConstraints(maxWidth: 1600),
+      insetPadding: const EdgeInsets.all(24),
+      constraints: const BoxConstraints(maxWidth: 1600),
       child: SingleChildScrollView(
         child: Padding(
-          padding: EdgeInsets.all(24.0),
+          padding: const EdgeInsets.all(24.0),
           child: Form(
             key: _formKey,
             child: Column(
@@ -305,13 +305,13 @@ class _WatchersFormState extends State<WatchersForm> with MixinsRateable<Watcher
 
   Widget _buildTitle() {
     final isEdit = widget.initialData != null;
-    return Text(isEdit ? 'Edit Rate Watcher' : 'New Rate Watcher', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18));
+    return Text(isEdit ? 'Edit Rate Watcher' : 'New Rate Watcher', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 18));
   }
 
   Widget _buildButtons() {
     final isEdit = widget.initialData != null;
     return Padding(
-      padding: EdgeInsets.only(top: 15.0, bottom: 5),
+      padding: const EdgeInsets.only(top: 15.0, bottom: 5),
       child: Wrap(
         direction: Axis.horizontal,
         runSpacing: 14,

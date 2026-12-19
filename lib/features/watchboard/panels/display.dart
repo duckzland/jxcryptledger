@@ -76,7 +76,7 @@ class _PanelsDisplayState extends State<PanelsDisplay> {
       child: WidgetsBackgroundsPixelated(
         color: targetColor,
         child: Padding(
-          padding: EdgeInsetsDirectional.symmetric(horizontal: 8, vertical: 8),
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: 8, vertical: 8),
           child: SizedBox(
             width: double.infinity,
             child: Column(
@@ -98,7 +98,6 @@ class _PanelsDisplayState extends State<PanelsDisplay> {
           child: Stack(
             children: [
               content,
-
               ListenableBuilder(
                 listenable: _wxController,
                 builder: (context, _) {

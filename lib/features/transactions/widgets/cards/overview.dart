@@ -217,8 +217,6 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
       if (_hasCapital) {
         break;
       }
-
-      // tableData.add({'tx': tx, '_sourceSymbol': crxController.getSymbol(tx.srId)});
     }
 
     tableData = txs;
@@ -228,8 +226,8 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
 
   List<WidgetsTableColumn> tableBuildColumns() {
     tableColumns = [
-      WidgetsTableColumn(label: Text('Date '), fixedWidth: 100, onSort: sortableSorters["timestamp"]),
-      WidgetsTableColumn(label: Text('From '), onSort: sortableSorters["srAmount"]),
+      WidgetsTableColumn(label: const Text('Date '), fixedWidth: 100, onSort: sortableSorters["timestamp"]),
+      WidgetsTableColumn(label: const Text('From '), onSort: sortableSorters["srAmount"]),
       WidgetsTableColumn(
         label: WidgetsHeader(title: 'To ', subtitle: _resultSymbol),
 
@@ -241,17 +239,13 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
         onSort: sortableSorters["balance"],
       ),
       WidgetsTableColumn(
-        label: WidgetsHeader(title: 'Balance ', subtitle: 'USDT'),
+        label: const WidgetsHeader(title: 'Balance ', subtitle: 'USDT'),
 
         onSort: sortableSorters["balance"],
       ),
-      WidgetsTableColumn(label: Text('Exchanged Rate '), onSort: sortableSorters["rate"]),
+      WidgetsTableColumn(label: const Text('Exchanged Rate '), onSort: sortableSorters["rate"]),
 
-      if (_hasCapital)
-        WidgetsTableColumn(
-          label: WidgetsHeader(title: 'Capital Used '),
-          onSort: sortableSorters["capital"],
-        ),
+      if (_hasCapital) WidgetsTableColumn(label: const Text('Capital Used '), onSort: sortableSorters["capital"]),
 
       if (_isCompound)
         WidgetsTableColumn(
@@ -259,7 +253,7 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
           onSort: sortableSorters["compound"],
         ),
 
-      WidgetsTableColumn(label: Text('Status '), fixedWidth: 70, onSort: sortableSorters["status"]),
+      WidgetsTableColumn(label: const Text('Status '), fixedWidth: 70, onSort: sortableSorters["status"]),
     ];
 
     return tableColumns;
@@ -306,13 +300,15 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
 
         WidgetsTextSelectable(usdValue == CoreDecimal.zero || !tx.isTradable ? '-' : usdValue.toStringFormatted(limitDecimals: 2)),
 
-        WidgetsTextSelectable(tx.isCapital ? ' - ' : '${tx.rateText} $_resultSymbol/$sourceSymbol'),
+        tx.isCapital ? const Text('-') : WidgetsTextSelectable('${tx.rateText} $_resultSymbol/$sourceSymbol'),
 
         if (_hasCapital)
-          WidgetsTextSelectable(capitalUsed == CoreDecimal.zero ? ' - ' : "${capitalUsed.toStringFormatted()} $capitalSymbol"),
+          capitalUsed == CoreDecimal.zero ? const Text('-') : WidgetsTextSelectable("${capitalUsed.toStringFormatted()} $capitalSymbol"),
 
         if (_isCompound)
-          WidgetsTextBalance(text: compound == CoreDecimal.zero ? '-' : compound.toStringFormatted(), value: gl, hidePrefix: true),
+          compound == CoreDecimal.zero
+              ? const Text('-')
+              : WidgetsTextBalance(text: compound.toStringFormatted(), value: gl, hidePrefix: true),
 
         Row(
           key: Key("action-${tx.uuid}"),
@@ -378,7 +374,7 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
   Widget build(BuildContext context) {
     return WidgetsPanel(
       child: txs.isEmpty
-          ? Center(child: CircularProgressIndicator())
+          ? const Center(child: CircularProgressIndicator())
           : Column(spacing: 20, children: [_buildHeader(), if (_isOpen) tableBuild()]),
     );
   }

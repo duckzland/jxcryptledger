@@ -12,12 +12,12 @@ class TransactionsWidgetsStatusText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, color) = switch (status) {
-      TransactionStatus.active => ('Active', AppTheme.buttonBgActive),
-      TransactionStatus.partial => ('Partial', AppTheme.buttonBgAction),
-      TransactionStatus.inactive => ('Inactive', AppTheme.buttonBgMuted),
-      TransactionStatus.closed => ('Closed', AppTheme.buttonBgMuted),
-      TransactionStatus.finalized => ('Finalized', AppTheme.buttonBgMuted),
-      TransactionStatus.unknown => ('Unknown', AppTheme.buttonBgMuted),
+      TransactionStatus.active => const ('Active', AppTheme.buttonBgActive),
+      TransactionStatus.partial => const ('Partial', AppTheme.buttonBgAction),
+      TransactionStatus.inactive => const ('Inactive', AppTheme.buttonBgMuted),
+      TransactionStatus.closed => const ('Closed', AppTheme.buttonBgMuted),
+      TransactionStatus.finalized => const ('Finalized', AppTheme.buttonBgMuted),
+      TransactionStatus.unknown => const ('Unknown', AppTheme.buttonBgMuted),
     };
 
     if (!iconMode) {

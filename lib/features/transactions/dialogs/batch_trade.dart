@@ -239,9 +239,9 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
 
   List<WidgetsTableColumn> tableBuildColumns() {
     tableColumns = [
-      WidgetsTableColumn(label: Text('Date '), fixedWidth: 100),
-      WidgetsTableColumn(label: Text('Transactions ')),
-      WidgetsTableColumn(label: Text(_showAmount ? 'From ' : 'Balance ')),
+      WidgetsTableColumn(label: const Text('Date '), fixedWidth: 100),
+      WidgetsTableColumn(label: const Text('Transactions ')),
+      WidgetsTableColumn(label: _showAmount ? const Text('From ') : const Text('Balance ')),
       if (_showAmount)
         WidgetsTableColumn(
           label: WidgetsHeader(
@@ -249,7 +249,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
             subtitle: _isReversed ? "$_targetSymbol - $_selectedSymbol" : "$_selectedSymbol - $_targetSymbol",
           ),
         ),
-      if (_showAmount) WidgetsTableColumn(label: Text('To ')),
+      if (_showAmount) WidgetsTableColumn(label: const Text('To ')),
     ];
 
     return tableColumns;
@@ -322,7 +322,7 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
             showFooter: true,
             showCheckbox: true,
             minWidth: 800,
-            empty: Center(
+            empty: const Center(
               child: Text("No transactions available", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
             ),
             isAllSelected: selectableHasSelectedRows,
@@ -406,17 +406,23 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(flex: 4, child: WidgetsHeader(spacing: 10, children: [_buildFromTitleField(), _buildFromAmountField()])),
-                      Padding(padding: EdgeInsets.symmetric(horizontal: 6, vertical: 42), child: Icon(Icons.arrow_forward, size: 20)),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 42),
+                        child: const Icon(Icons.arrow_forward, size: 20),
+                      ),
                       Expanded(
                         flex: 3,
                         child: WidgetsHeader(subtitle: "To:", subtitleFontSize: 13, spacing: 10, child: _buildRatesAmountField()),
                       ),
-                      Padding(padding: EdgeInsets.symmetric(horizontal: 5, vertical: 42)),
+                      Padding(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 42)),
                       Expanded(
                         flex: 2,
                         child: WidgetsHeader(subtitle: " ", subtitleFontSize: 13, spacing: 10, child: _buildCoinSelectField()),
                       ),
-                      Padding(padding: EdgeInsets.symmetric(horizontal: 6, vertical: 42), child: Icon(Icons.arrow_forward, size: 20)),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 42),
+                        child: const Icon(Icons.arrow_forward, size: 20),
+                      ),
                       Expanded(flex: 3, child: _buildResultAmountField()),
                     ],
                   ),
@@ -478,8 +484,8 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Text("From:", style: TextStyle(fontSize: 13, color: AppTheme.textMuted)),
-        Spacer(),
+        const Text("From:", style: TextStyle(fontSize: 13, color: AppTheme.textMuted)),
+        const Spacer(),
         if (_compoundedProfits.isNotEmpty) ...[
           SizedBox(
             height: 20,

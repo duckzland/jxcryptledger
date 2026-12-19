@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../../app/theme.dart';
 
 import '../dialogs/alert.dart';
@@ -37,7 +38,7 @@ class WidgetsButtonsDropdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (children.isEmpty) {
-      return SizedBox();
+      return const SizedBox.shrink();
     }
 
     if (listener != null) {
@@ -149,7 +150,7 @@ class WidgetsButtonsDropdown extends StatelessWidget {
     Widget dot(WidgetsButtonActionState s) => Container(
       width: dotSize,
       height: dotSize,
-      margin: EdgeInsets.all(2),
+      margin: const EdgeInsets.all(2),
       decoration: BoxDecoration(color: s.background, shape: BoxShape.circle),
     );
 

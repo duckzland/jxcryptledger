@@ -156,11 +156,11 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
   List<WidgetsTableColumn> tableBuildColumns() {
     if (tableColumns.isEmpty) {
       tableColumns = [
-        WidgetsTableColumn(label: Text('Date '), fixedWidth: 100),
-        WidgetsTableColumn(label: Text('Transactions ')),
-        WidgetsTableColumn(label: Text('Balance ')),
-        WidgetsTableColumn(label: Text('Market Rate ')),
-        WidgetsTableColumn(label: Text('Return ')),
+        WidgetsTableColumn(label: const Text('Date '), fixedWidth: 100),
+        WidgetsTableColumn(label: const Text('Transactions ')),
+        WidgetsTableColumn(label: const Text('Balance ')),
+        WidgetsTableColumn(label: const Text('Market Rate ')),
+        WidgetsTableColumn(label: const Text('Return ')),
       ];
     }
     return tableColumns;
@@ -238,23 +238,23 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
             footers: [
               WidgetsTableRow(
                 cells: [
-                  Text('Total Capital', style: TextStyle(fontWeight: FontWeight.bold)),
-                  Text('', style: TextStyle(fontWeight: FontWeight.bold)),
+                  Text('Total Capital', style: const TextStyle(fontWeight: FontWeight.bold)),
+                  const Text(''),
                   WidgetsTextSelectable(
                     "${tradeCapital.toStringFormatted()} $tradeSourceSymbol",
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
-                  Text('Total Return', style: TextStyle(fontWeight: FontWeight.bold)),
-                  WidgetsTextSelectable(total, style: TextStyle(fontWeight: FontWeight.bold)),
+                  Text('Total Return', style: const TextStyle(fontWeight: FontWeight.bold)),
+                  WidgetsTextSelectable(total, style: const TextStyle(fontWeight: FontWeight.bold)),
                 ],
               ),
               WidgetsTableRow(
                 cells: [
-                  Text('Profit/Loss', style: TextStyle(fontWeight: FontWeight.bold)),
-                  Text('', style: TextStyle(fontWeight: FontWeight.bold)),
+                  Text('Profit/Loss', style: const TextStyle(fontWeight: FontWeight.bold)),
+                  const Text(''),
                   WidgetsTextBalance(text: "${pl.toStringFormatted()} $tradeSourceSymbol", value: pl.toDouble(), selectable: true),
-                  Text('Total Finalized', style: TextStyle(fontWeight: FontWeight.bold)),
-                  WidgetsTextSelectable(totalFinalized, style: TextStyle(fontWeight: FontWeight.bold)),
+                  Text('Total Finalized', style: const TextStyle(fontWeight: FontWeight.bold)),
+                  WidgetsTextSelectable(totalFinalized, style: const TextStyle(fontWeight: FontWeight.bold)),
                 ],
               ),
             ],
@@ -267,11 +267,11 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      insetPadding: EdgeInsets.all(24),
-      constraints: BoxConstraints(maxWidth: 1200),
+      insetPadding: const EdgeInsets.all(24),
+      constraints: const BoxConstraints(maxWidth: 1200),
       child: SingleChildScrollView(
         child: Padding(
-          padding: EdgeInsets.all(24.0),
+          padding: const EdgeInsets.all(24.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 20,
@@ -329,7 +329,7 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
 
   Widget _buildButtonPanel() {
     return Padding(
-      padding: EdgeInsets.only(top: 15.0, bottom: 5),
+      padding: const EdgeInsets.only(top: 15.0, bottom: 5),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [WidgetsButtonsAction(label: 'Close', onPressed: (_) => Navigator.pop(context))],

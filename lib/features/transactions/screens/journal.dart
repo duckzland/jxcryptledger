@@ -126,12 +126,12 @@ class _TransactionsJournalViewState extends State<TransactionsJournalView>
   List<WidgetsTableColumn> tableBuildColumns() {
     if (tableColumns.isEmpty) {
       tableColumns = [
-        WidgetsTableColumn(label: Text('Date '), fixedWidth: 100, onSort: sortableSorters["timestamp"]),
-        WidgetsTableColumn(label: Text('From '), onSort: sortableSorters["srAmount"]),
-        WidgetsTableColumn(label: Text('To '), onSort: sortableSorters["rrAmount"]),
-        WidgetsTableColumn(label: Text('Balance '), onSort: sortableSorters["balance"]),
-        WidgetsTableColumn(label: Text('Rate '), onSort: sortableSorters["rate"]),
-        WidgetsTableColumn(label: Text('Status '), fixedWidth: 70, onSort: sortableSorters["status"]),
+        WidgetsTableColumn(label: const Text('Date '), fixedWidth: 100, onSort: sortableSorters["timestamp"]),
+        WidgetsTableColumn(label: const Text('From '), onSort: sortableSorters["srAmount"]),
+        WidgetsTableColumn(label: const Text('To '), onSort: sortableSorters["rrAmount"]),
+        WidgetsTableColumn(label: const Text('Balance '), onSort: sortableSorters["balance"]),
+        WidgetsTableColumn(label: const Text('Rate '), onSort: sortableSorters["rate"]),
+        WidgetsTableColumn(label: const Text('Status '), fixedWidth: 70, onSort: sortableSorters["status"]),
       ];
     }
     return tableColumns;
@@ -151,11 +151,11 @@ class _TransactionsJournalViewState extends State<TransactionsJournalView>
 
         WidgetsTextSelectable(tx.isCapital ? 'Capital' : '${tx.srAmountText} $sourceSymbol'),
 
-        WidgetsTextSelectable(tx.isCapital ? ' - ' : '${tx.rrAmountText} $resultSymbol'),
+        tx.isCapital ? const Text('-') : WidgetsTextSelectable('${tx.rrAmountText} $resultSymbol'),
 
         WidgetsTextSelectable('${tx.balanceText} $resultSymbol'),
 
-        WidgetsTextSelectable(tx.isCapital ? ' - ' : '${tx.rateText} $resultSymbol/$sourceSymbol'),
+        tx.isCapital ? const Text('-') : WidgetsTextSelectable('${tx.rateText} $resultSymbol/$sourceSymbol'),
 
         Row(
           key: Key("action-${tx.uuid}"),

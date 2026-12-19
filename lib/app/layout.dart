@@ -188,7 +188,7 @@ class _AppLayoutState extends State<AppLayout> with IpcMixinsBroadcaster {
             ),
             actions: (!showMenu) ? [_buildActions()] : [],
           ),
-          body: Padding(padding: EdgeInsets.only(left: 0, right: 0, top: 8, bottom: 8), child: widget.child),
+          body: Padding(padding: const EdgeInsets.only(left: 0, right: 0, top: 8, bottom: 8), child: widget.child),
         );
       },
     );
@@ -227,11 +227,13 @@ class _AppLayoutState extends State<AppLayout> with IpcMixinsBroadcaster {
             height: 60,
             color: AppTheme.menuHeaderBg,
             alignment: Alignment.centerLeft,
-            padding: EdgeInsets.symmetric(horizontal: 20),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
             child: ValueListenableBuilder<String?>(
               valueListenable: _title,
               builder: (_, title, _) {
-                return title != null ? Text(title, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)) : const SizedBox.shrink();
+                return title != null
+                    ? Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))
+                    : const SizedBox.shrink();
               },
             ),
           ),
@@ -294,7 +296,7 @@ class _AppLayoutState extends State<AppLayout> with IpcMixinsBroadcaster {
       mainAxisSize: MainAxisSize.max,
       children: [
         Container(
-          padding: EdgeInsets.only(left: 16.0),
+          padding: const EdgeInsets.only(left: 16.0),
           decoration: BoxDecoration(
             color: AppTheme.appBarTitleBg,
             borderRadius: BorderRadius.only(topRight: Radius.circular(4), bottomRight: Radius.circular(4)),

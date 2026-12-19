@@ -180,15 +180,15 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
 
     if (tableColumns.isEmpty) {
       tableColumns = [
-        WidgetsTableColumn(label: Text('Date '), fixedWidth: 120, onSort: sortableSorters["timestamp"]),
-        WidgetsTableColumn(label: Text('From '), onSort: sortableSorters["srAmount"]),
-        WidgetsTableColumn(label: Text('To '), onSort: sortableSorters["rrAmount"]),
-        WidgetsTableColumn(label: Text('F.Balance '), onSort: sortableSorters["balance"]),
-        WidgetsTableColumn(label: Text('Rate '), onSort: sortableSorters["rate"]),
+        WidgetsTableColumn(label: const Text('Date '), fixedWidth: 120, onSort: sortableSorters["timestamp"]),
+        WidgetsTableColumn(label: const Text('From '), onSort: sortableSorters["srAmount"]),
+        WidgetsTableColumn(label: const Text('To '), onSort: sortableSorters["rrAmount"]),
+        WidgetsTableColumn(label: const Text('F.Balance '), onSort: sortableSorters["balance"]),
+        WidgetsTableColumn(label: const Text('Rate '), onSort: sortableSorters["rate"]),
 
-        if (_finalizedCapital.isNotEmpty) WidgetsTableColumn(label: Text('Capital Used '), onSort: sortableSorters["capital"]),
+        if (_finalizedCapital.isNotEmpty) WidgetsTableColumn(label: const Text('Capital Used '), onSort: sortableSorters["capital"]),
 
-        WidgetsTableColumn(label: Text('  '), fixedWidth: 50), // 50 is the minimum sane width table can handle.
+        WidgetsTableColumn(label: const Text('  '), fixedWidth: 50), // 50 is the minimum sane width table can handle.
       ];
     }
 
@@ -224,7 +224,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
         WidgetsTextSelectable('${tx.rateText} $sourceSymbol/$resultSymbol'),
 
         if (_finalizedCapital.isNotEmpty)
-          WidgetsTextSelectable((capitalUsed == CoreDecimal.zero) ? '-' : "${capitalUsed.toStringFormatted()} $capitalSymbol"),
+          (capitalUsed == CoreDecimal.zero) ? const Text('-') : WidgetsTextSelectable("${capitalUsed.toStringFormatted()} $capitalSymbol"),
 
         TransactionsWidgetsButtonsAction(
           parentContext: context,
@@ -283,7 +283,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
   Widget build(BuildContext context) {
     return WidgetsPanel(
       child: txs.isEmpty
-          ? Center(child: CircularProgressIndicator())
+          ? const Center(child: CircularProgressIndicator())
           : Column(spacing: 20, children: [_buildHeader(), if (_isOpen) tableBuild()]),
     );
   }

@@ -108,7 +108,7 @@ class WidgetsTable extends StatelessWidget {
                   Flexible(
                     fit: FlexFit.tight,
                     child: (rows.isEmpty)
-                        ? empty ?? const SizedBox()
+                        ? empty ?? const SizedBox.shrink()
                         : SingleChildScrollView(
                             controller: vController,
                             scrollDirection: Axis.vertical,
@@ -161,7 +161,7 @@ class WidgetsTable extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         mainAxisAlignment: MainAxisAlignment.start,
         spacing: 2,
-        children: [child, Icon(ascending ? Icons.arrow_upward : Icons.arrow_downward, size: 16.0)],
+        children: [child, ascending ? const Icon(Icons.arrow_upward, size: 16.0) : const Icon(Icons.arrow_downward, size: 16.0)],
       );
     }
 
@@ -198,7 +198,7 @@ class WidgetsTable extends StatelessWidget {
       if (headers != null)
         _buildRow(
           key: _headingRowKey,
-          decoration: BoxDecoration(border: _rowBorder, color: AppTheme.tableHeaderBg),
+          decoration: const BoxDecoration(border: _rowBorder, color: AppTheme.tableHeaderBg),
           checkbox: _buildCheckbox(
             checked: _headingChecked,
             onTap: (checked) => onSelectAll?.call(checked),

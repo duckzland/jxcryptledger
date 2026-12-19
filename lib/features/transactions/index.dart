@@ -1,4 +1,3 @@
-import 'dart:collection';
 
 import '../../core/log.dart';
 import 'model.dart';

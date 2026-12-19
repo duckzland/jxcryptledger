@@ -71,7 +71,7 @@ class _WatchboardScreensDominanceState extends State<WatchboardScreensDominance>
     }
 
     return AppContent(
-      padding: EdgeInsets.only(left: 16, right: 16, bottom: 12, top: 12),
+      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 12, top: 12),
       spacing: 10,
       children: [
         LayoutBuilder(

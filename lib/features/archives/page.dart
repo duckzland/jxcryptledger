@@ -168,10 +168,10 @@ class _ArchivesPageState extends State<ArchivesPage>
   List<WidgetsTableColumn> tableBuildColumns() {
     if (tableColumns.isEmpty) {
       tableColumns = [
-        WidgetsTableColumn(label: Text("Date "), fixedWidth: 100, onSort: sortableSorters["timestamp"]),
-        WidgetsTableColumn(label: Text("Data Type "), fixedWidth: 120, onSort: sortableSorters["type"]),
-        WidgetsTableColumn(label: Text("Notes ")),
-        WidgetsTableColumn(label: Text("Action "), fixedWidth: 80),
+        WidgetsTableColumn(label: const Text("Date "), fixedWidth: 100, onSort: sortableSorters["timestamp"]),
+        WidgetsTableColumn(label: const Text("Data Type "), fixedWidth: 120, onSort: sortableSorters["type"]),
+        WidgetsTableColumn(label: const Text("Notes ")),
+        WidgetsTableColumn(label: const Text("Action "), fixedWidth: 80),
       ];
     }
     return tableColumns;
@@ -241,7 +241,7 @@ class _ArchivesPageState extends State<ArchivesPage>
     actionbarRegister("Data Archives");
 
     return AppContent(
-      padding: EdgeInsets.only(left: 16, right: 16, bottom: 12),
+      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 12),
       children: [WidgetsPanel(child: tableBuild())],
     );
   }
