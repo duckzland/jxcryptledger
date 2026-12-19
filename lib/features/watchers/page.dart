@@ -297,7 +297,9 @@ class _WatchersPageState extends State<WatchersPage>
       sortableApplySorting(pauseRefresh: true);
 
       if (ntx != null) {
-        scrollToTableNewRow(ntx);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          scrollToTableNewRow(ntx);
+        });
       }
     });
   }

@@ -44,7 +44,7 @@ class TransactionsPageState extends State<TransactionsPage> with MixinsActionabl
 
   late Map<int, String> _sortableOptions;
   late Map<int, String> _filterableOptions;
-  late InputDecorationThemeData inputTheme;
+  InputDecorationThemeData? inputTheme;
 
   TransactionsViewMode _viewMode = TransactionsViewMode.active;
 
@@ -69,8 +69,6 @@ class TransactionsPageState extends State<TransactionsPage> with MixinsActionabl
     _setFilterAndSortDefault();
 
     actionbarRegister("Transactions");
-
-    inputTheme = Theme.of(context).inputDecorationTheme.copyWith(isDense: true, constraints: const BoxConstraints(maxHeight: 38));
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       logln("Transaction page rendered", "UX");
@@ -510,6 +508,8 @@ class TransactionsPageState extends State<TransactionsPage> with MixinsActionabl
     }
 
     actionbarRegister("Trading View");
+
+    inputTheme ??= Theme.of(context).inputDecorationTheme.copyWith(isDense: true, constraints: const BoxConstraints(maxHeight: 38));
 
     return AppContent(children: [_buildScreen()]);
   }

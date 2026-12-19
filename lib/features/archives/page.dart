@@ -274,7 +274,9 @@ class _ArchivesPageState extends State<ArchivesPage>
       tablePopulateData();
       sortableApplySorting();
       if (ntx != null) {
-        scrollToTableNewRow(ntx);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          scrollToTableNewRow(ntx);
+        });
       }
     });
   }

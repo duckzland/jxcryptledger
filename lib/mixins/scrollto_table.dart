@@ -12,8 +12,10 @@ mixin MixinsScrollToTable<T extends StatefulWidget, K extends CoreModelWithId> {
   double scrollToRowHeight = AppTheme.tableWidgetsTableRowMinHeight;
 
   void scrollToTableNewRow(K tx) {
-    final index = scrollToFindTableRowIndex(tx);
-    scrollToTableRowIndex(index);
+    try {
+      final index = scrollToFindTableRowIndex(tx);
+      scrollToTableRowIndex(index);
+    } catch (_) {}
   }
 
   int scrollToFindTableRowIndex(K tx) {
