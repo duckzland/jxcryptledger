@@ -55,7 +55,7 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
   @override
   void start() {
     super.start();
-    _cache.shouldCache = listItems.length < 5000;
+    _cache.shouldCache = listItems.length >= 5000;
   }
 
   @override
