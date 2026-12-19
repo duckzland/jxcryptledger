@@ -53,6 +53,12 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
   }
 
   @override
+  void start() {
+    super.start();
+    _cache.shouldCache = listItems.length < 5000;
+  }
+
+  @override
   void onAction(String op, String? uuid) {
     if (uuid == null) return _cache.invalidate();
 

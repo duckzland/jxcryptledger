@@ -1,5 +1,5 @@
 class CoreMemoizer<K extends Enum> {
-  final bool shouldCache;
+  bool shouldCache = true;
   final Map<String, Map<K, Object>> _cache = {};
 
   CoreMemoizer({this.shouldCache = true});
