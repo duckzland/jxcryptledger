@@ -1,11 +1,12 @@
 import 'package:flutter/scheduler.dart';
 
 import '../../core/memoizer.dart';
-import '../../core/abstracts/controller.dart';
 import '../../core/decimal.dart';
+import '../../core/abstracts/controller.dart';
 import '../../core/mixins/controllers/exportable.dart';
 import '../../core/mixins/controllers/id_generator.dart';
 import '../../core/mixins/controllers/rateable.dart';
+
 import 'batch/action.dart';
 import 'batch/ops.dart';
 import 'calculations.dart';
@@ -125,16 +126,16 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
   }
 
   TransactionsModel? getParent(TransactionsModel tx) {
-    return repo.getIndexedMap()[tx.pid];
+    return repo.get(tx.pid);
   }
 
   TransactionsModel? getRoot(TransactionsModel tx) {
-    return repo.getIndexedMap()[tx.isRoot ? tx.tid : tx.rid];
+    return repo.get(tx.isRoot ? tx.tid : tx.rid);
   }
 
   List<TransactionsModel> getRoots(List<TransactionsModel> txs) {
     return _cache.getOrCompute('__global__', TransactionsControllerCacheKey.allRoots, () {
-      return TransactionsHelper.collectAllRoots(txs: txs, txsMap: repo.getIndexedMap());
+      return TransactionsHelper.collectAllRoots(rtxsMap: repo.getIndexedRootMap());
     });
   }
 

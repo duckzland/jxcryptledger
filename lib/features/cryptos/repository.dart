@@ -1,20 +1,19 @@
 import '../../core/abstracts/repository.dart';
+import '../../core/memoizer.dart';
 import '../../core/mixins/repositories/filterable.dart';
 import 'model.dart';
+
+enum CryptosRepositoryCacheKey { symbolToId }
 
 class CryptosRepository extends CoreBaseRepository<CryptosModel> with CoreMixinsRepositoriesFilterable<CryptosModel> {
   @override
   String get boxName => 'cryptos_box';
 
-  Map<int, String>? _symbolCache;
-  Set<int>? _idCache;
-  Map<String, int>? _symbolToIdCache;
+  final _cache = CoreMemoizer<CryptosRepositoryCacheKey>();
 
   @override
   void onAction() {
-    _symbolCache = null;
-    _idCache = null;
-    _symbolToIdCache = null;
+    _cache.invalidate();
   }
 
   @override
@@ -24,23 +23,17 @@ class CryptosRepository extends CoreBaseRepository<CryptosModel> with CoreMixins
     return box.get(key);
   }
 
-  Set<int> getIdMap() {
-    return _idCache ??= {for (final c in box.values.cast<CryptosModel>()) c.uuid};
-  }
+  bool hasId(int id) => box.containsKey(id);
 
-  Map<int, String> getSymbolMap() {
-    return _symbolCache ??= {for (final c in box.values.cast<CryptosModel>()) c.uuid: c.symbol};
-  }
+  Iterable<int> get ids => box.keys.cast<int>();
 
-  String? getSymbol(int id) {
-    return getSymbolMap()[id];
-  }
+  String? getSymbol(int id) => box.get(id)?.symbol;
 
   Map<String, int> getSymbolToIdMap() {
-    return _symbolToIdCache ??= {for (final c in box.values.cast<CryptosModel>()) c.symbol: c.uuid};
+    return _cache.getOrCompute('__global__', CryptosRepositoryCacheKey.symbolToId, () {
+      return {for (final c in box.values.cast<CryptosModel>()) c.symbol: c.uuid};
+    });
   }
 
-  int? getIdBySymbol(String symbol) {
-    return getSymbolToIdMap()[symbol];
-  }
+  int? getIdBySymbol(String symbol) => getSymbolToIdMap()[symbol];
 }

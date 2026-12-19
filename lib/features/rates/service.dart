@@ -266,7 +266,7 @@ class RatesService extends CoreBaseService<RatesModel, RatesRepository> with Rat
   }
 
   Future<void> _fetchInternal(int sourceId, List<int> targetIds, {required List<RatesModel> collected, http.Client? fetcher}) async {
-    if (validCryptoIds.isEmpty) {
+    if (cryptosRepo.isEmpty()) {
       throw NetworkingException(
         AppErrorCode.netMissingCryptos,
         "Rates fetch failed: No cryptos map",
@@ -281,9 +281,9 @@ class RatesService extends CoreBaseService<RatesModel, RatesRepository> with Rat
       );
     }
 
-    final validTargets = targetIds.where(validCryptoIds.contains).toList();
+    final validTargets = targetIds.where(cryptosRepo.hasId).toList();
 
-    if (!validCryptoIds.contains(sourceId) || validTargets.isEmpty) {
+    if (!cryptosRepo.hasId(sourceId) || validTargets.isEmpty) {
       throw NetworkingException(
         AppErrorCode.netInvalidRatePayload,
         "Rates fetch failed: Invalid id for source and/or target",
@@ -340,7 +340,7 @@ class RatesService extends CoreBaseService<RatesModel, RatesRepository> with Rat
 
     final payload = <RatesModel>[];
     for (final rate in parsed.rates) {
-      if (validCryptoIds.contains(rate.sourceId) && validCryptoIds.contains(rate.targetId)) {
+      if (cryptosRepo.hasId(rate.sourceId) && cryptosRepo.hasId(rate.targetId)) {
         payload.add(rate);
       }
     }

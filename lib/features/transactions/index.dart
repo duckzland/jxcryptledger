@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import '../../core/log.dart';
 import 'model.dart';
 
@@ -36,6 +38,8 @@ class TransactionsIndex {
   void update(TransactionsModel tx) {
     if (!isInitialized) return;
 
+    _byTid![tx.tid] = tx;
+
     _byPid![tx.pid]?.removeWhere((item) => item.tid == tx.tid);
 
     (_byRid![tx.isRoot ? tx.tid : tx.rid] ??= <String, TransactionsModel>{})[tx.tid] = tx;
@@ -59,8 +63,12 @@ class TransactionsIndex {
       final item = toClean[i];
       if (item.tid != tid) {
         _byTid!.remove(item.tid);
-        _byPid!.remove(item.tid);
         _byRid!.remove(item.tid);
+
+        final ntx = _byPid!.remove(item.tid);
+        if (ntx != null) {
+          toClean.addAll(ntx);
+        }
       }
 
       final pList = _byPid![item.pid];
@@ -89,7 +97,7 @@ class TransactionsIndex {
       (children[tx.pid] ??= <TransactionsModel>[]).add(tx);
     }
 
-    _byTid = source;
+    _byTid = Map<String, TransactionsModel>.of(source);
     _byPid = children;
     _byRid = roots;
 
