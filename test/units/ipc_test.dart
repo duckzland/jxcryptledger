@@ -4,6 +4,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:jxledger/core/decimal.dart';
+import 'package:jxledger/core/runtime/ipc/reader.dart';
+import 'package:jxledger/core/runtime/ipc/writer.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:jxledger/ipc/status/op.dart';
 import 'package:jxledger/ipc/abstracts/box.dart';
@@ -267,7 +269,7 @@ void main() {
   });
 
   group('CoreIpcConverter', () {
-    final converter = IpcConverter(IpcAdaptersFaker());
+    final converter = IpcConverter(adapters: IpcAdaptersFaker(), reader: CoreRuntimeIpcReader.new, writer: CoreRuntimeIpcWriter.new);
 
     late TransactionsModel txA;
     late TransactionsModel txB;
@@ -912,9 +914,9 @@ void main() {
       final pipeName = await _testPipeName();
       CoreMode.isServer = false;
       CoreMode.ipcPipeName = pipeName;
-
+      final converter = IpcConverter(adapters: IpcAdaptersFaker(), reader: CoreRuntimeIpcReader.new, writer: CoreRuntimeIpcWriter.new);
       final server = IpcServer();
-      final client = IpcClient(IpcAdaptersFaker());
+      final client = IpcClient(converter);
       final keyBytes = Uint8List.fromList([1, 2, 3]);
 
       client.pipeName = pipeName;
@@ -960,7 +962,8 @@ void main() {
 
       // Booting the client 1
       await Future.delayed(Duration(milliseconds: 150));
-      final client1 = IpcClient(IpcAdaptersFaker());
+      final converter = IpcConverter(adapters: IpcAdaptersFaker(), reader: CoreRuntimeIpcReader.new, writer: CoreRuntimeIpcWriter.new);
+      final client1 = IpcClient(converter);
       client1.pipeName = pipeName;
       await client1.start();
 
@@ -984,7 +987,7 @@ void main() {
       // Booting the client 2
       await Future.delayed(Duration(milliseconds: 150));
       CoreMode.isServer = false;
-      final client2 = IpcClient(IpcAdaptersFaker());
+      final client2 = IpcClient(converter);
       client2.pipeName = pipeName;
       await client2.start();
 
@@ -1051,7 +1054,8 @@ void main() {
         ..pipeName = pipeName
         ..handler = IpcActionFaker(database: database)
         ..unlocker = (Uint8List bytes) async => IpcStatusUnlock.success;
-      final client = IpcClient(adapters)..pipeName = pipeName;
+      final converter = IpcConverter(adapters: IpcAdaptersFaker(), reader: CoreRuntimeIpcReader.new, writer: CoreRuntimeIpcWriter.new);
+      final client = IpcClient(converter)..pipeName = pipeName;
 
       addTearDown(() async {
         await client.dispose();
@@ -1082,8 +1086,11 @@ void main() {
 
       final unpackResult = await measureAsync(
         'Client unpack models',
-        () async =>
-            unpacked = await IpcConverter(adapters).fromBytes(IpcStatusOp.getCode("extract"), 'transactions_box', decryptedPayload) as List,
+        () async => unpacked = await IpcConverter(
+          adapters: IpcAdaptersFaker(),
+          reader: CoreRuntimeIpcReader.new,
+          writer: CoreRuntimeIpcWriter.new,
+        ).fromBytes(IpcStatusOp.getCode("extract"), 'transactions_box', decryptedPayload) as List,
         warmups: 0,
         repetitions: 1,
       );

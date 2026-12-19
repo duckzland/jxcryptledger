@@ -1,4 +1,7 @@
+import 'package:jxledger/core/runtime/ipc/reader.dart';
+import 'package:jxledger/core/runtime/ipc/writer.dart';
 import 'package:jxledger/ipc/client.dart';
+import 'package:jxledger/ipc/protocol/converter.dart';
 
 import 'adapters.dart';
 
@@ -10,7 +13,7 @@ class IpcClientFaker extends IpcClient {
 
   final Map<int, dynamic> _stubbedResponses = {};
 
-  IpcClientFaker() : super(IpcAdaptersFaker());
+  IpcClientFaker() : super(IpcConverter(adapters: IpcAdaptersFaker(), reader: CoreRuntimeIpcReader.new, writer: CoreRuntimeIpcWriter.new));
 
   void stubResponse(int op, dynamic response) {
     _stubbedResponses[op] = response;

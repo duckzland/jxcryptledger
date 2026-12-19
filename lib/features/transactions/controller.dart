@@ -1,5 +1,6 @@
 import 'package:flutter/scheduler.dart';
 
+import '../../core/memoizer.dart';
 import '../../core/abstracts/controller.dart';
 import '../../core/decimal.dart';
 import '../../core/mixins/controllers/exportable.dart';
@@ -7,11 +8,31 @@ import '../../core/mixins/controllers/id_generator.dart';
 import '../../core/mixins/controllers/rateable.dart';
 import 'batch/action.dart';
 import 'batch/ops.dart';
-import 'cache.dart';
 import 'calculations.dart';
 import 'helper.dart';
 import 'model.dart';
 import 'repository.dart';
+
+enum TransactionsControllerCacheKey {
+  tradable,
+  closable,
+  deletable,
+  updatable,
+  refundable,
+  finalizable,
+  hasLeaf,
+  hasTradeableLeaf,
+  hasFinalizable,
+  hasDeletableRoot,
+  hasClosableLeaf,
+  closedTerminals,
+  compoundedGain,
+  capitalUsed,
+  tradableLeaves,
+  finalizedLeaves,
+  branchWithTarget,
+  allRoots,
+}
 
 class TransactionsController extends CoreBaseController<TransactionsModel, TransactionsRepository>
     with
@@ -20,7 +41,7 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
         CoreMixinsControllersRateable<TransactionsModel, TransactionsRepository> {
   TransactionsController(super.repo);
 
-  final _cache = TransactionsCache();
+  final _cache = CoreMemoizer<TransactionsControllerCacheKey>();
   final _calc = const TransactionCalculation();
 
   @override
@@ -106,7 +127,7 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
   }
 
   List<TransactionsModel> getRoots(List<TransactionsModel> txs) {
-    return _cache.getOrCompute('__global__', TransactionsCacheKey.allRoots, () {
+    return _cache.getOrCompute('__global__', TransactionsControllerCacheKey.allRoots, () {
       return TransactionsHelper.collectAllRoots(txs: txs, txsMap: repo.getIndexedMap());
     });
   }
@@ -124,7 +145,7 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
   }
 
   List<TransactionsModel> getTradableLeaves(TransactionsModel tx) {
-    return _cache.getOrCompute(tx.tid, TransactionsCacheKey.tradableLeaves, () {
+    return _cache.getOrCompute(tx.tid, TransactionsControllerCacheKey.tradableLeaves, () {
       final leaves = TransactionsHelper.collectAllLeaves(tx, ctxsMap: repo.getIndexedParentMap());
       if (leaves.isEmpty) return [];
 
@@ -140,7 +161,7 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
   }
 
   List<TransactionsModel> getFinalizedLeaves(TransactionsModel tx) {
-    return _cache.getOrCompute(tx.tid, TransactionsCacheKey.finalizedLeaves, () {
+    return _cache.getOrCompute(tx.tid, TransactionsControllerCacheKey.finalizedLeaves, () {
       final leaves = TransactionsHelper.collectAllLeaves(tx, ctxsMap: repo.getIndexedParentMap());
       if (leaves.isEmpty) return [];
 
@@ -156,7 +177,7 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
   }
 
   List<TransactionsModel> getBranchWithTarget(TransactionsModel target) {
-    return _cache.getOrCompute(target.tid, TransactionsCacheKey.branchWithTarget, () {
+    return _cache.getOrCompute(target.tid, TransactionsControllerCacheKey.branchWithTarget, () {
       final lookup = repo.getIndexedMap();
       final children = repo.getIndexedParentMap();
       final List<TransactionsModel> branch = [];
@@ -183,7 +204,7 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
   }
 
   CoreDecimal getTotalCompoundedGain(TransactionsModel tx) {
-    return _cache.getOrCompute(tx.tid, TransactionsCacheKey.compoundedGain, () {
+    return _cache.getOrCompute(tx.tid, TransactionsControllerCacheKey.compoundedGain, () {
       final rootId = tx.isRoot ? tx.tid : tx.rid;
       final branchMap = repo.getIndexedRootMap()[rootId] ?? repo.getIndexedMap();
 
@@ -192,7 +213,7 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
   }
 
   CoreDecimal getTotalCapitalUsed(TransactionsModel tx) {
-    return _cache.getOrCompute(tx.tid, TransactionsCacheKey.capitalUsed, () {
+    return _cache.getOrCompute(tx.tid, TransactionsControllerCacheKey.capitalUsed, () {
       final rootId = tx.isRoot ? tx.tid : tx.rid;
       final branchMap = repo.getIndexedRootMap()[rootId];
 
@@ -205,13 +226,13 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
   }
 
   bool hasLeaf(TransactionsModel tx) {
-    return _cache.getOrCompute(tx.tid, TransactionsCacheKey.hasLeaf, () {
+    return _cache.getOrCompute(tx.tid, TransactionsControllerCacheKey.hasLeaf, () {
       return TransactionsHelper.getLeaf(tx, ctxsMap: repo.getIndexedParentMap()).isNotEmpty;
     });
   }
 
   bool hasTradeableLeaf(TransactionsModel tx) {
-    return _cache.getOrCompute(tx.tid, TransactionsCacheKey.hasTradeableLeaf, () {
+    return _cache.getOrCompute(tx.tid, TransactionsControllerCacheKey.hasTradeableLeaf, () {
       final leaves = TransactionsHelper.collectAllLeaves(tx, ctxsMap: repo.getIndexedParentMap());
 
       for (final ttx in leaves) {
@@ -223,7 +244,7 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
   }
 
   bool hasFinalizable() {
-    return _cache.getOrCompute('__global__', TransactionsCacheKey.hasFinalizable, () {
+    return _cache.getOrCompute('__global__', TransactionsControllerCacheKey.hasFinalizable, () {
       for (final tx in repo.extract()) {
         if (isFinalizable(tx)) return true;
       }
@@ -232,7 +253,7 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
   }
 
   bool hasClosableLeaf() {
-    return _cache.getOrCompute('__global__', TransactionsCacheKey.hasClosableLeaf, () {
+    return _cache.getOrCompute('__global__', TransactionsControllerCacheKey.hasClosableLeaf, () {
       final leaves = TransactionsHelper.collectAllTerminalLeaves(txsMap: repo.getIndexedMap(), ctxsMap: repo.getIndexedParentMap());
       for (final tx in leaves) {
         if (isClosable(tx)) return true;
@@ -242,7 +263,7 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
   }
 
   bool hasDeletableRoot() {
-    return _cache.getOrCompute('__global__', TransactionsCacheKey.hasDeletableRoot, () {
+    return _cache.getOrCompute('__global__', TransactionsControllerCacheKey.hasDeletableRoot, () {
       final roots = TransactionsHelper.collectAllRoots(rtxsMap: repo.getIndexedRootMap());
       for (final tx in roots) {
         if (isDeletable(tx)) return true;
@@ -252,12 +273,12 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
   }
 
   bool isClosable(TransactionsModel tx) {
-    return _cache.getOrCompute(tx.tid, TransactionsCacheKey.closable, () {
+    return _cache.getOrCompute(tx.tid, TransactionsControllerCacheKey.closable, () {
       try {
         repo.canClose(tx, silent: true);
         final isTerminalLeaf = (repo.getIndexedParentMap()[tx.tid] ?? const []).isEmpty;
         if (isTerminalLeaf) {
-          _cache.set('__global__', TransactionsCacheKey.hasClosableLeaf, true);
+          _cache.set('__global__', TransactionsControllerCacheKey.hasClosableLeaf, true);
         }
         return true;
       } catch (_) {
@@ -267,11 +288,11 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
   }
 
   bool isDeletable(TransactionsModel tx) {
-    return _cache.getOrCompute(tx.tid, TransactionsCacheKey.deletable, () {
+    return _cache.getOrCompute(tx.tid, TransactionsControllerCacheKey.deletable, () {
       try {
         repo.canDelete(tx, silent: true);
         if (tx.isRoot) {
-          _cache.set('__global__', TransactionsCacheKey.hasDeletableRoot, true);
+          _cache.set('__global__', TransactionsControllerCacheKey.hasDeletableRoot, true);
         }
         return true;
       } catch (_) {
@@ -281,7 +302,7 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
   }
 
   bool isUpdatable(TransactionsModel tx) {
-    return _cache.getOrCompute(tx.tid, TransactionsCacheKey.updatable, () {
+    return _cache.getOrCompute(tx.tid, TransactionsControllerCacheKey.updatable, () {
       try {
         repo.canUpdate(tx, silent: true);
         return true;
@@ -292,7 +313,7 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
   }
 
   bool isTradable(TransactionsModel tx) {
-    return _cache.getOrCompute(tx.tid, TransactionsCacheKey.tradable, () {
+    return _cache.getOrCompute(tx.tid, TransactionsControllerCacheKey.tradable, () {
       try {
         repo.canTrade(tx, silent: true);
         return true;
@@ -303,7 +324,7 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
   }
 
   bool isRefundable(TransactionsModel tx) {
-    return _cache.getOrCompute(tx.tid, TransactionsCacheKey.refundable, () {
+    return _cache.getOrCompute(tx.tid, TransactionsControllerCacheKey.refundable, () {
       try {
         repo.canRefund(tx, silent: true);
         return true;
@@ -314,10 +335,10 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
   }
 
   bool isFinalizable(TransactionsModel tx) {
-    return _cache.getOrCompute(tx.tid, TransactionsCacheKey.finalizable, () {
+    return _cache.getOrCompute(tx.tid, TransactionsControllerCacheKey.finalizable, () {
       try {
         repo.canFinalize(tx, silent: true);
-        _cache.set('__global__', TransactionsCacheKey.hasFinalizable, true);
+        _cache.set('__global__', TransactionsControllerCacheKey.hasFinalizable, true);
         return true;
       } catch (_) {
         return false;
