@@ -108,7 +108,14 @@ class TransactionsTreeFixture {
   {"tid":"tx26","rid":"tx25","pid":"tx25","srAmount":"10","srId":400,"rrAmount":"807.46","rrId":401,"balance":"833.3381","status":2,"closable":false,"timestamp":27,"meta":{}},
   {"tid":"tx27","rid":"tx25","pid":"tx26","srAmount":"62.591094","srId":401,"rrAmount":"1414.41","rrId":402,"balance":"1414.41","status":1,"closable":false,"timestamp":28,"meta":{}},
   {"tid":"tx28","rid":"0","pid":"0","srAmount":"4197","srId":500,"rrAmount":"8541","rrId":501,"balance":"6615.49","status":2,"closable":false,"timestamp":29,"meta":{}},
-  {"tid":"tx29","rid":"tx28","pid":"tx28","srAmount":"1925.51","srId":501,"rrAmount":"1301.09","rrId":500,"balance":"1301.09","status":1,"closable":false,"timestamp":30,"meta":{}}
+  {"tid":"tx29","rid":"tx28","pid":"tx28","srAmount":"1925.51","srId":501,"rrAmount":"1301.09","rrId":500,"balance":"1301.09","status":1,"closable":false,"timestamp":30,"meta":{}},
+  {"tid":"tx30","rid":"0","pid":"0","srAmount":"4197","srId":600,"rrAmount":"8541","rrId":601,"balance":"7541","status":2,"closable":true,"timestamp":31,"meta":{}},
+  {"tid":"tx31","rid":"tx30","pid":"tx30","srAmount":"1000","srId":601,"rrAmount":"1000","rrId":600,"balance":"0","status":0,"closable":true,"timestamp":32,"meta":{}},
+  {"tid":"tx32","rid":"tx30","pid":"tx31","srAmount":"1000","srId":600,"rrAmount":"1200","rrId":602,"balance":"0","status":0,"closable":true,"timestamp":33,"meta":{}},
+  {"tid":"tx33","rid":"tx30","pid":"tx32","srAmount":"1200","srId":602,"rrAmount":"784","rrId":600,"balance":"0","status":0,"closable":false,"timestamp":34,"meta":{}},
+  {"tid":"tx34","rid":"tx30","pid":"tx33","srAmount":"784","srId":600,"rrAmount":"1200","rrId":603,"balance":"0","status":0,"closable":true,"timestamp":35,"meta":{}},
+  {"tid":"tx35","rid":"tx30","pid":"tx34","srAmount":"1200","srId":603,"rrAmount":"1100","rrId":600,"balance":"0","status":3,"closable":true,"timestamp":36,"meta":{}},
+  {"tid":"tx36","rid":"tx30","pid":"tx33","srAmount":"600","srId":600,"rrAmount":"800","rrId":604,"balance":"800","status":1,"closable":false,"timestamp":37,"meta":{}}
 ]
 ''';
 
@@ -159,6 +166,15 @@ class TransactionsTreeFixture {
   // Case #6: Direct root-to-leaf active position
   TransactionsModel get tx28 => byId['$prefix-tx28']!;
   TransactionsModel get tx29 => byId['$prefix-tx29']!;
+
+  // Case #7: Multi-branch tree with intermediate ancestor child-sum deficit
+  TransactionsModel get tx30 => byId['$prefix-tx30']!;
+  TransactionsModel get tx31 => byId['$prefix-tx31']!;
+  TransactionsModel get tx32 => byId['$prefix-tx32']!;
+  TransactionsModel get tx33 => byId['$prefix-tx33']!;
+  TransactionsModel get tx34 => byId['$prefix-tx34']!;
+  TransactionsModel get tx35 => byId['$prefix-tx35']!;
+  TransactionsModel get tx36 => byId['$prefix-tx36']!;
 
   factory TransactionsTreeFixture.complex({String prefix = 'complex'}) {
     final imported = TransactionsRulesImport().validateJson(_json);

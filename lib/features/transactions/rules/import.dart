@@ -97,7 +97,7 @@ class TransactionsRulesImport {
         final sum = list.fold<CoreDecimal>(CoreDecimal.zero, (a, b) => (a + b.srAmount));
         final available = (tx.rrAmount + (returnedBalances[tx.tid] ?? CoreDecimal.zero));
         if (sum > available) {
-          // TransactionsHelper.debugPrintTree(tx, map, children, returnedBalances);
+          // TransactionsHelper.debugPrintTree(tx, map, children, returnedBalances, fullTree: true);
           throw ValidationException(
             AppErrorCode.txImportChildAmountSumExceeded,
             "Child srAmount sum exceeds parent rrAmount for ${tx.tid} total: $sum available: $available",

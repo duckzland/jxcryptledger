@@ -108,10 +108,10 @@ void main() {
     });
 
     test('totals source amounts and balances from the canonical tree', () {
-      expect(calc.totalSourceBalance(tree.transactions), d('46090.721401014921620106'));
-      expect(calc.totalActiveSourceBalance(tree.transactions), d('40910.345517214921620106'));
-      expect(calc.totalBalance(tree.transactions), d('48923.691495191291089153'));
-      expect(calc.totalActiveBalance(tree.transactions), d('48923.691495191291089153'));
+      expect(calc.totalSourceBalance(tree.transactions), d('56071.721401014921620106'));
+      expect(calc.totalActiveSourceBalance(tree.transactions), d('45707.345517214921620106'));
+      expect(calc.totalBalance(tree.transactions), d('57264.691495191291089153'));
+      expect(calc.totalActiveBalance(tree.transactions), d('57264.691495191291089153'));
       expect(calc.totalFinalizedBalance(tree.transactions), CoreDecimal.zero);
       expect(calc.totalCapitalAmount(tree.transactions), CoreDecimal.zero);
       expect(calc.totalSourceBalance([]), CoreDecimal.zero);
@@ -126,17 +126,20 @@ void main() {
     });
 
     test('calculates returned balances across closed branches', () {
-      expect(calc.totalReturnedBalances(tree.transactions), isEmpty);
       expect(calc.totalReturnedBalances([]), isEmpty);
 
+      // Case #7 (tx30–tx36): tx35 (closed) returns 1100; tx33 gets its exact 600 deficit
+      // (784 + 600 = 1384 children srAmount sum) and remaining 500 goes to tx31.
+      expect(calc.totalReturnedBalances(tree.transactions), {tree.tx33.tid: d('600'), tree.tx31.tid: d('500')});
+
+      // Closing Case #1 leaf (tx8) additionally returns 641.0698 to tx0
       final closedLeaf = tree.leaf.copyWith(status: 3, balance: CoreDecimal.zero);
       final updatedTxs = [
         for (final tx in tree.transactions)
           if (tx.tid == closedLeaf.tid) closedLeaf else tx,
       ];
 
-      final returned = calc.totalReturnedBalances(updatedTxs);
-      expect(returned[tree.root.tid], d('641.0698'));
+      expect(calc.totalReturnedBalances(updatedTxs), {tree.root.tid: d('641.0698'), tree.tx33.tid: d('600'), tree.tx31.tid: d('500')});
 
       report.add(measure('totalReturnedBalances', () => calc.totalReturnedBalances(updatedTxs)));
     });

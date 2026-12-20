@@ -225,24 +225,29 @@ class TransactionsHelper {
     TransactionsModel tx,
     Map<String, TransactionsModel> txsMap,
     Map<String, List<TransactionsModel>>? ctxMap,
-    Map<String, CoreDecimal>? rb,
-  ) {
+    Map<String, CoreDecimal>? rb, {
+    bool fullTree = false,
+    bool includeFailingKids = true,
+  }) {
     final rid = tx.isRoot ? tx.tid : tx.rid;
     final root = txsMap[rid] ?? tx;
 
-    final tid = <String>{};
+    final ancestorTids = <String>{};
     TransactionsModel? curr = tx;
     while (curr != null) {
-      tid.add(curr.tid);
+      ancestorTids.add(curr.tid);
       if (curr.isRoot) break;
       curr = txsMap[curr.pid];
     }
 
     final buf = StringBuffer()..writeln('=== FAILING PATH DEBUG (failing tid: ${tx.tid}, root: ${root.tid}) ===');
 
-    void walk(TransactionsModel node, String prefix, bool isLast) {
+    void walk(TransactionsModel node, String prefix, bool isLast, bool inFailingSubtree) {
+      final isFailing = node.tid == tx.tid;
+      final showAllHere = fullTree || (includeFailingKids && (inFailingSubtree || isFailing));
+
       final connector = node.isRoot ? '' : (isLast ? '└── ' : '├── ');
-      final marker = node.tid == tx.tid ? '  <-- FAILING TX' : '';
+      final marker = isFailing ? '  <-- FAILING TX' : '';
       final ret = rb?[node.tid] ?? CoreDecimal.zero;
 
       buf.writeln(
@@ -253,16 +258,16 @@ class TransactionsHelper {
         'status:${node.status} | closable:${node.closable}$marker',
       );
 
-      // Only keep children that lead to failingTx
-      final kids = (ctxMap?[node.tid] ?? const <TransactionsModel>[]).where((k) => tid.contains(k.tid)).toList();
+      final allKids = ctxMap?[node.tid] ?? txsMap.values.where((n) => !n.isRoot && n.pid == node.tid).toList();
+      final kids = showAllHere ? allKids : allKids.where((k) => ancestorTids.contains(k.tid)).toList();
 
       final nextPrefix = node.isRoot ? '' : '$prefix${isLast ? '    ' : '│   '}';
       for (var i = 0; i < kids.length; i++) {
-        walk(kids[i], nextPrefix, i == kids.length - 1);
+        walk(kids[i], nextPrefix, i == kids.length - 1, inFailingSubtree || isFailing);
       }
     }
 
-    walk(root, '', true);
+    walk(root, '', true, false);
     buf.writeln('=== END FAILING PATH DEBUG ===');
     // ignore: avoid_print
     print(buf.toString());

@@ -402,18 +402,23 @@ class TransactionCalculation {
 
         final ntxs = atxs.where((p) => p.rrId == tx.rrId).toList();
         if (ntxs.isNotEmpty) {
-          TransactionsModel ttx = ntxs.last;
+          var rem = rt;
           for (final ntx in ntxs) {
+            if (rem.sign <= 0) break;
             final cto = totalSourceBalance(TransactionsHelper.getLeaf(ntx, ctxsMap: ctxsMap)) + ntx.balance;
             final cci = ntx.rrAmount + (out[ntx.tid] ?? CoreDecimal.zero);
+            final def = cto - cci;
 
-            if (cto > cci) {
-              ttx = ntx;
-              break;
+            if (def.sign > 0) {
+              final alloc = rem < def ? rem : def;
+              out[ntx.tid] = (out[ntx.tid] ?? CoreDecimal.zero) + alloc;
+              rem -= alloc;
             }
           }
-
-          out[ttx.tid] = (out[ttx.tid] ?? CoreDecimal.zero) + rt;
+          if (rem.sign > 0) {
+            final ftx = ntxs.last;
+            out[ftx.tid] = (out[ftx.tid] ?? CoreDecimal.zero) + rem;
+          }
         }
       }
     }
