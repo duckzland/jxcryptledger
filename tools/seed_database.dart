@@ -186,6 +186,7 @@ Future<void> generateTransactions(Box<TransactionsModel> txRepo, int count, int 
     final rootRrId = nextCmcId(rootSrId);
 
     final initialRootRr = CoreDecimal.fromInt(100000);
+    final treeMap = <String, TransactionsModel>{};
 
     var parent = TransactionsModel(
       tid: rootId,
@@ -203,6 +204,7 @@ Future<void> generateTransactions(Box<TransactionsModel> txRepo, int count, int 
     );
 
     batch[parent.tid] = parent;
+    treeMap[parent.tid] = parent;
     index++;
 
     for (var level = 1; level <= depth && index < count; level++) {
@@ -210,7 +212,6 @@ Future<void> generateTransactions(Box<TransactionsModel> txRepo, int count, int 
       final childRrId = nextCmcId(parent.rrId);
 
       final spendAmount = (level == 1 && parent.balance > CoreDecimal.fromInt(10)) ? CoreDecimal.fromInt(10) : parent.balance;
-
       final receivedAmount = (spendAmount * CoreDecimal.parse('1.15')).round(scale: 8);
 
       var child = TransactionsModel(
@@ -238,12 +239,19 @@ Future<void> generateTransactions(Box<TransactionsModel> txRepo, int count, int 
       );
 
       batch[updatedParent.tid] = updatedParent;
+      treeMap[updatedParent.tid] = updatedParent;
       batch[child.tid] = child;
+      treeMap[child.tid] = child;
 
-      final validClosable = TransactionsHelper.getCloseTargetParent(child, txsMap: batch) != null;
+      final validClosable = TransactionsHelper.getCloseTargetParent(child, txsMap: treeMap) != null;
       if (validClosable) {
         child = child.copyWith(closable: true);
         batch[child.tid] = child;
+        treeMap[child.tid] = child;
+      }
+
+      if (batch.length >= batchSize) {
+        await flushBatch();
       }
 
       parent = child;
@@ -254,8 +262,6 @@ Future<void> generateTransactions(Box<TransactionsModel> txRepo, int count, int 
       await flushBatch();
     }
   }
-
-  await flushBatch();
 }
 
 Future<void> main(List<String> args) async {

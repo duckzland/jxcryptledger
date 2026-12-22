@@ -63,7 +63,7 @@ class TransactionsRulesImport {
         );
       }
 
-      if (!tx.isActive) {
+      if (!tx.isActive && !tx.isRoot) {
         if (tx.closable) {
           tx = tx.copyWith(closable: false);
         }
@@ -134,9 +134,10 @@ class TransactionsRulesImport {
           );
         }
 
-        final bool closable = TransactionsHelper.getCloseTargetParent(tx, txsMap: byRid[tx.rid] ?? byTid) != null;
+        final bool closable = tx.isActive && TransactionsHelper.getCloseTargetParent(tx, txsMap: byRid[tx.rid] ?? byTid) != null;
         if (tx.closable != closable) {
-          // TransactionsHelper.debugPrintTree(tx, map, children, returnedBalances);
+          print("closable tx target: ${TransactionsHelper.getCloseTargetParent(tx, txsMap: byRid[tx.rid] ?? byTid)?.tid}");
+          TransactionsHelper.debugPrintTree(tx, byTid, byPid, returnedBalances);
           throw ValidationException(
             AppErrorCode.txImportInvalidClosableState,
             "Invalid closable state for ${tx.tid}",

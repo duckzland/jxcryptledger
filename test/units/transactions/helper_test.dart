@@ -75,6 +75,7 @@ void main() {
         tree.tx21.tid,
         tree.tx25.tid,
         tree.tx28.tid,
+        tree.tx30.tid,
       ]);
       expect(
         TransactionsHelper.collectRootTreeLeaves(tree.root, txsMap: context.repository.getIndexedMap()).map((tx) => tx.tid),
@@ -92,7 +93,16 @@ void main() {
           txsMap: context.repository.getIndexedMap(),
           ctxsMap: context.repository.getIndexedParentMap(),
         ).map((tx) => tx.tid),
-        [tree.leaf.tid, tree.tx16.tid, tree.tx20.tid, tree.tx24.tid, tree.tx27.tid, tree.tx29.tid],
+        [
+          tree.leaf.tid,
+          tree.tx16.tid,
+          tree.tx20.tid,
+          tree.tx24.tid,
+          tree.tx27.tid,
+          tree.tx29.tid,
+          tree.tx35.tid, // <-- Moved here (terminal leaves)
+          tree.tx36.tid, // <-- Moved here (terminal leaves)
+        ],
       );
 
       report.add(measure('collectAllRoots', () => TransactionsHelper.collectAllRoots(rtxsMap: context.repository.getIndexedRootMap())));
@@ -135,6 +145,7 @@ void main() {
         tree.tx21.tid,
         tree.tx25.tid,
         tree.tx28.tid,
+        tree.tx30.tid,
       ]);
       expect(TransactionsHelper.collectTerminalLeaves(tree.root, txs: tree.transactions).map((tx) => tx.tid), [tree.leaf.tid]);
       expect(TransactionsHelper.collectAllRoots(), isEmpty);
