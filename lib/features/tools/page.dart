@@ -23,19 +23,19 @@ class ToolsPage extends StatefulWidget {
 
 class _ToolsPageState extends State<ToolsPage> with MixinsActionBar<ToolsPage>, MixinsState {
   ToolsViewMode _viewMode = ToolsViewMode.calculator;
-  final CryptosController _cryptosController = CoreLocator.getit<CryptosController>();
+  final CryptosController crxController = CoreLocator.getit<CryptosController>();
 
   @override
   void initState() {
     super.initState();
-    _cryptosController.addListener(_onControllerChanged);
+    crxController.addListener(_onControllerChanged);
     _viewMode = ToolsViewMode.values.byName(states.get('to-view-mode', defaultValue: "calculator"));
     actionbarRegister("Calculator");
   }
 
   @override
   void dispose() {
-    _cryptosController.removeListener(_onControllerChanged);
+    crxController.removeListener(_onControllerChanged);
 
     super.dispose();
   }
@@ -46,7 +46,7 @@ class _ToolsPageState extends State<ToolsPage> with MixinsActionBar<ToolsPage>, 
 
   @override
   Widget build(BuildContext context) {
-    if (_cryptosController.isEmpty()) {
+    if (crxController.isEmpty()) {
       actionbarRemove();
       return WidgetsScreensFetchCryptos(description: 'You need to fetch the latest crypto list before using tools.');
     }

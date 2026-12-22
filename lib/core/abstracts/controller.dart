@@ -73,7 +73,7 @@ abstract class CoreBaseController<T extends CoreModelWithId, R extends CoreBaseR
     final oldList = oldItems ?? items;
     final newList = newItems ?? items;
 
-    if (oldList.isEmpty) return newList.first;
+    if (oldList.isEmpty) return newList.isEmpty ? null : newList.first;
 
     final oldIds = <String>{};
     for (int i = 0; i < oldList.length; i++) {

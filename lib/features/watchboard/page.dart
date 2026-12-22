@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/locator.dart';
 import '../../mixins/state.dart';
 import '../../widgets/buttons/action.dart';
+import '../cryptos/controller.dart';
 import 'screens/board.dart';
 import 'screens/bubble.dart';
 import 'screens/dominance.dart';
@@ -18,20 +20,27 @@ class WatchboardPage extends StatefulWidget {
 
 class _WatchboardPageState extends State<WatchboardPage> with MixinsState {
   WatchboardViewMode _viewMode = WatchboardViewMode.board;
+  CryptosController get crxController => CoreLocator.getit<CryptosController>();
 
   @override
   void initState() {
     super.initState();
-
+    crxController.addListener(_onCryptoControllerChanged);
     _viewMode = WatchboardViewMode.values.byName(states.get('px-view-mode', defaultValue: "board"));
   }
 
   @override
   void dispose() {
+    crxController.removeListener(_onCryptoControllerChanged);
     super.dispose();
   }
 
+  void _onCryptoControllerChanged() {
+    setState(() {});
+  }
+
   Widget _registerNavigation() {
+    if (crxController.isEmpty()) return const SizedBox.shrink();
     return Wrap(
       spacing: 4,
       children: [

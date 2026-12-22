@@ -156,6 +156,7 @@ class TransactionsPageState extends State<TransactionsPage> with MixinsActionabl
 
   @override
   Widget actionbarLeftAction() {
+    if (crxController.isEmpty()) return const SizedBox.shrink();
     return Row(
       mainAxisSize: MainAxisSize.min,
       spacing: 10,
