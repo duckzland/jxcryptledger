@@ -1,8 +1,8 @@
+import 'package:jxledger/app/root.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jxledger/app/layout.dart';
-import 'package:jxledger/app/router.dart';
 import 'package:jxledger/ipc/server.dart';
 import 'package:jxledger/system/settings/controller.dart';
 import 'package:jxledger/system/settings/keys.dart';

@@ -5,7 +5,6 @@ import 'package:reorderable_grid_view/reorderable_grid_view.dart';
 
 import '../../../app/content.dart';
 import '../../../app/exceptions.dart';
-import '../../../app/layout.dart';
 
 import '../../../core/locator.dart';
 import '../../../core/scrollto.dart';
@@ -362,7 +361,6 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
   void _onCryptosControllerChanged() {
     if (mounted) {
       setState(() {});
-      AppLayout.refreshBar?.call();
     }
   }
 
@@ -376,7 +374,7 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
 
     final nowEmpty = txs.isEmpty;
     if (oldEmpty != nowEmpty) {
-      AppLayout.refreshBar?.call();
+      // AppLayout.refreshBar?.call();
       setState(() {});
     }
   }
@@ -439,12 +437,11 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
       if (now.difference(_lastPress).inMilliseconds < 500) {
         return;
       }
+
       setState(() {
         _lastPress = now;
         _enableDrag = !_enableDrag;
       });
-
-      AppLayout.refreshBar?.call();
 
       widgetsNotifyClear();
       widgetsNotifySuccess(_enableDrag ? "Watchboard dragging enabled." : "Watchboard dragging disabled.");
@@ -459,7 +456,7 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
       setState(() {
         _enableTickers = !_enableTickers;
       });
-      AppLayout.refreshBar?.call();
+
       states.set('px-group-enable-tickers', _enableTickers);
     });
   }

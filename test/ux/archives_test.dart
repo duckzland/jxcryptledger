@@ -1,10 +1,10 @@
 import 'dart:convert';
 
+import 'package:jxledger/app/root.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jxledger/app/layout.dart';
-import 'package:jxledger/app/router.dart';
 import 'package:jxledger/features/archives/controller.dart';
 import 'package:jxledger/features/archives/model.dart';
 import 'package:jxledger/features/archives/page.dart';
@@ -41,10 +41,7 @@ WatchersModel _sourceWatcher() {
     limit: 3,
     duration: 5,
     message: 'archive fixture',
-    timestamp: DateTime.now()
-        .toUtc()
-        .subtract(const Duration(minutes: 5))
-        .microsecondsSinceEpoch,
+    timestamp: DateTime.now().toUtc().subtract(const Duration(minutes: 5)).microsecondsSinceEpoch,
     meta: const {},
   );
 }
@@ -76,24 +73,19 @@ void main() {
     transactions = TransactionsController(transactionsRepository)..start();
     locator.registerSingleton<TransactionsController>(transactions);
 
-    final panelsRepository = PanelsRepository()
-      ..box = runtime.box<PanelsModel>('archives_ux_panels');
-    panels = PanelsController(panelsRepository, transactionsRepository)
-      ..start();
+    final panelsRepository = PanelsRepository()..box = runtime.box<PanelsModel>('archives_ux_panels');
+    panels = PanelsController(panelsRepository, transactionsRepository)..start();
     locator.registerSingleton<PanelsController>(panels);
 
-    final watchersRepository = WatchersRepository()
-      ..box = runtime.box<WatchersModel>('archives_ux_watchers');
+    final watchersRepository = WatchersRepository()..box = runtime.box<WatchersModel>('archives_ux_watchers');
     watchers = WatchersController(watchersRepository, cryptos)..start();
     locator.registerSingleton<WatchersController>(watchers);
 
-    final settingsRepository = SettingsRepository()
-      ..box = runtime.box<SettingsModel>('archives_ux_settings');
+    final settingsRepository = SettingsRepository()..box = runtime.box<SettingsModel>('archives_ux_settings');
     settings = SettingsController(settingsRepository)..start();
     locator.registerSingleton<SettingsController>(settings);
 
-    final archivesRepository = ArchivesRepository()
-      ..box = runtime.box<ArchivesModel>('archives_ux_archives');
+    final archivesRepository = ArchivesRepository()..box = runtime.box<ArchivesModel>('archives_ux_archives');
     archives = ArchivesController(archivesRepository)..start();
     locator.registerSingleton<ArchivesController>(archives);
 
@@ -133,16 +125,11 @@ void main() {
     await pumpPage(tester);
 
     expect(find.text('Cryptocurrency data not available'), findsOneWidget);
-    expect(
-      find.text('You need to fetch the latest crypto list before archiving.'),
-      findsOneWidget,
-    );
+    expect(find.text('You need to fetch the latest crypto list before archiving.'), findsOneWidget);
     expect(find.text('Download'), findsOneWidget);
   });
 
-  testWidgets('shows import-only empty state when no data can be archived', (
-    tester,
-  ) async {
+  testWidgets('shows import-only empty state when no data can be archived', (tester) async {
     await pumpPage(tester);
 
     expect(find.text('Import Archived Data'), findsOneWidget);
@@ -150,15 +137,11 @@ void main() {
     expect(find.text('Add New'), findsNothing);
   });
 
-  testWidgets('archives and restores watcher data from the page', (
-    tester,
-  ) async {
+  testWidgets('archives and restores watcher data from the page', (tester) async {
     final source = _sourceWatcher();
     await watchers.add(source);
     expect(watchers.items, hasLength(1));
-    final exportedData = await tester.runAsync(
-      () => archives.populateData(ArchivesDataType.watchers),
-    );
+    final exportedData = await tester.runAsync(() => archives.populateData(ArchivesDataType.watchers));
     expect(exportedData, isNotEmpty);
 
     await pumpPage(tester);
@@ -175,9 +158,7 @@ void main() {
     await tester.enterText(uxTextField(tester, 'Notes'), 'before restore');
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(find.text('Create'));
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 100)),
-    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     await settleWidgets(tester);
 
     expect(find.text('Create New Archive'), findsNothing);
@@ -195,9 +176,7 @@ void main() {
     await tester.tap(find.byTooltip('Restore archived Watchers data'));
     await settleWidgets(tester);
     await tester.tap(find.text('Restore'));
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 100)),
-    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     await settleWidgets(tester);
 
     expect(watchers.items, hasLength(1));

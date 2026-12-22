@@ -1,9 +1,9 @@
+import 'package:jxledger/app/root.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jxledger/app/layout.dart';
-import 'package:jxledger/app/router.dart';
 import 'package:jxledger/features/cryptos/controller.dart';
 import 'package:jxledger/features/rates/controller.dart';
 import 'package:jxledger/features/tools/page.dart';

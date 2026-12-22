@@ -78,13 +78,14 @@ class _SettingsPageState extends State<SettingsPage> with MixinsActionBar<Settin
                   },
                   evaluator: (s) {},
                 ),
-                WidgetsDialogsExport(
-                  key: const Key("export-button-batch"),
-                  tooltip: "Export settings from database",
-                  suggestedPrefix: "settings_",
-                  onExport: _controller.exportDatabase,
-                  isEmpty: _controller.isEmpty,
-                ),
+                if (_controller.isNotEmpty())
+                  WidgetsDialogsExport(
+                    key: const Key("export-button-batch"),
+                    tooltip: "Export settings from database",
+                    suggestedPrefix: "settings_",
+                    onExport: _controller.exportDatabase,
+                    isEmpty: _controller.isEmpty,
+                  ),
                 if (_controller.isNotEmpty())
                   WidgetsDialogsReset(
                     key: const Key("reset-button-batch"),

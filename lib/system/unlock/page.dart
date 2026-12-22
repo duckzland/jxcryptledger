@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
-
 
 import '../../app/constants.dart';
+import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../core/mode.dart';
 import '../../core/locator.dart';
@@ -279,9 +278,7 @@ class _SystemUnlockPageState extends State<SystemUnlockPage> with IpcMixinsBroad
 
       if (ok) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          Router.neglect(context, () {
-            context.go("/transactions");
-          });
+          AppRouter.go("/transactions");
         });
       } else {
         setState(() {
@@ -305,9 +302,7 @@ class _SystemUnlockPageState extends State<SystemUnlockPage> with IpcMixinsBroad
 
       if (ok) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          Router.neglect(context, () {
-            context.go("/transactions");
-          });
+          AppRouter.go("/transactions");
         });
       } else {
         setState(() {

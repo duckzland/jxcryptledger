@@ -177,6 +177,6 @@ abstract class CoreBaseRuntime with IpcMixinsBroadcaster {
   }
 
   void fatalErrorNotice() {
-    AppRouter.router.go('/error');
+    AppRouter.go('/error');
   }
 }

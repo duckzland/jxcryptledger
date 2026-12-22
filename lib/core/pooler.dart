@@ -40,7 +40,7 @@ class CorePooler {
       bool mustAlwaysFetchRate = false;
 
       if (!CoreMode.isServer) {
-        final current = AppRouter.router.routerDelegate.currentConfiguration.uri.toString();
+        final current = AppRouter.location.value;
         if (current == "/tools") {
           mustAlwaysFetchRate = true;
         }

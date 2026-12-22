@@ -104,27 +104,28 @@ class _WatchersPageState extends State<WatchersPage>
         Wrap(
           spacing: 4,
           children: [
-            WidgetsDialogsAlert<WatchersModel>(
-              key: const Key("restart-button-batch"),
-              icon: Icons.refresh,
-              initialState: WidgetsButtonActionState.warning,
-              tooltip: "Restart all rate watchers",
-              evaluator: (s) {
-                if (!_wxController.hasRestartable()) {
-                  s.disable();
-                } else {
-                  s.warning();
-                }
-              },
-              dialogTitle: "Restart Rate Watchers",
-              dialogMessage:
-                  "This will restart all rate watchers by setting sent to 0.\n"
-                  "This action cannot be undone.",
-              dialogConfirmLabel: "Restart",
-              actionStartCallback: _wxController.restart,
-              actionSuccessMessage: "All watchers restarted.",
-              actionErrorMessage: "Failed to restart watchers.",
-            ),
+            if (_wxController.isNotEmpty())
+              WidgetsDialogsAlert<WatchersModel>(
+                key: const Key("restart-button-batch"),
+                icon: Icons.refresh,
+                initialState: WidgetsButtonActionState.warning,
+                tooltip: "Restart all rate watchers",
+                evaluator: (s) {
+                  if (!_wxController.hasRestartable()) {
+                    s.disable();
+                  } else {
+                    s.warning();
+                  }
+                },
+                dialogTitle: "Restart Rate Watchers",
+                dialogMessage:
+                    "This will restart all rate watchers by setting sent to 0.\n"
+                    "This action cannot be undone.",
+                dialogConfirmLabel: "Restart",
+                actionStartCallback: _wxController.restart,
+                actionSuccessMessage: "All watchers restarted.",
+                actionErrorMessage: "Failed to restart watchers.",
+              ),
             WidgetsDialogsShowForm(
               key: const Key("add-button"),
               initialState: WidgetsButtonActionState.action,
@@ -133,7 +134,7 @@ class _WatchersPageState extends State<WatchersPage>
             ),
           ],
         ),
-        const WidgetsSeparator(),
+        if (_wxController.isNotEmpty()) const WidgetsSeparator(),
         Wrap(
           spacing: 4,
           children: [
@@ -147,13 +148,14 @@ class _WatchersPageState extends State<WatchersPage>
               },
               evaluator: (s) {},
             ),
-            WidgetsDialogsExport(
-              key: const Key("export-button-batch"),
-              tooltip: "Export rate watchers from database",
-              suggestedPrefix: "watchers_",
-              onExport: _wxController.exportDatabase,
-              isEmpty: _wxController.isEmpty,
-            ),
+            if (_wxController.isNotEmpty())
+              WidgetsDialogsExport(
+                key: const Key("export-button-batch"),
+                tooltip: "Export rate watchers from database",
+                suggestedPrefix: "watchers_",
+                onExport: _wxController.exportDatabase,
+                isEmpty: _wxController.isEmpty,
+              ),
             if (_wxController.isNotEmpty())
               WidgetsDialogsReset(
                 key: const Key("reset-button-batch"),
@@ -239,13 +241,14 @@ class _WatchersPageState extends State<WatchersPage>
 
   @override
   Widget build(BuildContext context) {
+    actionbarRemove();
     if (_cryptosController.isEmpty()) {
-      actionbarRemove();
       return WidgetsScreensFetchCryptos(description: 'You need to fetch the latest crypto list before adding rate watcher.');
     }
 
+    actionbarRegister("Rate Watchers");
+
     if (_wxController.items.isEmpty) {
-      actionbarRemove();
       return WidgetsScreensEmpty(
         title: "Add Rate Watcher",
         addTitle: "Add New",
@@ -258,8 +261,6 @@ class _WatchersPageState extends State<WatchersPage>
         addForm: _buildForm,
       );
     }
-
-    actionbarRegister("Rate Watchers");
 
     return AppContent(
       padding: const EdgeInsets.only(left: 16, right: 16, bottom: 12),

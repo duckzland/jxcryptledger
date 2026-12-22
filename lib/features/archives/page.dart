@@ -124,7 +124,7 @@ class _ArchivesPageState extends State<ArchivesPage>
             ),
           ],
         ),
-        const WidgetsSeparator(),
+        if (_controller.isNotEmpty()) const WidgetsSeparator(),
         Wrap(
           spacing: 4,
           children: [
@@ -138,13 +138,14 @@ class _ArchivesPageState extends State<ArchivesPage>
               },
               evaluator: (s) {},
             ),
-            WidgetsDialogsExport(
-              key: const Key("export-button-batch"),
-              tooltip: "Export archives from database",
-              suggestedPrefix: "archives_",
-              onExport: _controller.exportDatabase,
-              isEmpty: _controller.isEmpty,
-            ),
+            if (_controller.isNotEmpty())
+              WidgetsDialogsExport(
+                key: const Key("export-button-batch"),
+                tooltip: "Export archives from database",
+                suggestedPrefix: "archives_",
+                onExport: _controller.exportDatabase,
+                isEmpty: _controller.isEmpty,
+              ),
             if (_controller.isNotEmpty())
               WidgetsDialogsReset(
                 key: const Key("reset-button-batch"),
@@ -216,14 +217,15 @@ class _ArchivesPageState extends State<ArchivesPage>
 
   @override
   Widget build(BuildContext context) {
+    actionbarRemove();
+
     if (_cryptosController.isEmpty()) {
-      actionbarRemove();
       return WidgetsScreensFetchCryptos(description: 'You need to fetch the latest crypto list before archiving.');
     }
 
-    if (_controller.items.isEmpty) {
-      actionbarRemove();
+    actionbarRegister("Data Archives");
 
+    if (_controller.items.isEmpty) {
       return WidgetsScreensEmpty(
         title: _canArchive() ? "Add Archive" : "Import Archived Data",
         addTitle: "Add New",
@@ -237,8 +239,6 @@ class _ArchivesPageState extends State<ArchivesPage>
         addForm: _buildForm,
       );
     }
-
-    actionbarRegister("Data Archives");
 
     return AppContent(
       padding: const EdgeInsets.only(left: 16, right: 16, bottom: 12),

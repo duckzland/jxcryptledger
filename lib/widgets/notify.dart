@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../app/router.dart';
+import '../app/root.dart';
 import '../app/theme.dart';
 import '../core/locator.dart';
 import '../ipc/client.dart';

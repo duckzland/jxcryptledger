@@ -8,6 +8,8 @@ import 'router.dart';
 import 'scroll_behavior.dart';
 import 'theme.dart';
 
+final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
+
 class AppRoot extends StatefulWidget {
   const AppRoot({super.key});
 
@@ -20,12 +22,13 @@ class _AppRootState extends State<AppRoot> with MixinsState {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
+    return MaterialApp(
       title: 'JXLedger',
+      navigatorKey: rootNavigatorKey,
       theme: AppTheme.dark,
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.system,
-      routerConfig: AppRouter.router,
+      home: AppRouter.view,
       builder: (context, child) {
         final mq = MediaQuery.of(context);
         final bool isTooNarrow = mq.size.width < _minAppWidth;

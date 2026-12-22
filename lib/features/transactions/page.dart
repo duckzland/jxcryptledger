@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/content.dart';
-import '../../app/layout.dart';
 import '../../core/locator.dart';
 import '../../core/log.dart';
 import '../../mixins/action_bar.dart';
@@ -84,7 +83,6 @@ class TransactionsPageState extends State<TransactionsPage> with MixinsActionabl
 
   void _onCryptoControllerChanged() {
     setState(() {});
-    AppLayout.refreshBar?.call();
   }
 
   void _onControllerChanged() {
@@ -94,8 +92,6 @@ class TransactionsPageState extends State<TransactionsPage> with MixinsActionabl
         _txsVersion = txController.version;
       });
     }
-
-    AppLayout.refreshBar?.call();
   }
 
   void _setFilterAndSortDefault() {
@@ -164,180 +160,185 @@ class TransactionsPageState extends State<TransactionsPage> with MixinsActionabl
       mainAxisSize: MainAxisSize.min,
       spacing: 10,
       children: [
-        Wrap(
-          spacing: 4,
-          children: [
-            WidgetsButtonsAction(
-              key: const Key("view-active"),
-              icon: Icons.show_chart,
-              padding: const EdgeInsets.all(8),
-              iconSize: 20,
-              minimumSize: const Size(40, 40),
-              tooltip: "Active Trading",
-              evaluator: (s) {
-                if (_viewMode == TransactionsViewMode.active) {
-                  s.active();
-                } else {
-                  s.normal();
-                }
-              },
-              onPressed: (_) {
-                setState(() {
-                  _viewMode = TransactionsViewMode.active;
-                  _setFilterAndSortDefault();
-                  _detectFilterAndSortOptions();
-
-                  states.set('tx-view-mode', TransactionsViewMode.active.name);
-                });
-              },
-            ),
-            WidgetsButtonsAction(
-              key: const Key("view-balance"),
-              icon: Icons.account_balance_wallet_outlined,
-              padding: const EdgeInsets.all(8),
-              iconSize: 20,
-              minimumSize: const Size(40, 40),
-              tooltip: "Balance Overview",
-              evaluator: (s) {
-                if (_viewMode == TransactionsViewMode.overview) {
-                  s.active();
-                } else {
-                  s.normal();
-                }
-              },
-              onPressed: (_) {
-                setState(() {
-                  _viewMode = TransactionsViewMode.overview;
-                  _setFilterAndSortDefault();
-                  _detectFilterAndSortOptions();
-
-                  states.set('tx-view-mode', TransactionsViewMode.overview.name);
-                });
-              },
-            ),
-            WidgetsButtonsAction(
-              key: const Key("view-journal"),
-              icon: Icons.article_outlined,
-              padding: const EdgeInsets.all(8),
-              iconSize: 20,
-              minimumSize: const Size(40, 40),
-              tooltip: "Journal View",
-              evaluator: (s) {
-                if (_viewMode == TransactionsViewMode.journal) {
-                  s.active();
-                } else {
-                  s.normal();
-                }
-              },
-              onPressed: (_) {
-                setState(() {
-                  _viewMode = TransactionsViewMode.journal;
-                  _setFilterAndSortDefault();
-                  _detectFilterAndSortOptions();
-
-                  states.set('tx-view-mode', TransactionsViewMode.journal.name);
-                });
-              },
-            ),
-            WidgetsButtonsAction(
-              key: const Key("view-finalized"),
-              icon: Icons.wallet_giftcard,
-              padding: const EdgeInsets.all(8),
-              iconSize: 20,
-              minimumSize: const Size(40, 40),
-              tooltip: "Finalized view",
-              evaluator: (s) {
-                if (_viewMode == TransactionsViewMode.finalized) {
-                  s.active();
-                } else {
-                  s.normal();
-                }
-              },
-              onPressed: (_) {
-                setState(() {
-                  _viewMode = TransactionsViewMode.finalized;
-                  _setFilterAndSortDefault();
-                  _detectFilterAndSortOptions();
-
-                  states.set('tx-view-mode', TransactionsViewMode.finalized.name);
-                });
-              },
-            ),
-            WidgetsButtonsAction(
-              key: const Key("view-history"),
-              icon: Icons.history,
-              padding: const EdgeInsets.all(8),
-              iconSize: 20,
-              minimumSize: const Size(40, 40),
-              tooltip: "History View",
-              evaluator: (s) {
-                if (_viewMode == TransactionsViewMode.history) {
-                  s.active();
-                } else {
-                  s.normal();
-                }
-              },
-              onPressed: (_) {
-                setState(() {
-                  _viewMode = TransactionsViewMode.history;
-                  _setFilterAndSortDefault();
-                  _detectFilterAndSortOptions();
-
-                  states.set('tx-view-mode', TransactionsViewMode.history.name);
-                });
-              },
-            ),
-          ],
-        ),
-
-        if (_sortableOptions.isNotEmpty || _filterableOptions.isNotEmpty) const WidgetsSeparator(),
-
-        if (_sortableOptions.isNotEmpty || _filterableOptions.isNotEmpty)
-          Wrap(spacing: 4, children: [if (_sortableOptions.isNotEmpty) _buildSorter(), if (_filterableOptions.isNotEmpty) _buildFilter()]),
-
-        if (_viewMode == TransactionsViewMode.active ||
-            _viewMode == TransactionsViewMode.overview ||
-            _viewMode == TransactionsViewMode.history ||
-            _viewMode == TransactionsViewMode.finalized)
-          const WidgetsSeparator(),
-
-        if (_viewMode == TransactionsViewMode.active ||
-            _viewMode == TransactionsViewMode.overview ||
-            _viewMode == TransactionsViewMode.history ||
-            _viewMode == TransactionsViewMode.finalized)
+        if (txController.isNotEmpty()) ...[
           Wrap(
             spacing: 4,
             children: [
               WidgetsButtonsAction(
-                key: const Key("toggle-hide-button"),
-                icon: Icons.expand_less,
-                padding: const EdgeInsets.all(0),
-                iconSize: 18,
+                key: const Key("view-active"),
+                icon: Icons.show_chart,
+                padding: const EdgeInsets.all(8),
+                iconSize: 20,
                 minimumSize: const Size(40, 40),
-                tooltip: "Hide content",
+                tooltip: "Active Trading",
+                evaluator: (s) {
+                  if (_viewMode == TransactionsViewMode.active) {
+                    s.active();
+                  } else {
+                    s.normal();
+                  }
+                },
                 onPressed: (_) {
-                  states.set("tx-toggle-panels", 'close');
-                  setState(() {});
+                  setState(() {
+                    _viewMode = TransactionsViewMode.active;
+                    _setFilterAndSortDefault();
+                    _detectFilterAndSortOptions();
+
+                    states.set('tx-view-mode', TransactionsViewMode.active.name);
+                  });
                 },
               ),
               WidgetsButtonsAction(
-                key: const Key("toggle-show-button"),
-                icon: Icons.expand_more,
-                padding: const EdgeInsets.all(0),
-                iconSize: 18,
+                key: const Key("view-balance"),
+                icon: Icons.account_balance_wallet_outlined,
+                padding: const EdgeInsets.all(8),
+                iconSize: 20,
                 minimumSize: const Size(40, 40),
-                tooltip: "Show content",
+                tooltip: "Balance Overview",
+                evaluator: (s) {
+                  if (_viewMode == TransactionsViewMode.overview) {
+                    s.active();
+                  } else {
+                    s.normal();
+                  }
+                },
                 onPressed: (_) {
-                  states.set("tx-toggle-panels", 'show');
-                  setState(() {});
+                  setState(() {
+                    _viewMode = TransactionsViewMode.overview;
+                    _setFilterAndSortDefault();
+                    _detectFilterAndSortOptions();
+
+                    states.set('tx-view-mode', TransactionsViewMode.overview.name);
+                  });
+                },
+              ),
+              WidgetsButtonsAction(
+                key: const Key("view-journal"),
+                icon: Icons.article_outlined,
+                padding: const EdgeInsets.all(8),
+                iconSize: 20,
+                minimumSize: const Size(40, 40),
+                tooltip: "Journal View",
+                evaluator: (s) {
+                  if (_viewMode == TransactionsViewMode.journal) {
+                    s.active();
+                  } else {
+                    s.normal();
+                  }
+                },
+                onPressed: (_) {
+                  setState(() {
+                    _viewMode = TransactionsViewMode.journal;
+                    _setFilterAndSortDefault();
+                    _detectFilterAndSortOptions();
+
+                    states.set('tx-view-mode', TransactionsViewMode.journal.name);
+                  });
+                },
+              ),
+              WidgetsButtonsAction(
+                key: const Key("view-finalized"),
+                icon: Icons.wallet_giftcard,
+                padding: const EdgeInsets.all(8),
+                iconSize: 20,
+                minimumSize: const Size(40, 40),
+                tooltip: "Finalized view",
+                evaluator: (s) {
+                  if (_viewMode == TransactionsViewMode.finalized) {
+                    s.active();
+                  } else {
+                    s.normal();
+                  }
+                },
+                onPressed: (_) {
+                  setState(() {
+                    _viewMode = TransactionsViewMode.finalized;
+                    _setFilterAndSortDefault();
+                    _detectFilterAndSortOptions();
+
+                    states.set('tx-view-mode', TransactionsViewMode.finalized.name);
+                  });
+                },
+              ),
+              WidgetsButtonsAction(
+                key: const Key("view-history"),
+                icon: Icons.history,
+                padding: const EdgeInsets.all(8),
+                iconSize: 20,
+                minimumSize: const Size(40, 40),
+                tooltip: "History View",
+                evaluator: (s) {
+                  if (_viewMode == TransactionsViewMode.history) {
+                    s.active();
+                  } else {
+                    s.normal();
+                  }
+                },
+                onPressed: (_) {
+                  setState(() {
+                    _viewMode = TransactionsViewMode.history;
+                    _setFilterAndSortDefault();
+                    _detectFilterAndSortOptions();
+
+                    states.set('tx-view-mode', TransactionsViewMode.history.name);
+                  });
                 },
               ),
             ],
           ),
-        if (_viewMode == TransactionsViewMode.active ||
-            _viewMode == TransactionsViewMode.overview ||
-            _viewMode == TransactionsViewMode.history)
-          const WidgetsSeparator(),
+
+          if (_sortableOptions.isNotEmpty || _filterableOptions.isNotEmpty) const WidgetsSeparator(),
+
+          if (_sortableOptions.isNotEmpty || _filterableOptions.isNotEmpty)
+            Wrap(
+              spacing: 4,
+              children: [if (_sortableOptions.isNotEmpty) _buildSorter(), if (_filterableOptions.isNotEmpty) _buildFilter()],
+            ),
+
+          if (_viewMode == TransactionsViewMode.active ||
+              _viewMode == TransactionsViewMode.overview ||
+              _viewMode == TransactionsViewMode.history ||
+              _viewMode == TransactionsViewMode.finalized)
+            const WidgetsSeparator(),
+
+          if (_viewMode == TransactionsViewMode.active ||
+              _viewMode == TransactionsViewMode.overview ||
+              _viewMode == TransactionsViewMode.history ||
+              _viewMode == TransactionsViewMode.finalized)
+            Wrap(
+              spacing: 4,
+              children: [
+                WidgetsButtonsAction(
+                  key: const Key("toggle-hide-button"),
+                  icon: Icons.expand_less,
+                  padding: const EdgeInsets.all(0),
+                  iconSize: 18,
+                  minimumSize: const Size(40, 40),
+                  tooltip: "Hide content",
+                  onPressed: (_) {
+                    states.set("tx-toggle-panels", 'close');
+                    setState(() {});
+                  },
+                ),
+                WidgetsButtonsAction(
+                  key: const Key("toggle-show-button"),
+                  icon: Icons.expand_more,
+                  padding: const EdgeInsets.all(0),
+                  iconSize: 18,
+                  minimumSize: const Size(40, 40),
+                  tooltip: "Show content",
+                  onPressed: (_) {
+                    states.set("tx-toggle-panels", 'show');
+                    setState(() {});
+                  },
+                ),
+              ],
+            ),
+          if (_viewMode == TransactionsViewMode.active ||
+              _viewMode == TransactionsViewMode.overview ||
+              _viewMode == TransactionsViewMode.history)
+            const WidgetsSeparator(),
+        ],
 
         WidgetsButtonsDropdown(
           maxVisible: 1,
@@ -353,8 +354,8 @@ class TransactionsPageState extends State<TransactionsPage> with MixinsActionabl
               if (txController.hasClosableLeaf()) WidgetsButtonActionState.warning,
               if (txController.hasFinalizable()) WidgetsButtonActionState.warning,
               WidgetsButtonActionState.primary,
-              WidgetsButtonActionState.action,
-              WidgetsButtonActionState.error,
+              if (txController.isNotEmpty()) WidgetsButtonActionState.action,
+              if (txController.isNotEmpty()) WidgetsButtonActionState.error,
             ];
           },
           children: [
