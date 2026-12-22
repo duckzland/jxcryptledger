@@ -382,16 +382,6 @@ class AppTheme {
         textStyle: text400.copyWith(color: tooltipFg, fontSize: 12),
       ),
 
-      dataTableTheme: DataTableThemeData(
-        headingRowColor: WidgetStateProperty.all(tableHeaderBg),
-        headingTextStyle: text500.copyWith(fontSize: 14),
-
-        dataRowColor: WidgetStateProperty.all(tableRowBg),
-        dataTextStyle: text400.copyWith(fontSize: 13),
-        dataRowMinHeight: tableWidgetsTableRowMinHeight,
-        dividerThickness: 1,
-      ),
-
       iconButtonTheme: IconButtonThemeData(
         style: ButtonStyle(
           overlayColor: WidgetStateProperty.all(Colors.transparent),
