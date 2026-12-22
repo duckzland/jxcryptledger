@@ -368,6 +368,10 @@ class TransactionsModel implements CoreModelWithId, CoreModelExportable, CoreMod
     return isTradable;
   }
 
+  bool get isInactive {
+    return statusEnum == TransactionStatus.inactive;
+  }
+
   bool get isActive {
     return statusEnum == TransactionStatus.active;
   }
