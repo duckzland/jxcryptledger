@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:reorderable_grid_view/reorderable_grid_view.dart';
 
 import '../../../app/content.dart';
 import '../../../app/exceptions.dart';
@@ -19,12 +18,12 @@ import '../../../widgets/dialogs/show_form.dart';
 import '../../../widgets/dialogs/export.dart';
 import '../../../widgets/dialogs/import.dart';
 import '../../../widgets/dialogs/reset.dart';
-import '../../../widgets/layouts/sliver_grid.dart';
 import '../../../widgets/screens/empty.dart';
 import '../../../widgets/screens/fetch_cryptos.dart';
 import '../../../widgets/notify.dart';
 import '../../../widgets/separator.dart';
 
+import '../../../widgets/virtualized/grid.dart';
 import '../../cryptos/controller.dart';
 
 import '../panels/model.dart';
@@ -266,18 +265,14 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
   }
 
   Widget _buildPanels() {
-    return ReorderableGridView.builder(
+    return WidgetsVirtualizedGrid(
       controller: scrollUtil.controller,
       padding: const EdgeInsets.only(bottom: 12),
-      gridDelegate: SliverGridDelegateWithMinWidth(
-        minCrossAxisExtent: 320,
-        itemHeight: 107,
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        horizontalPadding: 10,
-      ),
+      minCrossAxisExtent: 320,
+      itemHeight: 107,
+      mainAxisSpacing: 10,
+      crossAxisSpacing: 10,
       dragEnabled: _enableDrag,
-      dragStartDelay: const Duration(microseconds: 10),
       itemCount: txs.length,
       itemBuilder: _panelItemBuilder,
       dragWidgetBuilder: _buildDragElement,
@@ -288,41 +283,24 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
   Widget _buildTickers() {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final baseWidth = 140.0;
-        final spacing = 6.0;
-        final total = 16;
-        final itemHeight = 49.0;
+        const baseWidth = 140.0;
+        const spacing = 6.0;
+        const itemHeight = 49.0;
 
-        final effectiveWidth = baseWidth + spacing;
-        final maxPerRow = (constraints.maxWidth / effectiveWidth).floor().clamp(1, total);
-
-        int perRow = 2;
-        if (maxPerRow >= 8) {
-          perRow = 8;
-        } else if (maxPerRow >= 4) {
-          perRow = 4;
-        }
-
-        int rows = (total / perRow).ceil();
-        if (rows > 2) {
-          rows = 2;
-        }
-
-        final newWidth = (constraints.maxWidth / perRow) - spacing;
-        final height = itemHeight * rows + ((rows - 1) * spacing);
+        final maxPerRow = (constraints.maxWidth / (baseWidth + spacing)).floor();
+        final perRow = maxPerRow >= 8 ? 8 : (maxPerRow >= 4 ? 4 : 2);
+        final visibleRows = (tickers.length / perRow).ceil().clamp(1, 2);
+        final height = itemHeight * visibleRows + ((visibleRows - 1) * spacing);
 
         return SizedBox(
           height: height,
-          child: ReorderableGridView.builder(
-            gridDelegate: SliverGridDelegateWithMinWidth(
-              minCrossAxisExtent: newWidth > 140 ? newWidth : 140,
-              itemHeight: 49.0,
-              mainAxisSpacing: 6,
-              crossAxisSpacing: 6,
-              horizontalPadding: 6,
-            ),
+          child: WidgetsVirtualizedGrid(
+            pager: false,
+            itemHeight: itemHeight,
+            mainAxisSpacing: spacing,
+            crossAxisSpacing: spacing,
+            columnCountBuilder: (_) => perRow,
             dragEnabled: _enableDrag,
-            dragStartDelay: const Duration(microseconds: 10),
             itemCount: tickers.length,
             itemBuilder: _tickerItemBuilder,
             dragWidgetBuilder: _buildDragElement,

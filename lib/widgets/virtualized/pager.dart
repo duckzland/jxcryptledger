@@ -7,21 +7,43 @@ class WidgetsVirtualizedPager extends StatelessWidget {
   final ScrollController controller;
   final List<double> tops;
   final List<double> heights;
+  final bool sameHeight;
+  final int? rowCount;
+  final double topPadding;
   final double offset;
   final double maxScroll;
 
   const WidgetsVirtualizedPager({
     super.key,
     required this.controller,
-    required this.tops,
-    required this.heights,
+    this.tops = const [],
+    this.heights = const [],
+    this.sameHeight = false,
+    this.rowCount,
+    this.topPadding = 0.0,
     required this.offset,
     required this.maxScroll,
   });
 
-  void _scrollBy(int delta) {
-    int current = tops.length - 1;
+  int get _effectiveCount => sameHeight ? (rowCount ?? 0) : tops.length;
 
+  void _scrollBy(int delta) {
+    final count = _effectiveCount;
+    if (count <= 1) return;
+
+    if (sameHeight && heights.isNotEmpty) {
+      final step = heights.first;
+      if (step <= 0.0) return;
+
+      final current = ((offset - topPadding + 1.0) / step).floor().clamp(0, count - 1);
+      final targetIndex = (current + delta).clamp(0, count - 1);
+      final targetOffset = topPadding + targetIndex * step;
+
+      controller.jumpTo(targetOffset.clamp(0.0, maxScroll));
+      return;
+    }
+
+    int current = tops.length - 1;
     for (int i = 0; i < tops.length - 1; i++) {
       if (offset >= tops[i] - 1.0 && offset < tops[i + 1] - 1.0) {
         current = i;
@@ -35,7 +57,7 @@ class WidgetsVirtualizedPager extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (tops.length <= 1 || maxScroll <= 1.0) {
+    if (_effectiveCount <= 1 || maxScroll <= 1.0) {
       return const SizedBox.shrink();
     }
 

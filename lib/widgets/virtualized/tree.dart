@@ -17,13 +17,15 @@ class WidgetsVirtualizedTree extends WidgetsVirtualizedList {
     super.key,
     required super.controller,
     required super.itemCount,
-    required super.itemHeightBuilder,
+    super.itemHeightBuilder,
     required super.itemBuilder,
     required this.depthBuilder,
     required this.idBuilder,
     required this.parentIdBuilder,
     super.pager = true,
     super.separatorHeight = 0.0,
+    super.sameHeight = false,
+    super.pagerHeights = const [],
     this.indentWidth = 24.0,
     this.lineColor,
     this.strokeWidth = 1.5,
@@ -54,6 +56,13 @@ class _WidgetsVirtualizedTreeState extends State<WidgetsVirtualizedList> {
     _computeTreeLines();
   }
 
+  double _heightForIndex(int index) {
+    if (widget.sameHeight) {
+      return widget.pagerHeights.isNotEmpty ? widget.pagerHeights.first : 0.0;
+    }
+    return widget.itemHeightBuilder?.call(index, 0) ?? 0.0;
+  }
+
   void _computeTreeLines() {
     final count = widget.itemCount;
     _depths = List<int>.filled(count, 0);
@@ -65,7 +74,7 @@ class _WidgetsVirtualizedTreeState extends State<WidgetsVirtualizedList> {
     final parentsWithKids = <String>{};
 
     for (var i = 0; i < count; i++) {
-      if (widget.itemHeightBuilder(i, 0) == 0.0) continue;
+      if (_heightForIndex(i) == 0.0) continue;
       _depths[i] = widget.depthBuilder(i);
       final pid = widget.parentIdBuilder(i);
       if (pid != null && pid.isNotEmpty && pid != '0') {
@@ -114,6 +123,8 @@ class _WidgetsVirtualizedTreeState extends State<WidgetsVirtualizedList> {
               itemCount: widget.itemCount,
               separatorHeight: widget.separatorHeight,
               itemHeightBuilder: widget.itemHeightBuilder,
+              sameHeight: widget.sameHeight,
+              pagerHeights: widget.pagerHeights,
               pager: widget.pager,
               pagerX: 0,
               itemBuilder: (context, index, itemTop, itemHeight) {
