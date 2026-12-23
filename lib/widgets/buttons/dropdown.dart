@@ -95,9 +95,11 @@ class WidgetsButtonsDropdown extends StatelessWidget {
       if (menuAlignRight) {
         offsetX = (menuWidth - iconWidth) * -1;
       }
+      final menuController = MenuController();
 
       buttons.add(
         MenuAnchor(
+          controller: menuController,
           animated: false,
           alignmentOffset: Offset(offsetX, 4),
           builder: (context, controller, child) {
@@ -126,7 +128,14 @@ class WidgetsButtonsDropdown extends StatelessWidget {
           menuChildren: [
             SizedBox(
               width: menuWidth,
-              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: inMenus),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 6,
+                children: inMenus.map((item) {
+                  return Listener(onPointerUp: (_) => menuController.close(), child: item);
+                }).toList(),
+              ),
             ),
           ],
         ),
