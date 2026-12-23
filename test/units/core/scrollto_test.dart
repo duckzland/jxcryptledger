@@ -1,19 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
+import 'package:jxledger/core/locator.dart';
 import 'package:jxledger/core/scrollto.dart';
 import 'package:jxledger/system/settings/states.dart';
 
 import '../../faker/controllers.dart';
 
 void main() {
-  final locator = GetIt.instance;
+  final locator = CoreLocator.getit;
 
-  setUp(() async {
-    await locator.reset();
+  setUp(() {
+    locator.reset();
     locator.registerSingleton<StateController>(StateControllerFaker(initialValues: {'scroll-key': 125.0}));
   });
 
-  tearDown(() async => locator.reset());
+  tearDown(() => locator.reset());
 
   test('ScrollTo restores and stores offsets', () {
     final scroll = CoreScrollTo('scroll-key');

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
+import 'package:jxledger/core/locator.dart';
 import 'package:jxledger/core/scrollto.dart';
 import 'package:jxledger/system/settings/states.dart';
 
@@ -8,14 +8,14 @@ import '../faker/controllers.dart';
 import '../support/ux.dart';
 
 void main() {
-  final locator = GetIt.instance;
+  final locator = CoreLocator.getit;
 
   setUp(() async {
-    await locator.reset();
+    locator.reset();
     locator.registerSingleton<StateController>(StateControllerFaker());
   });
 
-  tearDown(() async => locator.reset());
+  tearDown(() => locator.reset());
 
   testWidgets('ScrollTo moves to start and end', (tester) async {
     final scroll = CoreScrollTo('scroll-ux');

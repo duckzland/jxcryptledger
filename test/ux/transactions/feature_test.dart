@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
+import 'package:jxledger/core/locator.dart';
 import 'package:jxledger/features/cryptos/controller.dart';
 import 'package:jxledger/features/rates/controller.dart';
 import 'package:jxledger/features/transactions/controller.dart';
@@ -20,12 +20,12 @@ import '../../units/transactions/support.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  final locator = GetIt.instance;
+  final locator = CoreLocator.getit;
   late TransactionsTestContext context;
   late TransactionsTreeFixture tree;
 
   setUp(() async {
-    await locator.reset();
+    locator.reset();
     tree = TransactionsTreeFixture.complex();
     locator.registerSingleton<CryptosController>(CryptosControllerFaker());
     locator.registerSingleton<RatesController>(RatesControllerFaker());
@@ -36,7 +36,7 @@ void main() {
 
   tearDown(() async {
     await context.close();
-    await locator.reset();
+    locator.reset();
   });
 
   testWidgets('StatusText renders every transaction status', (tester) async {
@@ -63,7 +63,7 @@ void main() {
   });
 
   testWidgets('transactions page prompts for crypto data when unavailable', (tester) async {
-    await locator.unregister<CryptosController>();
+    locator.unregister<CryptosController>();
     locator.registerSingleton<CryptosController>(CryptosControllerFaker.empty());
 
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: TransactionsPage())));

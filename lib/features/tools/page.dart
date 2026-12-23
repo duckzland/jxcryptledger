@@ -36,7 +36,6 @@ class _ToolsPageState extends State<ToolsPage> with MixinsActionBar<ToolsPage>, 
   @override
   void dispose() {
     crxController.removeListener(_onControllerChanged);
-
     super.dispose();
   }
 

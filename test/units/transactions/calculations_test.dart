@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
+import 'package:jxledger/core/locator.dart';
 import 'package:jxledger/core/decimal.dart';
 import 'package:jxledger/features/rates/controller.dart';
 import 'package:jxledger/features/transactions/calculations.dart';
@@ -18,12 +18,12 @@ class _RatesController extends ChangeNotifier implements RatesController {
 void main() {
   final List<PerformanceResult> report = [];
   const calc = TransactionCalculation();
-  final locator = GetIt.instance;
+  final locator = CoreLocator.getit;
   late TransactionsTestContext context;
   late TransactionsTreeFixture tree;
 
   setUp(() async {
-    await locator.reset();
+    locator.reset();
     locator.registerSingleton<RatesController>(_RatesController());
     context = await TransactionsTestContext.open('transactions_calculations_test');
     tree = TransactionsTreeFixture.complex();
@@ -32,7 +32,7 @@ void main() {
 
   tearDown(() async {
     await context.close();
-    await locator.reset();
+    locator.reset();
   });
 
   tearDownAll(() {

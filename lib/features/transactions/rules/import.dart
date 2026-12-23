@@ -136,8 +136,7 @@ class TransactionsRulesImport {
 
         final bool closable = tx.isActive && TransactionsHelper.getCloseTargetParent(tx, txsMap: byRid[tx.rid] ?? byTid) != null;
         if (tx.closable != closable) {
-          print("closable tx target: ${TransactionsHelper.getCloseTargetParent(tx, txsMap: byRid[tx.rid] ?? byTid)?.tid}");
-          TransactionsHelper.debugPrintTree(tx, byTid, byPid, returnedBalances);
+          // TransactionsHelper.debugPrintTree(tx, byTid, byPid, returnedBalances);
           throw ValidationException(
             AppErrorCode.txImportInvalidClosableState,
             "Invalid closable state for ${tx.tid}",

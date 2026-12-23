@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
 import 'package:jxledger/app/exceptions.dart';
 import 'package:jxledger/core/decimal.dart';
+import 'package:jxledger/core/locator.dart';
 import 'package:jxledger/features/watchboard/markets/adapter.dart';
 import 'package:jxledger/features/watchboard/markets/controller.dart';
 import 'package:jxledger/features/watchboard/markets/model.dart';
@@ -72,10 +72,10 @@ MarketsModel market({
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  final locator = GetIt.instance;
+  final locator = CoreLocator.getit;
 
-  tearDown(() async {
-    await locator.reset();
+  tearDown(() {
+    locator.reset();
   });
 
   group('watchboard panels', () {

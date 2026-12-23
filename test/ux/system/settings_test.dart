@@ -1,7 +1,7 @@
 import 'package:jxledger/app/root.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
+import 'package:jxledger/core/locator.dart';
 import 'package:jxledger/app/layout.dart';
 import 'package:jxledger/ipc/server.dart';
 import 'package:jxledger/system/settings/controller.dart';
@@ -16,7 +16,7 @@ import '../../faker/controllers.dart';
 import '../../support/ux.dart';
 
 void main() {
-  final locator = GetIt.instance;
+  final locator = CoreLocator.getit;
   late TestRuntime runtime;
   late SettingsRepository repository;
   late SettingsController controller;
@@ -25,8 +25,7 @@ void main() {
     locator.registerSingleton<IpcServer>(IpcServer());
     locator.registerSingleton<StateController>(StateControllerFaker());
 
-    repository = SettingsRepository()
-      ..box = runtime.box<SettingsModel>('system_ux_settings');
+    repository = SettingsRepository()..box = runtime.box<SettingsModel>('system_ux_settings');
     controller = SettingsController(repository)..start();
     locator.registerSingleton<SettingsController>(controller);
 
@@ -39,7 +38,7 @@ void main() {
     AppLayout.setTitle = null;
     controller.dispose();
     await runtime.dispose();
-    await locator.reset();
+    locator.reset();
   });
 
   Future<void> pumpSettings(WidgetTester tester) async {
@@ -54,38 +53,27 @@ void main() {
     await settleWidgets(tester);
   }
 
-  testWidgets(
-    'settings page renders editable fields and save button',
-    (tester) async {
-      await pumpSettings(tester);
+  testWidgets('settings page renders editable fields and save button', (tester) async {
+    await pumpSettings(tester);
 
-      expect(find.text('Cryptos Endpoint'), findsOneWidget);
-      expect(find.text('Exchange Endpoint'), findsOneWidget);
-    },
-    timeout: widgetTestTimeout,
-  );
+    expect(find.text('Cryptos Endpoint'), findsOneWidget);
+    expect(find.text('Exchange Endpoint'), findsOneWidget);
+  }, timeout: widgetTestTimeout);
 
-  testWidgets(
-    'editing and saving an endpoint updates the settings repository',
-    (tester) async {
-      await pumpSettings(tester);
+  testWidgets('editing and saving an endpoint updates the settings repository', (tester) async {
+    await pumpSettings(tester);
 
-      final textField = find.byType(TextFormField).first;
-      await tester.enterText(textField, 'https://example.com/custom/cryptos');
-      await settleWidgets(tester);
+    final textField = find.byType(TextFormField).first;
+    await tester.enterText(textField, 'https://example.com/custom/cryptos');
+    await settleWidgets(tester);
 
-      await tester.drag(find.byType(ListView), const Offset(0, -5000));
-      await settleWidgets(tester);
-      final saveButton = find.byKey(const ValueKey('settings-save-button'));
-      await tester.ensureVisible(saveButton);
-      await tester.tap(saveButton);
-      await settleWidgets(tester);
+    await tester.drag(find.byType(ListView), const Offset(0, -5000));
+    await settleWidgets(tester);
+    final saveButton = find.byKey(const ValueKey('settings-save-button'));
+    await tester.ensureVisible(saveButton);
+    await tester.tap(saveButton);
+    await settleWidgets(tester);
 
-      expect(
-        repository.getByKey<String>(SettingKey.dataEndpoint),
-        'https://example.com/custom/cryptos',
-      );
-    },
-    timeout: widgetTestTimeout,
-  );
+    expect(repository.getByKey<String>(SettingKey.dataEndpoint), 'https://example.com/custom/cryptos');
+  }, timeout: widgetTestTimeout);
 }

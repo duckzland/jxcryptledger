@@ -2,7 +2,7 @@ import 'package:jxledger/app/root.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
+import 'package:jxledger/core/locator.dart';
 import 'package:jxledger/app/layout.dart';
 import 'package:jxledger/features/cryptos/controller.dart';
 import 'package:jxledger/features/rates/controller.dart';
@@ -65,7 +65,7 @@ class _ToolsTestHostState extends State<_ToolsTestHost> {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  final locator = GetIt.instance;
+  final locator = CoreLocator.getit;
   late TestRuntime runtime;
   late CryptosControllerFaker cryptos;
   late RatesControllerFaker rates;
@@ -85,14 +85,10 @@ void main() {
     AppLayout.setActions = null;
     AppLayout.setTitle = null;
     await runtime.dispose();
-    await locator.reset();
+    locator.reset();
   });
 
-  Future<void> pumpTool(
-    WidgetTester tester,
-    Widget child, {
-    bool withActions = false,
-  }) async {
+  Future<void> pumpTool(WidgetTester tester, Widget child, {bool withActions = false}) async {
     await tester.binding.setSurfaceSize(const Size(1500, 1100));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
@@ -114,31 +110,18 @@ void main() {
     await settleWidgets(tester);
   }
 
-  void captureClipboard(
-    WidgetTester tester,
-    void Function(String value) onCopied,
-  ) {
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        if (call.method == 'Clipboard.setData') {
-          final arguments = call.arguments as Map<Object?, Object?>;
-          onCopied(arguments['text'] as String);
-        }
-        return null;
-      },
-    );
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        null,
-      ),
-    );
+  void captureClipboard(WidgetTester tester, void Function(String value) onCopied) {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        final arguments = call.arguments as Map<Object?, Object?>;
+        onCopied(arguments['text'] as String);
+      }
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
   }
 
-  testWidgets('tools page switches tools and persists the selected mode', (
-    tester,
-  ) async {
+  testWidgets('tools page switches tools and persists the selected mode', (tester) async {
     await pumpTool(tester, const ToolsPage(), withActions: true);
 
     expect(find.byType(ToolsCalculatorView), findsOneWidget);
@@ -159,9 +142,7 @@ void main() {
     expect(states.values['to-view-mode'], 'calculator');
   });
 
-  testWidgets('tools page restores the previously selected mode', (
-    tester,
-  ) async {
+  testWidgets('tools page restores the previously selected mode', (tester) async {
     states.values['to-view-mode'] = 'qrcode';
 
     await pumpTool(tester, const ToolsPage(), withActions: true);
@@ -170,33 +151,23 @@ void main() {
     expect(find.text('Source Text'), findsOneWidget);
   });
 
-  testWidgets(
-    'tools page prompts for crypto data and opens tools after fetch',
-    (tester) async {
-      cryptos.setCryptos([]);
+  testWidgets('tools page prompts for crypto data and opens tools after fetch', (tester) async {
+    cryptos.setCryptos([]);
 
-      await pumpTool(tester, const ToolsPage(), withActions: true);
+    await pumpTool(tester, const ToolsPage(), withActions: true);
 
-      expect(find.text('Cryptocurrency data not available'), findsOneWidget);
-      expect(
-        find.text(
-          'You need to fetch the latest crypto list before using tools.',
-        ),
-        findsOneWidget,
-      );
-      expect(find.byType(ToolsCalculatorView), findsNothing);
+    expect(find.text('Cryptocurrency data not available'), findsOneWidget);
+    expect(find.text('You need to fetch the latest crypto list before using tools.'), findsOneWidget);
+    expect(find.byType(ToolsCalculatorView), findsNothing);
 
-      await tester.tap(find.text('Download'));
-      await settleWidgets(tester);
+    await tester.tap(find.text('Download'));
+    await settleWidgets(tester);
 
-      expect(cryptos.fetchCount, 1);
-      expect(find.byType(ToolsCalculatorView), findsOneWidget);
-    },
-  );
+    expect(cryptos.fetchCount, 1);
+    expect(find.byType(ToolsCalculatorView), findsOneWidget);
+  });
 
-  testWidgets('calculator retrieves and reverses a stored rate', (
-    tester,
-  ) async {
+  testWidgets('calculator retrieves and reverses a stored rate', (tester) async {
     await pumpTool(tester, const ToolsCalculatorView());
 
     await selectUxCrypto(tester, 'BTC', 1);
@@ -214,9 +185,7 @@ void main() {
     expect(states.values['tool-calculator-is-reversed'], isTrue);
   });
 
-  testWidgets('calculator computes buyback return and copies the summary', (
-    tester,
-  ) async {
+  testWidgets('calculator computes buyback return and copies the summary', (tester) async {
     String? copied;
     captureClipboard(tester, (value) => copied = value);
     await pumpTool(tester, const ToolsCalculatorView());
@@ -231,9 +200,7 @@ void main() {
 
     expect(find.text('Returned Amount'), findsOneWidget);
     expect(find.text('Net Profit/Loss:'), findsOneWidget);
-    final result = tester
-        .widgetList<WidgetsNumbersFlow>(find.byType(WidgetsNumbersFlow))
-        .firstWhere((flow) => flow.suffix == ' BTC');
+    final result = tester.widgetList<WidgetsNumbersFlow>(find.byType(WidgetsNumbersFlow)).firstWhere((flow) => flow.suffix == ' BTC');
     expect(result.end, '50');
 
     await tester.tap(find.byTooltip('Copy calculation summary'));
@@ -242,9 +209,7 @@ void main() {
     expect(copied, contains('50 BTC was returned'));
   });
 
-  testWidgets('calculator reset clears entered values and saved state', (
-    tester,
-  ) async {
+  testWidgets('calculator reset clears entered values and saved state', (tester) async {
     await pumpTool(tester, const ToolsCalculatorView());
 
     await tester.enterText(uxTextField(tester, 'Amount'), '100');
@@ -261,15 +226,10 @@ void main() {
     expect(states.values.containsKey('tool-calculator-source-crypto'), isFalse);
     expect(states.values.containsKey('tool-calculator-target-crypto'), isFalse);
     expect(find.text('Reset'), findsNothing);
-    expect(
-      tester.widget<TextField>(uxTextField(tester, 'Amount')).controller!.text,
-      isEmpty,
-    );
+    expect(tester.widget<TextField>(uxTextField(tester, 'Amount')).controller!.text, isEmpty);
   });
 
-  testWidgets('converter uses a stored rate and reset clears its state', (
-    tester,
-  ) async {
+  testWidgets('converter uses a stored rate and reset clears its state', (tester) async {
     String? copied;
     captureClipboard(tester, (value) => copied = value);
     await pumpTool(tester, const ToolsConverterView());
@@ -279,9 +239,7 @@ void main() {
     await selectUxCrypto(tester, 'USD', 2, index: 1);
     await pumpDebounces(tester);
 
-    final result = tester
-        .widgetList<WidgetsNumbersFlow>(find.byType(WidgetsNumbersFlow))
-        .singleWhere((flow) => flow.suffix == ' USD');
+    final result = tester.widgetList<WidgetsNumbersFlow>(find.byType(WidgetsNumbersFlow)).singleWhere((flow) => flow.suffix == ' USD');
     expect(result.end, '25');
     await tester.tap(find.byTooltip('Copy conversion summary'));
     await settleWidgets(tester);
@@ -289,18 +247,11 @@ void main() {
 
     await tester.tap(find.text('Reset'));
     await settleWidgets(tester);
-    expect(
-      states.values.values.whereType<String>().where(
-        (value) => value.isNotEmpty,
-      ),
-      isEmpty,
-    );
+    expect(states.values.values.whereType<String>().where((value) => value.isNotEmpty), isEmpty);
     expect(find.byType(WidgetsNumbersFlow), findsNothing);
   });
 
-  testWidgets('converter queues a rate and hides results when it is missing', (
-    tester,
-  ) async {
+  testWidgets('converter queues a rate and hides results when it is missing', (tester) async {
     rates.storedRates.clear();
     await pumpTool(tester, const ToolsConverterView());
 
@@ -316,20 +267,14 @@ void main() {
   testWidgets('QR generator only generates for nonblank input', (tester) async {
     await pumpTool(tester, const ToolsQRGeneratorView());
 
-    expect(
-      find.text('Enter text above to generate the QRCode'),
-      findsOneWidget,
-    );
+    expect(find.text('Enter text above to generate the QRCode'), findsOneWidget);
     expect(find.byType(QrImageView), findsNothing);
 
     await tester.enterText(uxTextField(tester, 'Source Text'), '  \n ');
     await pumpDebounces(tester);
     expect(find.byType(QrImageView), findsNothing);
 
-    await tester.enterText(
-      uxTextField(tester, 'Source Text'),
-      '  bitcoin:wallet-address  ',
-    );
+    await tester.enterText(uxTextField(tester, 'Source Text'), '  bitcoin:wallet-address  ');
     await pumpDebounces(tester);
 
     expect(find.text('Generated QRCode'), findsOneWidget);

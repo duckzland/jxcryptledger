@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
+import 'package:jxledger/core/locator.dart';
 import 'package:jxledger/features/rates/controller.dart';
 import 'package:jxledger/features/transactions/helper.dart';
 import 'package:jxledger/features/transactions/model.dart';
@@ -9,12 +9,12 @@ import 'support.dart';
 
 void main() {
   final List<PerformanceResult> report = [];
-  final locator = GetIt.instance;
+  final locator = CoreLocator.getit;
   late TransactionsTestContext context;
   late TransactionsTreeFixture tree;
 
   setUp(() async {
-    await locator.reset();
+    locator.reset();
     locator.registerSingleton<RatesController>(RatesControllerFaker());
     context = await TransactionsTestContext.open('transactions_helper_test');
     tree = TransactionsTreeFixture.complex();
@@ -23,7 +23,7 @@ void main() {
 
   tearDown(() async {
     await context.close();
-    await locator.reset();
+    locator.reset();
   });
 
   tearDownAll(() {

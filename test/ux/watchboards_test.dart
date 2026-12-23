@@ -1,7 +1,7 @@
 import 'package:jxledger/app/root.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
+import 'package:jxledger/core/locator.dart';
 import 'package:jxledger/app/layout.dart';
 import 'package:jxledger/features/cryptos/controller.dart';
 import 'package:jxledger/features/rates/controller.dart';
@@ -31,7 +31,7 @@ import '../support/ux.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  final locator = GetIt.instance;
+  final locator = CoreLocator.getit;
   late TestRuntime runtime;
   late CryptosControllerFaker cryptos;
   late RatesControllerFaker rates;
@@ -90,7 +90,7 @@ void main() {
     panels.dispose();
     transactions.dispose();
     await runtime.dispose();
-    await locator.reset();
+    locator.reset();
   });
 
   Future<void> pumpWatchboard(WidgetTester tester) async {

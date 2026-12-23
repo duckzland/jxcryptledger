@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
+import 'package:jxledger/core/locator.dart';
 import 'package:jxledger/features/cryptos/controller.dart';
 import 'package:jxledger/widgets/fields/crypto_search.dart';
 
@@ -8,29 +8,22 @@ import '../../faker/controllers.dart';
 import '../../support/ux.dart';
 
 void main() {
-  final locator = GetIt.instance;
+  final locator = CoreLocator.getit;
   late CryptosControllerFaker cryptos;
 
   setUp(() async {
-    await locator.reset();
+    locator.reset();
     cryptos = CryptosControllerFaker();
     locator.registerSingleton<CryptosController>(cryptos);
   });
 
-  tearDown(() async => locator.reset());
+  tearDown(() => locator.reset());
 
-  testWidgets('crypto search selects a crypto and validates text', (
-    tester,
-  ) async {
+  testWidgets('crypto search selects a crypto and validates text', (tester) async {
     int? selected;
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(
-          body: WidgetsFieldsCryptoSearch(
-            initialValue: 1,
-            onSelected: (id) => selected = id,
-          ),
-        ),
+        home: Scaffold(body: WidgetsFieldsCryptoSearch(initialValue: 1, onSelected: (id) => selected = id)),
       ),
     );
     await settleWidgets(tester);
@@ -50,12 +43,7 @@ void main() {
     int? selected;
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(
-          body: WidgetsFieldsCryptoSearch(
-            initialValue: 1,
-            onSelected: (id) => selected = id,
-          ),
-        ),
+        home: Scaffold(body: WidgetsFieldsCryptoSearch(initialValue: 1, onSelected: (id) => selected = id)),
       ),
     );
     await settleWidgets(tester);

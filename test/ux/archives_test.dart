@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:jxledger/app/root.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
+import 'package:jxledger/core/locator.dart';
 import 'package:jxledger/app/layout.dart';
 import 'package:jxledger/features/archives/controller.dart';
 import 'package:jxledger/features/archives/model.dart';
@@ -48,7 +48,7 @@ WatchersModel _sourceWatcher() {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  final locator = GetIt.instance;
+  final locator = CoreLocator.getit;
   late TestRuntime runtime;
   late CryptosControllerFaker cryptos;
   late RatesControllerFaker rates;
@@ -104,7 +104,7 @@ void main() {
     cryptos.dispose();
     rates.dispose();
     await runtime.dispose();
-    await locator.reset();
+    locator.reset();
   });
 
   Future<void> pumpPage(WidgetTester tester) async {

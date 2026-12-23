@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
+import 'package:jxledger/core/locator.dart';
 import 'package:jxledger/features/cryptos/controller.dart';
 import 'package:jxledger/widgets/fields/crypto_search.dart';
 
@@ -10,7 +10,7 @@ import '../support/ux.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  final locator = GetIt.instance;
+  final locator = CoreLocator.getit;
   late TestRuntime runtime;
   late CryptosControllerFaker cryptos;
 
@@ -23,14 +23,10 @@ void main() {
   tearDown(() async {
     cryptos.dispose();
     await runtime.dispose();
-    await locator.reset();
+    locator.reset();
   });
 
-  Future<void> pumpSearchForm(
-    WidgetTester tester, {
-    required GlobalKey<FormState> formKey,
-    required ValueChanged<int> onSelected,
-  }) async {
+  Future<void> pumpSearchForm(WidgetTester tester, {required GlobalKey<FormState> formKey, required ValueChanged<int> onSelected}) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -40,14 +36,8 @@ void main() {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  WidgetsFieldsCryptoSearch(
-                    labelText: 'Coin',
-                    onSelected: onSelected,
-                  ),
-                  TextButton(
-                    onPressed: () => formKey.currentState!.validate(),
-                    child: const Text('Validate'),
-                  ),
+                  WidgetsFieldsCryptoSearch(labelText: 'Coin', onSelected: onSelected),
+                  TextButton(onPressed: () => formKey.currentState!.validate(), child: const Text('Validate')),
                 ],
               ),
             ),
@@ -58,9 +48,7 @@ void main() {
     await settleWidgets(tester);
   }
 
-  testWidgets('searches and selects from the shared crypto fixture', (
-    tester,
-  ) async {
+  testWidgets('searches and selects from the shared crypto fixture', (tester) async {
     final formKey = GlobalKey<FormState>();
     final selected = <int>[];
     await pumpSearchForm(tester, formKey: formKey, onSelected: selected.add);
@@ -70,9 +58,7 @@ void main() {
     expect(find.text('BTC (#1)'), findsOneWidget);
   });
 
-  testWidgets('validates a manually entered crypto ID against the controller', (
-    tester,
-  ) async {
+  testWidgets('validates a manually entered crypto ID against the controller', (tester) async {
     final formKey = GlobalKey<FormState>();
     await pumpSearchForm(tester, formKey: formKey, onSelected: (_) {});
 

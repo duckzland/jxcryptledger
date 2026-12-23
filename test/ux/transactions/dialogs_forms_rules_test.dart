@@ -2,7 +2,7 @@ import 'package:jxledger/app/root.dart';
 import 'package:jxledger/core/decimal.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
+import 'package:jxledger/core/locator.dart';
 
 import 'package:jxledger/features/cryptos/controller.dart';
 import 'package:jxledger/features/rates/controller.dart';
@@ -25,7 +25,7 @@ import '../../units/transactions/support.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  final locator = GetIt.instance;
+  final locator = CoreLocator.getit;
   late TestRuntime runtime;
   late TransactionsTreeFixture tree;
   late TransactionsRepository transactionRepository;
@@ -50,7 +50,7 @@ void main() {
   tearDown(() async {
     transactions.dispose();
     await runtime.dispose();
-    await locator.reset();
+    locator.reset();
   });
 
   Future<void> pumpDialog(WidgetTester tester, Widget child) async {

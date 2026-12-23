@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
+import 'package:jxledger/core/locator.dart';
 import 'package:jxledger/app/exceptions.dart';
 import 'package:jxledger/core/decimal.dart';
 import 'package:jxledger/features/cryptos/model.dart';
@@ -151,7 +151,7 @@ void main() {
   });
 
   group('WatchersRepository and controller', () {
-    final locator = GetIt.instance;
+    final locator = CoreLocator.getit;
     late TestRuntime runtime;
     late WatchersRepository repository;
     late WatchersController controller;
@@ -168,7 +168,7 @@ void main() {
     tearDown(() async {
       controller.dispose();
       await runtime.dispose();
-      await locator.reset();
+      locator.reset();
     });
 
     test('exports and imports watcher records through JSON', () async {
@@ -208,7 +208,7 @@ void main() {
   });
 
   group('WatchersService', () {
-    final locator = GetIt.instance;
+    final locator = CoreLocator.getit;
     late TestRuntime runtime;
     late RatesService ratesService;
     late WatchersService service;
@@ -232,7 +232,7 @@ void main() {
       await cryptosService.dispose();
       await ratesService.dispose();
       await runtime.dispose();
-      await locator.reset();
+      locator.reset();
     });
 
     test('matches each rate operator and ignores non-matching rates', () async {

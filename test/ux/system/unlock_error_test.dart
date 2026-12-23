@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
+import 'package:jxledger/core/locator.dart';
 import 'package:jxledger/core/mode.dart';
 import 'package:jxledger/ipc/server.dart';
 import 'package:jxledger/system/error/controller.dart';
@@ -12,7 +12,7 @@ import '../../faker/runtime.dart';
 import '../../support/ux.dart';
 
 void main() {
-  final locator = GetIt.instance;
+  final locator = CoreLocator.getit;
   late TestRuntime runtime;
 
   setUp(() async {
@@ -22,7 +22,7 @@ void main() {
 
   tearDown(() async {
     await runtime.dispose();
-    await locator.reset();
+    locator.reset();
   });
 
   testWidgets('unlock page renders first-run registration UI', (tester) async {
@@ -33,61 +33,39 @@ void main() {
     await settleWidgets(tester);
 
     expect(find.text('Welcome!'), findsOneWidget);
-    expect(
-      find.text('Create a password for securing your vault'),
-      findsOneWidget,
-    );
+    expect(find.text('Create a password for securing your vault'), findsOneWidget);
     expect(find.text('Create Vault'), findsOneWidget);
 
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Password'),
-      'password',
-    );
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Confirm Password'),
-      'password',
-    );
+    await tester.enterText(find.widgetWithText(TextField, 'Password'), 'password');
+    await tester.enterText(find.widgetWithText(TextField, 'Confirm Password'), 'password');
     await settleWidgets(tester);
     expect(find.text('Create Vault'), findsOneWidget);
   }, timeout: widgetTestTimeout);
 
-  testWidgets(
-    'unlock page renders unlock UI and invalid password error',
-    (tester) async {
-      CoreMode.isFirstRun = false;
-      locator.registerSingleton<SystemUnlockController>(
-        _UnlockControllerFaker(allowUnlock: false),
-      );
+  testWidgets('unlock page renders unlock UI and invalid password error', (tester) async {
+    CoreMode.isFirstRun = false;
+    locator.registerSingleton<SystemUnlockController>(_UnlockControllerFaker(allowUnlock: false));
 
-      await tester.pumpWidget(const MaterialApp(home: SystemUnlockPage()));
-      await settleWidgets(tester);
+    await tester.pumpWidget(const MaterialApp(home: SystemUnlockPage()));
+    await settleWidgets(tester);
 
-      expect(find.text('Please enter password to unlock'), findsOneWidget);
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Password'),
-        'invalid',
-      );
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await settleWidgets(tester);
+    expect(find.text('Please enter password to unlock'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Password'), 'invalid');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await settleWidgets(tester);
 
-      expect(find.text('Invalid password'), findsOneWidget);
-    },
-    timeout: widgetTestTimeout,
-  );
+    expect(find.text('Invalid password'), findsOneWidget);
+  }, timeout: widgetTestTimeout);
 
-  testWidgets(
-    'error page renders critical recovery instructions',
-    (tester) async {
-      locator.registerSingleton<SystemErrorController>(SystemErrorController());
-      await tester.pumpWidget(const MaterialApp(home: SystemErrorPage()));
-      await settleWidgets(tester);
+  testWidgets('error page renders critical recovery instructions', (tester) async {
+    locator.registerSingleton<SystemErrorController>(SystemErrorController());
+    await tester.pumpWidget(const MaterialApp(home: SystemErrorPage()));
+    await settleWidgets(tester);
 
-      expect(find.text('Critical Error'), findsOneWidget);
-      expect(find.textContaining('Oops, something went wrong'), findsOneWidget);
-      expect(find.textContaining('restart the app'), findsOneWidget);
-    },
-    timeout: widgetTestTimeout,
-  );
+    expect(find.text('Critical Error'), findsOneWidget);
+    expect(find.textContaining('Oops, something went wrong'), findsOneWidget);
+    expect(find.textContaining('restart the app'), findsOneWidget);
+  }, timeout: widgetTestTimeout);
 }
 
 class _UnlockControllerFaker extends SystemUnlockController {

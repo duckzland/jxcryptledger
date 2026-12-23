@@ -1,7 +1,7 @@
 import 'package:jxledger/app/root.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
+import 'package:jxledger/core/locator.dart';
 import 'package:jxledger/app/layout.dart';
 import 'package:jxledger/features/cryptos/controller.dart';
 import 'package:jxledger/features/rates/controller.dart';
@@ -34,17 +34,14 @@ WatchersModel _watcher({
     limit: 3,
     duration: 5,
     message: message,
-    timestamp: DateTime.now()
-        .toUtc()
-        .subtract(const Duration(hours: 1))
-        .microsecondsSinceEpoch,
+    timestamp: DateTime.now().toUtc().subtract(const Duration(hours: 1)).microsecondsSinceEpoch,
     meta: meta,
   );
 }
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  final locator = GetIt.instance;
+  final locator = CoreLocator.getit;
   late TestRuntime runtime;
   late CryptosControllerFaker cryptos;
   late RatesControllerFaker rates;
@@ -58,8 +55,7 @@ void main() {
     locator.registerSingleton<CryptosController>(cryptos);
     locator.registerSingleton<RatesController>(rates);
     locator.registerSingleton<StateController>(StateControllerFaker());
-    repository = WatchersRepository()
-      ..box = runtime.box<WatchersModel>('watchers_ux_test');
+    repository = WatchersRepository()..box = runtime.box<WatchersModel>('watchers_ux_test');
     controller = WatchersController(repository, cryptos)..start();
     locator.registerSingleton<WatchersController>(controller);
 
@@ -74,7 +70,7 @@ void main() {
     cryptos.dispose();
     rates.dispose();
     await runtime.dispose();
-    await locator.reset();
+    locator.reset();
   });
 
   Future<void> pumpPage(WidgetTester tester) async {
@@ -89,26 +85,17 @@ void main() {
     await settleWidgets(tester);
   }
 
-  testWidgets('prompts for cryptocurrency data when none is available', (
-    tester,
-  ) async {
+  testWidgets('prompts for cryptocurrency data when none is available', (tester) async {
     cryptos.setCryptos([]);
 
     await pumpPage(tester);
 
     expect(find.text('Cryptocurrency data not available'), findsOneWidget);
-    expect(
-      find.text(
-        'You need to fetch the latest crypto list before adding rate watcher.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('You need to fetch the latest crypto list before adding rate watcher.'), findsOneWidget);
     expect(find.text('Download'), findsOneWidget);
   });
 
-  testWidgets('shows add and import actions for an empty watcher list', (
-    tester,
-  ) async {
+  testWidgets('shows add and import actions for an empty watcher list', (tester) async {
     await pumpPage(tester);
 
     expect(find.text('Add Rate Watcher'), findsOneWidget);
@@ -142,24 +129,19 @@ void main() {
     expect(find.text('BTC'), findsOneWidget);
   });
 
-  testWidgets(
-    'form validation prevents saving a watcher without required data',
-    (tester) async {
-      await pumpPage(tester);
+  testWidgets('form validation prevents saving a watcher without required data', (tester) async {
+    await pumpPage(tester);
 
-      await tester.tap(find.text('Add New'));
-      await settleWidgets(tester);
-      await tester.tap(find.text('Create'));
-      await settleWidgets(tester);
+    await tester.tap(find.text('Add New'));
+    await settleWidgets(tester);
+    await tester.tap(find.text('Create'));
+    await settleWidgets(tester);
 
-      expect(find.text('Crypto is required'), findsNWidgets(2));
-      expect(controller.items, isEmpty);
-    },
-  );
+    expect(find.text('Crypto is required'), findsNWidgets(2));
+    expect(controller.items, isEmpty);
+  });
 
-  testWidgets('renders watcher rows and their available actions', (
-    tester,
-  ) async {
+  testWidgets('renders watcher rows and their available actions', (tester) async {
     await controller.add(_watcher());
 
     await pumpPage(tester);
@@ -173,18 +155,12 @@ void main() {
     expect(find.byTooltip('Test sending notification'), findsOneWidget);
   });
 
-  testWidgets('row notification button sends the selected watcher message', (
-    tester,
-  ) async {
+  testWidgets('row notification button sends the selected watcher message', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: rootNavigatorKey,
         home: Scaffold(
-          body: WatchersButtons(
-            tx: _watcher(),
-            wxController: controller,
-            onAction: () {},
-          ),
+          body: WatchersButtons(tx: _watcher(), wxController: controller, onAction: () {}),
         ),
       ),
     );

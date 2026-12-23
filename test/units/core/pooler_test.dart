@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
+import 'package:jxledger/core/locator.dart';
 import 'package:jxledger/core/pooler.dart';
 import 'package:jxledger/features/rates/service.dart';
 import 'package:jxledger/features/transactions/service.dart';
@@ -9,9 +9,9 @@ import 'package:jxledger/features/watchboard/markets/service.dart';
 import 'package:jxledger/features/watchers/service.dart';
 
 void main() {
-  final locator = GetIt.instance;
+  final locator = CoreLocator.getit;
 
-  tearDown(() async => locator.reset());
+  tearDown(() => locator.reset());
 
   test('pooler starts scheduled services once and stops timers', () {
     final rates = _RatesServiceFake();
