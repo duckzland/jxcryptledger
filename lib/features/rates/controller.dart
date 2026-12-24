@@ -63,7 +63,6 @@ class RatesController extends CoreBaseController<RatesModel, RatesRepository> wi
 
     if (event.actionCode == IpcStatusOp.getCode("refreshRates")) {
       if (event.action == "start") {
-        // Snapshot right before the fetch overwrites repo
         _snapshotCurrentAsOldRates();
 
         if (!isFetching) {
@@ -74,7 +73,6 @@ class RatesController extends CoreBaseController<RatesModel, RatesRepository> wi
       }
 
       if (event.action == "complete") {
-        // Refresh computedRate cache now that repo has the new values
         for (final rateModel in repo.extract()) {
           _cache.set(rateModel.uuid, RatesControllerCacheKey.computedRate, rateModel.rate);
         }
