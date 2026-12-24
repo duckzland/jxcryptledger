@@ -449,7 +449,7 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
       key: ValueKey(tx.tid),
       listenable: _ratesController,
       builder: (context, _) {
-        final latest = _ratesController.getStoredRate(tx.srId, tx.rrId);
+        final latest = _ratesController.getRate(tx.srId, tx.rrId);
         if (latest != CoreDecimal.fromInt(-9999) && latest != tx.rate) {
           final prev = _ratesController.getOldRate(tx.srId, tx.rrId);
           if (prev != CoreDecimal.fromInt(-9999)) {

@@ -33,10 +33,12 @@ class RatesController extends CoreBaseController<RatesModel, RatesRepository> wi
   }
 
   void _snapshot() {
-    for (final rateModel in repo.extract()) {
-      final uuid = rateModel.uuid;
-      final rate = _cache.getOrCompute<CoreDecimal>(uuid, RatesControllerCacheKey.computedRate, () => rateModel.rate);
-      _cache.set(uuid, RatesControllerCacheKey.oldRate, rate);
+    for (final rtx in repo.extract()) {
+      _cache.set(
+        rtx.uuid,
+        RatesControllerCacheKey.oldRate,
+        _cache.getOrCompute<CoreDecimal>(rtx.uuid, RatesControllerCacheKey.computedRate, () => rtx.rate),
+      );
     }
   }
 
@@ -45,14 +47,12 @@ class RatesController extends CoreBaseController<RatesModel, RatesRepository> wi
     super.broadcasterAction(event);
 
     if (event.action == repo.boxName) {
-      for (final rateModel in repo.extract()) {
-        final uuid = rateModel.uuid;
-        final cachedNew = _cache.get<CoreDecimal>(uuid, RatesControllerCacheKey.computedRate);
-        final fresh = rateModel.rate;
-        if (cachedNew != null && cachedNew != fresh) {
-          _cache.set(uuid, RatesControllerCacheKey.oldRate, cachedNew);
+      for (final rtx in repo.extract()) {
+        final rto = _cache.get<CoreDecimal>(rtx.uuid, RatesControllerCacheKey.computedRate);
+        if (rto != null && rto != rtx.rate) {
+          _cache.set(rtx.uuid, RatesControllerCacheKey.oldRate, rto);
         }
-        _cache.set(uuid, RatesControllerCacheKey.computedRate, fresh);
+        _cache.set(rtx.uuid, RatesControllerCacheKey.computedRate, rtx.rate);
       }
 
       if (hasRates != !repo.isEmpty()) {
@@ -73,8 +73,8 @@ class RatesController extends CoreBaseController<RatesModel, RatesRepository> wi
       }
 
       if (event.action == "complete") {
-        for (final rateModel in repo.extract()) {
-          _cache.set(rateModel.uuid, RatesControllerCacheKey.computedRate, rateModel.rate);
+        for (final rtx in repo.extract()) {
+          _cache.set(rtx.uuid, RatesControllerCacheKey.computedRate, rtx.rate);
         }
 
         isFetching = false;
@@ -86,10 +86,10 @@ class RatesController extends CoreBaseController<RatesModel, RatesRepository> wi
     }
   }
 
-  CoreDecimal getStoredRate(int sourceId, int targetId, {bool throwable = false}) {
+  CoreDecimal getRate(int sourceId, int targetId, {bool throwable = false}) {
     if (sourceId == targetId) return CoreDecimal.one;
 
-    if (!isValidPair(sourceId, targetId)) {
+    if (!isValid(sourceId, targetId)) {
       if (!throwable) return CoreDecimal.fromInt(-9999);
       throw NetworkingException(
         AppErrorCode.netInvalidRatePayload,
@@ -99,31 +99,30 @@ class RatesController extends CoreBaseController<RatesModel, RatesRepository> wi
     }
 
     final uuid = "$sourceId-$targetId";
-    final existing = repo.get(uuid);
-    if (existing == null) return CoreDecimal.fromInt(-9999);
+    final rtx = repo.get(uuid);
+    if (rtx == null) return CoreDecimal.fromInt(-9999);
 
-    return _cache.getOrCompute<CoreDecimal>(uuid, RatesControllerCacheKey.computedRate, () => existing.rate);
+    return _cache.getOrCompute<CoreDecimal>(uuid, RatesControllerCacheKey.computedRate, () => rtx.rate);
   }
 
   CoreDecimal getOldRate(int sourceId, int targetId) {
     if (sourceId == targetId) return CoreDecimal.one;
-    final uuid = "$sourceId-$targetId";
-    return _cache.get<CoreDecimal>(uuid, RatesControllerCacheKey.oldRate) ?? getStoredRate(sourceId, targetId);
+    return _cache.get<CoreDecimal>("$sourceId-$targetId", RatesControllerCacheKey.oldRate) ?? getRate(sourceId, targetId);
   }
 
-  void addQueue(int sourceId, int targetId, {bool force = true}) {
-    if (!isValidPair(sourceId, targetId)) return;
+  void queue(int sourceId, int targetId, {bool force = true}) {
+    if (!isValid(sourceId, targetId)) return;
     if (!force && (repo.get("$sourceId-$targetId") != null || repo.get("$targetId-$sourceId") != null)) return;
     ipcClient.send(op: IpcStatusOp.getCode("addRateQueue"), action: "$sourceId-$targetId", key: force);
   }
 
-  Future<void> refreshRates() async {
+  Future<void> refresh() async {
     await ipcClient.send(op: IpcStatusOp.getCode("refreshRates"), action: "action", key: "refresh_rates");
   }
 
   Future<void> deleteById(int sourceId, int targetId) async {
-    _cache.invalidate("$sourceId-$targetId");
     await repo.delete("$sourceId-$targetId");
+    _cache.invalidate("$sourceId-$targetId");
   }
 
   void updateNeedRates() {

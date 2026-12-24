@@ -104,9 +104,9 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
 
   void _populateRates() {
     for (final tx in tradableLeaves) {
-      CoreDecimal rate = _rateController.getStoredRate(tx.rrId, tradeSourceId);
+      CoreDecimal rate = _rateController.getRate(tx.rrId, tradeSourceId);
       if (rate == CoreDecimal.fromInt(-9999)) {
-        _rateController.addQueue(tx.rrId, tradeSourceId, force: true);
+        _rateController.queue(tx.rrId, tradeSourceId, force: true);
       } else {
         _cachedRates[tx.rrId] = rate;
       }
@@ -170,7 +170,7 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
     final invalidRate = CoreDecimal.fromInt(-9999);
 
     final rate = () {
-      final stored = _rateController.getStoredRate(tx.rrId, tradeSourceId);
+      final stored = _rateController.getRate(tx.rrId, tradeSourceId);
       if (stored == invalidRate) {
         return _cachedRates[tx.rrId] ?? invalidRate;
       }
@@ -286,7 +286,7 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
     CoreDecimal? total;
 
     for (final tx in txs) {
-      CoreDecimal rate = _rateController.getStoredRate(tx.rrId, tradeSourceId);
+      CoreDecimal rate = _rateController.getRate(tx.rrId, tradeSourceId);
 
       if (rate == CoreDecimal.fromInt(-9999) && _cachedRates[tx.rrId] != null) {
         rate = _cachedRates[tx.rrId]!;
@@ -307,7 +307,7 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
 
     for (final tx in txs) {
       if (!tx.isFinalized) continue;
-      CoreDecimal rate = _rateController.getStoredRate(tx.rrId, tradeSourceId);
+      CoreDecimal rate = _rateController.getRate(tx.rrId, tradeSourceId);
 
       if (rate == CoreDecimal.fromInt(-9999) && _cachedRates[tx.rrId] != null) {
         rate = _cachedRates[tx.rrId]!;

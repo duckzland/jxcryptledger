@@ -17,14 +17,14 @@ mixin CoreMixinsControllersRateable<T extends CoreModelWithId, R extends CoreBas
   @override
   Future<void> add(T tx) async {
     final rx = tx as CoreModelRateable;
-    rateableController.addQueue(rx.srId, rx.rrId);
+    rateableController.queue(rx.srId, rx.rrId);
     await super.add(tx);
   }
 
   @override
   Future<void> update(T tx) async {
     final rx = tx as CoreModelRateable;
-    rateableController.addQueue(rx.srId, rx.rrId);
+    rateableController.queue(rx.srId, rx.rrId);
     await super.update(tx);
   }
 }

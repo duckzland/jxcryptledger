@@ -79,10 +79,10 @@ class _PanelsFormState extends State<PanelsForm> {
   void _handleSave() async {
     if (!_formKey.currentState!.validate()) return;
     final Map<String, dynamic> meta = {};
-    final rate = _rateController.getStoredRate(_selectedSrId!, _selectedRrId!);
+    final rate = _rateController.getRate(_selectedSrId!, _selectedRrId!);
 
     if (rate == CoreDecimal.fromInt(-9999)) {
-      _rateController.addQueue(_selectedSrId!, _selectedRrId!);
+      _rateController.queue(_selectedSrId!, _selectedRrId!);
       meta["oldRate"] = rate.toString();
     } else {
       _rate = rate;

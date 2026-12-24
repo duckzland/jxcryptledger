@@ -65,9 +65,9 @@ mixin MixinsRateable<T extends StatefulWidget> on State<T> {
         return;
       }
 
-      final rate = rateableController.getStoredRate(reversed ? target : source, reversed ? source : target, throwable: true);
+      final rate = rateableController.getRate(reversed ? target : source, reversed ? source : target, throwable: true);
       if (rate == CoreDecimal.fromInt(-9999)) {
-        rateableController.addQueue(source, target, force: rateableForceFetch);
+        rateableController.queue(source, target, force: rateableForceFetch);
         if (rateableIsTemporary) {
           rateableTemporary.add((source, target));
         }
@@ -124,9 +124,9 @@ mixin MixinsRateable<T extends StatefulWidget> on State<T> {
   }
 
   void rateableAddToQueue(int source, int target, bool force) {
-    final rate = rateableController.getStoredRate(source, target);
+    final rate = rateableController.getRate(source, target);
     if (rate == CoreDecimal.fromInt(-9999)) {
-      rateableController.addQueue(source, target, force: force);
+      rateableController.queue(source, target, force: force);
     }
   }
 }

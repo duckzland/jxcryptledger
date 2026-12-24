@@ -95,14 +95,14 @@ class RatesService extends CoreBaseService<RatesModel, RatesRepository> with Rat
       return CoreDecimal.one;
     }
 
-    if (!isValidPair(sourceId, targetId)) return CoreDecimal.fromInt(-9999);
+    if (!isValid(sourceId, targetId)) return CoreDecimal.fromInt(-9999);
 
     final existing = repo.get("$sourceId-$targetId");
     return existing?.rate ?? CoreDecimal.fromInt(-9999);
   }
 
   void addQueue(int sourceId, int targetId, {bool force = false}) {
-    if (!isValidPair(sourceId, targetId)) return;
+    if (!isValid(sourceId, targetId)) return;
 
     if (_queue.contains((sourceId, targetId)) || _inProcessQueue.contains((sourceId, targetId))) return;
     if (_queue.contains((targetId, sourceId)) || _inProcessQueue.contains((targetId, sourceId))) return;
@@ -142,7 +142,7 @@ class RatesService extends CoreBaseService<RatesModel, RatesRepository> with Rat
 
       final reversed = (b, a);
 
-      if (!isValidPair(a, b)) {
+      if (!isValid(a, b)) {
         continue;
       }
 

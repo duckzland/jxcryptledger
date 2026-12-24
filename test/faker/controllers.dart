@@ -98,7 +98,7 @@ class RatesControllerFaker extends ChangeNotifier implements RatesController {
   int get queueRequests => queuedPairs.length;
 
   @override
-  CoreDecimal getStoredRate(int sourceId, int targetId, {bool throwable = false}) {
+  CoreDecimal getRate(int sourceId, int targetId, {bool throwable = false}) {
     if (sourceId == targetId) {
       return CoreDecimal.one;
     }
@@ -106,7 +106,7 @@ class RatesControllerFaker extends ChangeNotifier implements RatesController {
   }
 
   @override
-  void addQueue(int sourceId, int targetId, {bool force = true}) {
+  void queue(int sourceId, int targetId, {bool force = true}) {
     queuedPairs.add((sourceId, targetId));
   }
 

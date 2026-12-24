@@ -4,7 +4,7 @@ import '../../cryptos/repository.dart';
 mixin RatesMixinsHelper {
   CryptosRepository get cryptosRepo => CoreLocator.get<CryptosRepository>();
 
-  bool isValidPair(int sourceId, int targetId) {
+  bool isValid(int sourceId, int targetId) {
     if (sourceId <= 0 || targetId <= 0) return false;
     if (sourceId == targetId) return false;
     if (cryptosRepo.isEmpty()) return false;

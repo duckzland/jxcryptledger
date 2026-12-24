@@ -95,7 +95,7 @@ class _AppLayoutState extends State<AppLayout> with IpcMixinsBroadcaster {
 
   Future<void> _refreshRates() async {
     try {
-      await _rates.refreshRates();
+      await _rates.refresh();
       widgetsNotifySuccess("Refreshed rates from exchange.");
     } on NetworkingException catch (e) {
       widgetsNotifyError(e.userMessage);

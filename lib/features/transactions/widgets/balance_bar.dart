@@ -289,11 +289,11 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
 
     for (final tx in txs) {
       final pair = "${tx.rrId}-825";
-      final storedRate = rateController.getStoredRate(tx.rrId, 825);
+      final storedRate = rateController.getRate(tx.rrId, 825);
       if (storedRate > CoreDecimal.zero) {
         _lastKnownRates[pair] = storedRate;
       } else {
-        rateController.addQueue(tx.rrId, 825, force: true);
+        rateController.queue(tx.rrId, 825, force: true);
       }
 
       final rate = storedRate > CoreDecimal.zero ? storedRate : _lastKnownRates[pair];
