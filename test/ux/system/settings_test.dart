@@ -16,7 +16,7 @@ import '../../faker/controllers.dart';
 import '../../support/ux.dart';
 
 void main() {
-  final locator = CoreLocator.getit;
+  final locator = CoreLocator.get;
   late TestRuntime runtime;
   late SettingsRepository repository;
   late SettingsController controller;

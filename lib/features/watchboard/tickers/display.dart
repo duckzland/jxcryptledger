@@ -20,7 +20,7 @@ class TickersDisplay extends StatefulWidget {
 }
 
 class _TickersDisplayState extends State<TickersDisplay> {
-  TickersController get _controller => CoreLocator.getit<TickersController>();
+  TickersController get _controller => CoreLocator.get<TickersController>();
 
   Color _currentColor = AppTheme.darkGrey;
   String? _currentValue;

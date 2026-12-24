@@ -15,7 +15,7 @@ class SystemErrorPage extends StatefulWidget {
 }
 
 class _SystemErrorPageState extends State<SystemErrorPage> {
-  SystemErrorController get controller => CoreLocator.getit<SystemErrorController>();
+  SystemErrorController get controller => CoreLocator.get<SystemErrorController>();
 
   @override
   void initState() {

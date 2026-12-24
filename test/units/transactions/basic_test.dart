@@ -13,7 +13,7 @@ import '../../faker/controllers.dart';
 import 'support.dart';
 
 void main() {
-  final locator = CoreLocator.getit;
+  final locator = CoreLocator.get;
   final List<PerformanceResult> report = [];
   late TransactionsTestContext context;
   late TransactionsRepository repository;

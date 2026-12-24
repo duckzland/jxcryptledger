@@ -19,27 +19,27 @@ class CoreRuntimeIpcAction extends IpcAction {
     final opName = IpcStatusOp.getName(op);
     switch (opName) {
       case "refreshRates":
-        final service = CoreLocator.getit<RatesService>();
+        final service = CoreLocator.get<RatesService>();
         await service.refreshRates();
         break;
 
       case "refreshCryptos":
-        final service = CoreLocator.getit<CryptosService>();
+        final service = CoreLocator.get<CryptosService>();
         await service.fetch();
         break;
 
       case "refreshMarket":
-        final service = CoreLocator.getit<MarketsService>();
+        final service = CoreLocator.get<MarketsService>();
         await service.refreshRates();
         break;
 
       case "refreshTickers":
-        final service = CoreLocator.getit<TickersService>();
+        final service = CoreLocator.get<TickersService>();
         await service.refreshRates();
         break;
 
       case "notification":
-        final service = CoreLocator.getit<NotificationService>();
+        final service = CoreLocator.get<NotificationService>();
         final message = utf8.decode(payload);
         await service.show(message);
         break;
@@ -49,7 +49,7 @@ class CoreRuntimeIpcAction extends IpcAction {
         final sourceId = int.parse(parts[0]);
         final targetId = int.parse(parts[1]);
         final force = key == "true";
-        final service = CoreLocator.getit<RatesService>();
+        final service = CoreLocator.get<RatesService>();
         service.addQueue(sourceId, targetId, force: force);
         break;
 

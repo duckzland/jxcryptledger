@@ -24,7 +24,7 @@ class SystemUnlockPage extends StatefulWidget {
 }
 
 class _SystemUnlockPageState extends State<SystemUnlockPage> with IpcMixinsBroadcaster {
-  SystemUnlockController get controller => CoreLocator.getit<SystemUnlockController>();
+  SystemUnlockController get controller => CoreLocator.get<SystemUnlockController>();
 
   final TextEditingController _password = TextEditingController();
   final TextEditingController _confirm = TextEditingController();
@@ -36,10 +36,10 @@ class _SystemUnlockPageState extends State<SystemUnlockPage> with IpcMixinsBroad
   String? error;
 
   @override
-  IpcClient get ipcClient => CoreLocator.getit<IpcClient>();
+  IpcClient get ipcClient => CoreLocator.get<IpcClient>();
 
   @override
-  IpcServer get ipcServer => CoreLocator.getit<IpcServer>();
+  IpcServer get ipcServer => CoreLocator.get<IpcServer>();
 
   @override
   void initState() {

@@ -103,8 +103,8 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
   void initState() {
     super.initState();
 
-    txController = CoreLocator.getit<TransactionsController>();
-    crxController = CoreLocator.getit<CryptosController>();
+    txController = CoreLocator.get<TransactionsController>();
+    crxController = CoreLocator.get<CryptosController>();
 
     _txsVersion = txController.version;
 

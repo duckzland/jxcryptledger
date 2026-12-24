@@ -21,10 +21,10 @@ abstract class CoreBaseController<T extends CoreModelWithId, R extends CoreBaseR
   int version = 0;
 
   @override
-  IpcClient get ipcClient => CoreLocator.getit<IpcClient>();
+  IpcClient get ipcClient => CoreLocator.get<IpcClient>();
 
   @override
-  IpcServer get ipcServer => CoreLocator.getit<IpcServer>();
+  IpcServer get ipcServer => CoreLocator.get<IpcServer>();
 
   @override
   final R repo;

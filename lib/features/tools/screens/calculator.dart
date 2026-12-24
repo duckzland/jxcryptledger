@@ -47,7 +47,7 @@ class _ToolsCalculatorViewState extends State<ToolsCalculatorView> with MixinsRa
   void initState() {
     super.initState();
     _formKey = GlobalKey<FormState>();
-    _cryptosController = CoreLocator.getit<CryptosController>();
+    _cryptosController = CoreLocator.get<CryptosController>();
     _sourceAmount = states.get('tool-calculator-source-amount') as String?;
     _ratesRevertAmount = states.get('tool-calculator-buyback-rate') as String?;
 

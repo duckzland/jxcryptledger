@@ -36,9 +36,9 @@ class PanelsForm extends StatefulWidget {
 }
 
 class _PanelsFormState extends State<PanelsForm> {
-  PanelsController get _tixController => CoreLocator.getit<PanelsController>();
-  RatesController get _rateController => CoreLocator.getit<RatesController>();
-  CryptosController get _cryptosController => CoreLocator.getit<CryptosController>();
+  PanelsController get _tixController => CoreLocator.get<PanelsController>();
+  RatesController get _rateController => CoreLocator.get<RatesController>();
+  CryptosController get _cryptosController => CoreLocator.get<CryptosController>();
 
   int? _selectedSrId;
   int? _selectedRrId;

@@ -41,8 +41,8 @@ class _TransactionsDialogsBatchEditState extends State<TransactionsDialogsBatchE
         MixinsState,
         MixinsTable<TransactionsDialogsBatchEdit, TransactionsModel>,
         MixinsSelectableTable<TransactionsDialogsBatchEdit, TransactionsModel> {
-  CryptosController get crxController => CoreLocator.getit<CryptosController>();
-  TransactionsController get txController => CoreLocator.getit<TransactionsController>();
+  CryptosController get crxController => CoreLocator.get<CryptosController>();
+  TransactionsController get txController => CoreLocator.get<TransactionsController>();
 
   final _formKey = GlobalKey<FormState>();
 

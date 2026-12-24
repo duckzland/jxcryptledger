@@ -7,7 +7,7 @@ import '../../decimal.dart';
 import '../../locator.dart';
 
 mixin CoreMixinsServicesRateable<T extends CoreModelWithId, R extends CoreBaseRepository<T>> on CoreBaseService<T, R> {
-  final RatesService rateableService = CoreLocator.getit<RatesService>();
+  final RatesService rateableService = CoreLocator.get<RatesService>();
 
   @override
   Future<void> add(T tx) async {

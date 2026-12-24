@@ -34,9 +34,9 @@ class _TransactionsWidgetsBalanceBarState extends State<TransactionsWidgetsBalan
   final Map<String, CoreDecimal> _lastKnownRates = {};
   final Map<String, CoreDecimal> _compoundCache = {};
 
-  TransactionsController get txController => CoreLocator.getit<TransactionsController>();
-  RatesController get rateController => CoreLocator.getit<RatesController>();
-  CryptosController get cryptosController => CoreLocator.getit<CryptosController>();
+  TransactionsController get txController => CoreLocator.get<TransactionsController>();
+  RatesController get rateController => CoreLocator.get<RatesController>();
+  CryptosController get cryptosController => CoreLocator.get<CryptosController>();
 
   @override
   void initState() {

@@ -1,7 +1,5 @@
 import '../../../core/abstracts/controller.dart';
 import '../../../core/decimal.dart';
-import '../../../ipc/status/op.dart';
-import '../../../ipc/protocol/event.dart';
 import '../../../core/mixins/controllers/exportable.dart';
 import '../../../core/mixins/controllers/id_generator.dart';
 import '../../../core/mixins/controllers/rateable.dart';
@@ -18,26 +16,15 @@ class PanelsController extends CoreBaseController<PanelsModel, PanelsRepository>
 
   PanelsController(super.repo, this._txRepo);
 
-  @override
-  void broadcasterAction(IpcBroadcastEvent event) {
-    super.broadcasterAction(event);
-    if (event.actionCode == IpcStatusOp.getCode("refreshRates")) {
-      if (event.action == "complete") {
-        onRatesUpdated();
-        load();
-      }
-    }
-  }
+  // @override
+  // Future<PanelsModel?> processNewRate(PanelsModel tx, CoreDecimal newRate) async {
+  //   if (newRate != tx.rate) {
+  //     tx.setRate(newRate);
+  //     return tx;
+  //   }
 
-  @override
-  Future<PanelsModel?> processNewRate(PanelsModel tx, CoreDecimal newRate) async {
-    if (newRate != tx.rate) {
-      tx.setRate(newRate);
-      return tx;
-    }
-
-    return null;
-  }
+  //   return null;
+  // }
 
   PanelsModel? getLinked(String linkKey) {
     for (final wx in items) {

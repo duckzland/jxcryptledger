@@ -17,7 +17,7 @@ class WidgetsScreensFetchCryptos extends StatefulWidget {
 }
 
 class _WidgetsScreensFetchCryptosState extends State<WidgetsScreensFetchCryptos> {
-  final CryptosController _cryptosController = CoreLocator.getit<CryptosController>();
+  final CryptosController _cryptosController = CoreLocator.get<CryptosController>();
 
   void _fetchCryptos(WidgetsButtonsActionState s) async {
     s.progress();

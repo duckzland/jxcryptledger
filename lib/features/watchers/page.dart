@@ -45,7 +45,7 @@ class _WatchersPageState extends State<WatchersPage>
         MixinsSortableTable<WatchersPage, WatchersModel>,
         MixinsActionBar<WatchersPage>,
         MixinsScrollToTable<WatchersPage, WatchersModel> {
-  final CryptosController _cryptosController = CoreLocator.getit<CryptosController>();
+  final CryptosController _cryptosController = CoreLocator.get<CryptosController>();
 
   late final WatchersController _wxController;
 
@@ -63,7 +63,7 @@ class _WatchersPageState extends State<WatchersPage>
   @override
   void initState() {
     super.initState();
-    _wxController = CoreLocator.getit<WatchersController>();
+    _wxController = CoreLocator.get<WatchersController>();
     _wxController.addListener(_onControllerChanged);
     _cryptosController.addListener(_onControllerChanged);
 

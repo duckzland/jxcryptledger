@@ -39,18 +39,18 @@ import 'ipc/reload.dart' deferred as ipc_reloader;
 class CoreRuntimeServer extends CoreBaseRuntime {
   CoreRuntimeServer();
 
-  final SettingsService _settingsService = CoreLocator.getit<SettingsService>();
-  final RatesService _ratesService = CoreLocator.getit<RatesService>();
-  final WatchersService _watchersService = CoreLocator.getit<WatchersService>();
-  final PanelsService _panelsService = CoreLocator.getit<PanelsService>();
-  final TickersService _tickersService = CoreLocator.getit<TickersService>();
-  final MarketsService _marketsService = CoreLocator.getit<MarketsService>();
-  final TransactionsService _transactionsService = CoreLocator.getit<TransactionsService>();
-  final CryptosService _cryptosService = CoreLocator.getit<CryptosService>();
-  final ArchivesService _archivesService = CoreLocator.getit<ArchivesService>();
-  final NotificationService _notificationService = CoreLocator.getit<NotificationService>();
+  final SettingsService _settingsService = CoreLocator.get<SettingsService>();
+  final RatesService _ratesService = CoreLocator.get<RatesService>();
+  final WatchersService _watchersService = CoreLocator.get<WatchersService>();
+  final PanelsService _panelsService = CoreLocator.get<PanelsService>();
+  final TickersService _tickersService = CoreLocator.get<TickersService>();
+  final MarketsService _marketsService = CoreLocator.get<MarketsService>();
+  final TransactionsService _transactionsService = CoreLocator.get<TransactionsService>();
+  final CryptosService _cryptosService = CoreLocator.get<CryptosService>();
+  final ArchivesService _archivesService = CoreLocator.get<ArchivesService>();
+  final NotificationService _notificationService = CoreLocator.get<NotificationService>();
 
-  final CorePooler appPooler = CoreLocator.getit<CorePooler>();
+  final CorePooler appPooler = CoreLocator.get<CorePooler>();
 
   Timer? _serverWatchdog;
 
@@ -71,7 +71,7 @@ class CoreRuntimeServer extends CoreBaseRuntime {
     ipcServer.handler = CoreRuntimeIpcAction(
       database: CoreRuntimeIpcDatabase(
         CoreRuntimeIpcBoxes(),
-        CoreLocator.getit<CoreRuntimeIpcAdapters>(),
+        CoreLocator.get<CoreRuntimeIpcAdapters>(),
         CoreRuntimeIpcMigration(),
         CoreMode.path,
       ),

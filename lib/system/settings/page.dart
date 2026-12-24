@@ -26,7 +26,7 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> with MixinsActionBar<SettingsPage> {
   final _formKey = GlobalKey<FormState>();
   late Map<SettingKey, dynamic> _buffer = {};
-  SettingsController get _controller => CoreLocator.getit<SettingsController>();
+  SettingsController get _controller => CoreLocator.get<SettingsController>();
 
   final scrollToUtil = CoreScrollTo('sx-offset');
 

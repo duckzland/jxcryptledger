@@ -262,9 +262,50 @@ Future<void> generateTransactions(Box<TransactionsModel> txRepo, int count, int 
       await flushBatch();
     }
   }
+
+  await flushBatch();
+}
+
+void printHelp() {
+  // ignore: avoid_print
+  print('''
+Vault Seeder CLI
+
+Usage: dart run <script.dart> [options]
+
+If no options are provided, all boxes (transactions, cryptos, panels, rates, 
+watchers, and archives) are seeded by default using the built-in app salt.
+
+Flags:
+  --seed-transactions         Seed the transactions box
+  --seed-cryptos              Seed the cryptos box from CMC_ENDPOINT
+  --seed-panels               Seed the panels box
+  --seed-rates                Seed the rates box from transactions, panels, and watchers
+  --seed-watchers             Seed the watchers box
+  --seed-archives             Seed the archives box from active seeded data
+  --use-env-salt              Use APP_SALT from .env instead of the default appSalt
+  -h, --help                  Show this help message and exit
+
+Options:
+  --transaction-count <int>   Number of transactions to generate (default: $defaultTransactionCount)
+                              Implicitly enables --seed-transactions
+  --transaction-depth <int>   Depth of generated transactions (default: $defaultTransactionDepth)
+  --panel-count <int>         Number of panels to generate (defaults to transaction count)
+                              Implicitly enables --seed-panels
+
+Required Environment Variables (.env):
+  APP_DATA_DIR                Directory path for Hive storage
+  APP_DB_PASSWORD             Encryption password for secured boxes
+  CMC_ENDPOINT                Endpoint URL for fetching crypto data (when seeding cryptos)
+''');
 }
 
 Future<void> main(List<String> args) async {
+  if (args.contains('--help') || args.contains('-h')) {
+    printHelp();
+    exit(0);
+  }
+
   final rootEnvPath = Platform.script.resolve('../.env').toFilePath();
   CoreEnv.load(path: rootEnvPath);
 

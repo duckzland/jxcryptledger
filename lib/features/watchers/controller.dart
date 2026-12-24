@@ -17,12 +17,6 @@ class WatchersController extends CoreBaseController<WatchersModel, WatchersRepos
 
   WatchersController(super.repo, this._cryptosController);
 
-  @override
-  Future<void> init() async {
-    await super.init();
-    scheduleRates();
-  }
-
   WatchersModel? getLinked(String linkKey) {
     for (final wx in items) {
       if (wx.meta['txLink'] == linkKey) {

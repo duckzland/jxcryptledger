@@ -68,8 +68,8 @@ class TransactionsWidgetsButtonsBatch extends StatelessWidget with MixinsActiona
   WatchersModel? get linkedWatcher => wxController.getLinked("$linkableKey-$srid-$rrid");
   PanelsModel? get linkedPanel => pxController.getLinked("$linkableKey-$srid-$rrid");
 
-  WatchersController get wxController => CoreLocator.getit<WatchersController>();
-  PanelsController get pxController => CoreLocator.getit<PanelsController>();
+  WatchersController get wxController => CoreLocator.get<WatchersController>();
+  PanelsController get pxController => CoreLocator.get<PanelsController>();
 
   @override
   Widget build(BuildContext context) {

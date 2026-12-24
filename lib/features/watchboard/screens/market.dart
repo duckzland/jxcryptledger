@@ -40,7 +40,7 @@ class _WatchboardScreensMarketState extends State<WatchboardScreensMarket>
         MixinsActionBar<WatchboardScreensMarket>,
         WatchboardMarketsMixinsFilterable<WatchboardScreensMarket> {
   late List<MarketsModel> txs;
-  MarketsController get _controller => CoreLocator.getit<MarketsController>();
+  MarketsController get _controller => CoreLocator.get<MarketsController>();
 
   @override
   double get tableRowHeight => AppTheme.tableWidgetsTableRowMinHeight * 1.2;

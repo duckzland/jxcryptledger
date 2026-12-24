@@ -26,7 +26,7 @@ class _WatchboardScreensDominanceState extends State<WatchboardScreensDominance>
     with MixinsState, MixinsActionBar<WatchboardScreensDominance>, WatchboardMarketsMixinsFilterable<WatchboardScreensDominance> {
   late List<MarketsModel> txs;
 
-  MarketsController get _controller => CoreLocator.getit<MarketsController>();
+  MarketsController get _controller => CoreLocator.get<MarketsController>();
 
   final scrollUtil = CoreScrollTo('px-group-offset-dominance');
 

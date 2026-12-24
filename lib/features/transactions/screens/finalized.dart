@@ -26,7 +26,7 @@ class TransactionsFinalizedView extends StatefulWidget {
 
 class _TransactionsFinalizedViewState extends State<TransactionsFinalizedView>
     with MixinsState, MixinsRateable<TransactionsFinalizedView>, MixinsScrollToGroup<TransactionsFinalizedView, TransactionsModel> {
-  TransactionsController get txController => CoreLocator.getit<TransactionsController>();
+  TransactionsController get txController => CoreLocator.get<TransactionsController>();
 
   late List<TransactionsModel> txs;
   late ValueNotifier<List<String>> selectableGroup;
@@ -167,7 +167,7 @@ class _TransactionsFinalizedViewState extends State<TransactionsFinalizedView>
                 key: ValueKey(rrId),
                 id: int.parse(rrId),
                 transactions: stxs,
-  
+
                 onStatusChanged: widget.onStatusChanged,
                 onToggleChanged: _toggleAction,
                 parentContext: context,

@@ -11,7 +11,7 @@ RatesParserResult parseRatesJsonV2(String body) {
   final data = jsonDecode(body);
 
   // NOT SAFE FOR COMPUTE!
-  final cryptoService = CoreLocator.getit<CryptosService>();
+  final cryptoService = CoreLocator.get<CryptosService>();
 
   final dataNode = data['data'];
   if (dataNode == null) {

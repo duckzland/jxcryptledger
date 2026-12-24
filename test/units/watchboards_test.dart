@@ -72,7 +72,7 @@ MarketsModel market({
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  final locator = CoreLocator.getit;
+  final locator = CoreLocator.get;
 
   tearDown(() {
     locator.reset();

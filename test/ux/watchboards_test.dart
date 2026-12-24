@@ -31,7 +31,7 @@ import '../support/ux.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  final locator = CoreLocator.getit;
+  final locator = CoreLocator.get;
   late TestRuntime runtime;
   late CryptosControllerFaker cryptos;
   late RatesControllerFaker rates;

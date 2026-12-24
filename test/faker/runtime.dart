@@ -17,7 +17,7 @@ class TestRuntime {
 }
 
 Future<TestRuntime> bootTestRuntime() async {
-  final locator = CoreLocator.getit;
+  final locator = CoreLocator.get;
   locator.reset();
 
   final runtime = TestRuntime(IpcClientFaker());

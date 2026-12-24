@@ -20,7 +20,7 @@ class WatchboardPage extends StatefulWidget {
 
 class _WatchboardPageState extends State<WatchboardPage> with MixinsState {
   WatchboardViewMode _viewMode = WatchboardViewMode.board;
-  CryptosController get crxController => CoreLocator.getit<CryptosController>();
+  CryptosController get crxController => CoreLocator.get<CryptosController>();
 
   @override
   void initState() {

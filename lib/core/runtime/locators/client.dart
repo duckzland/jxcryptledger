@@ -31,58 +31,56 @@ Future<void> init() async {
   ipc.init();
 
   // Systems
-  CoreLocator.getit.registerLazySingleton<SystemUnlockController>(() => SystemUnlockController());
-  CoreLocator.getit.registerLazySingleton<SystemErrorController>(() => SystemErrorController());
+  CoreLocator.get.registerLazySingleton<SystemUnlockController>(() => SystemUnlockController());
+  CoreLocator.get.registerLazySingleton<SystemErrorController>(() => SystemErrorController());
 
   // Settings
-  CoreLocator.getit.registerLazySingleton<SettingsRepository>(() => SettingsRepository());
-  CoreLocator.getit.registerLazySingleton<SettingsController>(() => SettingsController(CoreLocator.getit<SettingsRepository>()));
+  CoreLocator.get.registerLazySingleton<SettingsRepository>(() => SettingsRepository());
+  CoreLocator.get.registerLazySingleton<SettingsController>(() => SettingsController(CoreLocator.get<SettingsRepository>()));
 
   // States
-  CoreLocator.getit.registerLazySingleton<StateController>(() => StateController(CoreLocator.getit<SettingsController>()));
+  CoreLocator.get.registerLazySingleton<StateController>(() => StateController(CoreLocator.get<SettingsController>()));
 
   // Transactions
-  CoreLocator.getit.registerLazySingleton<TransactionsRepository>(() => TransactionsRepository());
-  CoreLocator.getit.registerLazySingleton<TransactionsController>(
-    () => TransactionsController(CoreLocator.getit<TransactionsRepository>()),
-  );
+  CoreLocator.get.registerLazySingleton<TransactionsRepository>(() => TransactionsRepository());
+  CoreLocator.get.registerLazySingleton<TransactionsController>(() => TransactionsController(CoreLocator.get<TransactionsRepository>()));
 
   // Cryptos
-  CoreLocator.getit.registerLazySingleton<CryptosRepository>(() => CryptosRepository());
-  CoreLocator.getit.registerLazySingleton<CryptosController>(() => CryptosController(CoreLocator.getit<CryptosRepository>()));
+  CoreLocator.get.registerLazySingleton<CryptosRepository>(() => CryptosRepository());
+  CoreLocator.get.registerLazySingleton<CryptosController>(() => CryptosController(CoreLocator.get<CryptosRepository>()));
 
   // Rates
-  CoreLocator.getit.registerLazySingleton<RatesRepository>(() => RatesRepository());
-  CoreLocator.getit.registerLazySingleton<RatesController>(() => RatesController(CoreLocator.getit<RatesRepository>()));
+  CoreLocator.get.registerLazySingleton<RatesRepository>(() => RatesRepository());
+  CoreLocator.get.registerLazySingleton<RatesController>(() => RatesController(CoreLocator.get<RatesRepository>()));
 
   // Watchers
-  CoreLocator.getit.registerLazySingleton<WatchersRepository>(() => WatchersRepository());
-  CoreLocator.getit.registerLazySingleton<WatchersController>(
-    () => WatchersController(CoreLocator.getit<WatchersRepository>(), CoreLocator.getit<CryptosController>()),
+  CoreLocator.get.registerLazySingleton<WatchersRepository>(() => WatchersRepository());
+  CoreLocator.get.registerLazySingleton<WatchersController>(
+    () => WatchersController(CoreLocator.get<WatchersRepository>(), CoreLocator.get<CryptosController>()),
   );
 
   // Panels
-  CoreLocator.getit.registerLazySingleton<PanelsRepository>(() => PanelsRepository());
-  CoreLocator.getit.registerLazySingleton<PanelsController>(
-    () => PanelsController(CoreLocator.getit<PanelsRepository>(), CoreLocator.getit<TransactionsRepository>()),
+  CoreLocator.get.registerLazySingleton<PanelsRepository>(() => PanelsRepository());
+  CoreLocator.get.registerLazySingleton<PanelsController>(
+    () => PanelsController(CoreLocator.get<PanelsRepository>(), CoreLocator.get<TransactionsRepository>()),
   );
 
   // Tickers
-  CoreLocator.getit.registerLazySingleton<TickersRepository>(() => TickersRepository());
-  CoreLocator.getit.registerLazySingleton<TickersController>(() => TickersController(CoreLocator.getit<TickersRepository>()));
+  CoreLocator.get.registerLazySingleton<TickersRepository>(() => TickersRepository());
+  CoreLocator.get.registerLazySingleton<TickersController>(() => TickersController(CoreLocator.get<TickersRepository>()));
 
   // Markets
-  CoreLocator.getit.registerLazySingleton<MarketsRepository>(() => MarketsRepository());
-  CoreLocator.getit.registerLazySingleton<MarketsController>(() => MarketsController(CoreLocator.getit<MarketsRepository>()));
+  CoreLocator.get.registerLazySingleton<MarketsRepository>(() => MarketsRepository());
+  CoreLocator.get.registerLazySingleton<MarketsController>(() => MarketsController(CoreLocator.get<MarketsRepository>()));
 
   // Archives
-  CoreLocator.getit.registerLazySingleton<ArchivesRepository>(() => ArchivesRepository());
-  CoreLocator.getit.registerLazySingleton<ArchivesController>(() => ArchivesController(CoreLocator.getit<ArchivesRepository>()));
+  CoreLocator.get.registerLazySingleton<ArchivesRepository>(() => ArchivesRepository());
+  CoreLocator.get.registerLazySingleton<ArchivesController>(() => ArchivesController(CoreLocator.get<ArchivesRepository>()));
 
   // Higher level boots, this will most likely depends on the lower level to boot first.
-  CoreLocator.getit.registerLazySingleton<CoreRuntimeClient>(() => CoreRuntimeClient());
+  CoreLocator.get.registerLazySingleton<CoreRuntimeClient>(() => CoreRuntimeClient());
 
-  await CoreLocator.getit<CoreRuntimeClient>().init();
+  await CoreLocator.get<CoreRuntimeClient>().init();
 
   runApp(AppRoot());
 }

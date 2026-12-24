@@ -1,5 +1,5 @@
 class CoreLocator {
-  static final CoreLocator getit = CoreLocator._();
+  static final CoreLocator get = CoreLocator._();
   CoreLocator._();
 
   final Map<Type, Object Function()> _factories = {};

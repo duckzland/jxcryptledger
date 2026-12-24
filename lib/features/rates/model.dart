@@ -45,7 +45,7 @@ class RatesModel implements CoreModelWithId {
       sourceId: map['sourceId'] is int ? map['sourceId'] as int : 0,
       sourceAmount: (map['sourceAmount'] as Object?).toDecimal() ?? CoreDecimal.zero,
       targetSymbol: map['targetSymbol'] as String,
-      targetId: map['sourceId'] is int ? map['sourceId'] as int : 0,
+      targetId: map['targetId'] is int ? map['targetId'] as int : 0,
       targetAmount: (map['targetAmount'] as Object?).toDecimal() ?? CoreDecimal.zero,
       timestamp: map['timestamp'] != null
           ? CoreUtils.sanitizeTimestamp((map['timestamp'] as num).toInt())

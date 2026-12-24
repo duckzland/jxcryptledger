@@ -30,16 +30,16 @@ Future<void> init() async {
   IpcStatusOp.register(0xFF, "error");
 
   // IpcClient
-  CoreLocator.getit.registerLazySingleton<CoreRuntimeIpcAdapters>(() => CoreRuntimeIpcAdapters());
-  CoreLocator.getit.registerLazySingleton<IpcConverter>(
+  CoreLocator.get.registerLazySingleton<CoreRuntimeIpcAdapters>(() => CoreRuntimeIpcAdapters());
+  CoreLocator.get.registerLazySingleton<IpcConverter>(
     () => IpcConverter(
-      adapters: CoreLocator.getit<CoreRuntimeIpcAdapters>(),
+      adapters: CoreLocator.get<CoreRuntimeIpcAdapters>(),
       reader: CoreRuntimeIpcReader.new,
       writer: CoreRuntimeIpcWriter.new,
     ),
   );
-  CoreLocator.getit.registerLazySingleton<IpcClient>(() => IpcClient(CoreLocator.getit<IpcConverter>()));
+  CoreLocator.get.registerLazySingleton<IpcClient>(() => IpcClient(CoreLocator.get<IpcConverter>()));
 
   // IpcServer
-  CoreLocator.getit.registerLazySingleton<IpcServer>(() => IpcServer());
+  CoreLocator.get.registerLazySingleton<IpcServer>(() => IpcServer());
 }

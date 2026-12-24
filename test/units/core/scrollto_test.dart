@@ -6,7 +6,7 @@ import 'package:jxledger/system/settings/states.dart';
 import '../../faker/controllers.dart';
 
 void main() {
-  final locator = CoreLocator.getit;
+  final locator = CoreLocator.get;
 
   setUp(() {
     locator.reset();

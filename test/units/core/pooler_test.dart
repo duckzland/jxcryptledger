@@ -9,7 +9,7 @@ import 'package:jxledger/features/watchboard/markets/service.dart';
 import 'package:jxledger/features/watchers/service.dart';
 
 void main() {
-  final locator = CoreLocator.getit;
+  final locator = CoreLocator.get;
 
   tearDown(() => locator.reset());
 

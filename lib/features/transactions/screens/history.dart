@@ -26,8 +26,8 @@ class TransactionHistory extends StatefulWidget {
 
 class _TransactionHistoryState extends State<TransactionHistory>
     with MixinsState, MixinsScrollToGroup<TransactionHistory, TransactionsModel> {
-  CryptosController get crxController => CoreLocator.getit<CryptosController>();
-  TransactionsController get txController => CoreLocator.getit<TransactionsController>();
+  CryptosController get crxController => CoreLocator.get<CryptosController>();
+  TransactionsController get txController => CoreLocator.get<TransactionsController>();
 
   late List<TransactionsModel> txs;
   List<TransactionsModel>? _sortedRoots;

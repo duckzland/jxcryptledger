@@ -18,7 +18,7 @@ class _RatesController extends ChangeNotifier implements RatesController {
 void main() {
   final List<PerformanceResult> report = [];
   const calc = TransactionCalculation();
-  final locator = CoreLocator.getit;
+  final locator = CoreLocator.get;
   late TransactionsTestContext context;
   late TransactionsTreeFixture tree;
 

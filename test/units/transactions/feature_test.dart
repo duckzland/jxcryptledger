@@ -18,7 +18,7 @@ import 'support.dart';
 
 void main() {
   final List<PerformanceResult> report = [];
-  final locator = CoreLocator.getit;
+  final locator = CoreLocator.get;
   late TransactionsTestContext context;
   late TransactionsTreeFixture tree;
 

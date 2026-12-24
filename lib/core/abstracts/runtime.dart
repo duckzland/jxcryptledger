@@ -17,10 +17,10 @@ abstract class CoreBaseRuntime with IpcMixinsBroadcaster {
   CoreBaseRuntime();
 
   @override
-  IpcClient get ipcClient => CoreLocator.getit<IpcClient>();
+  IpcClient get ipcClient => CoreLocator.get<IpcClient>();
 
   @override
-  IpcServer get ipcServer => CoreLocator.getit<IpcServer>();
+  IpcServer get ipcServer => CoreLocator.get<IpcServer>();
 
   AppLifecycleListener? lifecycleListener;
 

@@ -8,7 +8,7 @@ import '../faker/controllers.dart';
 import '../support/ux.dart';
 
 void main() {
-  final locator = CoreLocator.getit;
+  final locator = CoreLocator.get;
 
   setUp(() async {
     locator.reset();

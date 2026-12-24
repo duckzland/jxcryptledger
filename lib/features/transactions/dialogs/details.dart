@@ -18,8 +18,8 @@ class TransactionsDialogsDetails extends StatelessWidget with MixinsState {
 
   const TransactionsDialogsDetails({super.key, required this.tx});
 
-  TransactionsController get _txController => CoreLocator.getit<TransactionsController>();
-  CryptosController get _cryptosController => CoreLocator.getit<CryptosController>();
+  TransactionsController get _txController => CoreLocator.get<TransactionsController>();
+  CryptosController get _cryptosController => CoreLocator.get<CryptosController>();
 
   @override
   Widget build(BuildContext context) {

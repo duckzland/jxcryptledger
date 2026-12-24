@@ -2,7 +2,7 @@ import '../../../core/locator.dart';
 import '../../cryptos/repository.dart';
 
 mixin RatesMixinsHelper {
-  CryptosRepository get cryptosRepo => CoreLocator.getit<CryptosRepository>();
+  CryptosRepository get cryptosRepo => CoreLocator.get<CryptosRepository>();
 
   bool isValidPair(int sourceId, int targetId) {
     if (sourceId <= 0 || targetId <= 0) return false;

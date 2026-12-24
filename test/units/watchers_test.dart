@@ -151,7 +151,7 @@ void main() {
   });
 
   group('WatchersRepository and controller', () {
-    final locator = CoreLocator.getit;
+    final locator = CoreLocator.get;
     late TestRuntime runtime;
     late WatchersRepository repository;
     late WatchersController controller;
@@ -208,7 +208,7 @@ void main() {
   });
 
   group('WatchersService', () {
-    final locator = CoreLocator.getit;
+    final locator = CoreLocator.get;
     late TestRuntime runtime;
     late RatesService ratesService;
     late WatchersService service;

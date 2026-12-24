@@ -174,11 +174,11 @@ class _TransactionsWidgetsCardsActiveState extends State<TransactionsWidgetsCard
 
     txs = List.of(widget.transactions);
 
-    txController = CoreLocator.getit<TransactionsController>();
+    txController = CoreLocator.get<TransactionsController>();
 
     _txsVersion = txController.version;
 
-    crxController = CoreLocator.getit<CryptosController>();
+    crxController = CoreLocator.get<CryptosController>();
     _sourceSymbol = crxController.getSymbol(widget.srid) ?? 'Unknown Coin';
     _resultSymbol = crxController.getSymbol(widget.rrid) ?? 'Unknown Coin';
 

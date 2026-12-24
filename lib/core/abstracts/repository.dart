@@ -15,7 +15,7 @@ abstract class CoreBaseRepository<T extends CoreModelWithId> {
   IpcBox<T>? repoBox;
 
   IpcBox<T> get box {
-    return repoBox ??= CoreRuntimeIpcBox<T>(boxName, CoreLocator.getit<CoreRuntimeIpcAdapters>(), CoreLocator.getit<IpcClient>());
+    return repoBox ??= CoreRuntimeIpcBox<T>(boxName, CoreLocator.get<CoreRuntimeIpcAdapters>(), CoreLocator.get<IpcClient>());
   }
 
   set box(IpcBox<T> box) {

@@ -33,8 +33,8 @@ class TransactionsOverviewView extends StatefulWidget {
 
 class _TransactionsOverviewViewState extends State<TransactionsOverviewView>
     with MixinsState, MixinsRateable<TransactionsOverviewView>, MixinsScrollToGroup<TransactionsOverviewView, TransactionsModel> {
-  TransactionsController get txController => CoreLocator.getit<TransactionsController>();
-  CryptosController get _cryptosController => CoreLocator.getit<CryptosController>();
+  TransactionsController get txController => CoreLocator.get<TransactionsController>();
+  CryptosController get _cryptosController => CoreLocator.get<CryptosController>();
 
   late List<TransactionsModel> txs;
   late ValueNotifier<List<String>> selectableGroup;

@@ -62,8 +62,8 @@ class _TransactionsJournalViewState extends State<TransactionsJournalView>
 
     _filterMode = widget.filterMode;
 
-    txController = CoreLocator.getit<TransactionsController>();
-    crxController = CoreLocator.getit<CryptosController>();
+    txController = CoreLocator.get<TransactionsController>();
+    crxController = CoreLocator.get<CryptosController>();
 
     _txsVersion = txController.version;
 

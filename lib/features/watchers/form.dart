@@ -36,7 +36,7 @@ class WatchersForm extends StatefulWidget {
 }
 
 class _WatchersFormState extends State<WatchersForm> with MixinsRateable<WatchersForm> {
-  WatchersController get _controller => CoreLocator.getit<WatchersController>();
+  WatchersController get _controller => CoreLocator.get<WatchersController>();
 
   String? _wid;
   int? _sent;

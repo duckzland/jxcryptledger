@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/content.dart';
 import '../../../app/exceptions.dart';
 
+import '../../../core/decimal.dart';
 import '../../../core/locator.dart';
 import '../../../core/scrollto.dart';
 
@@ -26,6 +27,7 @@ import '../../../widgets/separator.dart';
 import '../../../widgets/virtualized/grid.dart';
 import '../../cryptos/controller.dart';
 
+import '../../rates/controller.dart';
 import '../panels/model.dart';
 import '../panels/controller.dart';
 import '../panels/form.dart';
@@ -47,6 +49,7 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
   late final PanelsController _pxController;
   late final TickersController _tixController;
   late final CryptosController _cryptosController;
+  late final RatesController _ratesController;
 
   final scrollUtil = CoreScrollTo('px-group-offset-board');
   late List<PanelsModel> txs;
@@ -63,14 +66,16 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
   @override
   void initState() {
     super.initState();
-    _pxController = CoreLocator.getit<PanelsController>();
+    _pxController = CoreLocator.get<PanelsController>();
     _pxController.addListener(_onPanelsControllerChanged);
 
-    _tixController = CoreLocator.getit<TickersController>();
+    _tixController = CoreLocator.get<TickersController>();
     _tixController.addListener(_onTickersControllerChanged);
 
-    _cryptosController = CoreLocator.getit<CryptosController>();
+    _cryptosController = CoreLocator.get<CryptosController>();
     _cryptosController.addListener(_onCryptosControllerChanged);
+
+    _ratesController = CoreLocator.get<RatesController>();
 
     _hasLinked = _pxController.hasLinked();
 
@@ -375,7 +380,6 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
 
   Future<void> _actionImport(String json) async {
     await _pxController.importDatabase(json);
-    _pxController.scheduleRates();
     await _tixController.refreshRates();
     states.remove('px-group-offset-board');
     setState(() {});
@@ -441,7 +445,21 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
 
   Widget _panelItemBuilder(BuildContext context, int index) {
     final tx = txs[index];
-    return PanelsDisplay(key: ValueKey(tx.tid), tix: tx, isDragging: _enableDrag);
+    return ListenableBuilder(
+      key: ValueKey(tx.tid),
+      listenable: _ratesController,
+      builder: (context, _) {
+        final latest = _ratesController.getStoredRate(tx.srId, tx.rrId);
+        if (latest != CoreDecimal.fromInt(-9999) && latest != tx.rate) {
+          final prev = _ratesController.getOldRate(tx.srId, tx.rrId);
+          if (prev != CoreDecimal.fromInt(-9999)) {
+            tx.setRate(prev);
+          }
+          tx.setRate(latest);
+        }
+        return PanelsDisplay(tix: tx, isDragging: _enableDrag);
+      },
+    );
   }
 
   void _panelActionDrag(int oldIndex, int newIndex) {

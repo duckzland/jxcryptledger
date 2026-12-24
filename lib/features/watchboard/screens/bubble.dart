@@ -34,7 +34,7 @@ class _WatchboardScreensBubbleState extends State<WatchboardScreensBubble>
   Size _lastSize = Size.zero;
   Size _currentSize = Size.zero;
 
-  MarketsController get _controller => CoreLocator.getit<MarketsController>();
+  MarketsController get _controller => CoreLocator.get<MarketsController>();
 
   @override
   String get marketFilterableKey => "px-group-bubbles";

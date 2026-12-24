@@ -48,7 +48,7 @@ class _WidgetsFieldsCryptoSearchState extends State<WidgetsFieldsCryptoSearch>
     WidgetsBinding.instance.addObserver(this);
     _controller = TextEditingController();
     _focusNode = FocusNode();
-    _cryptosController = CoreLocator.getit<CryptosController>();
+    _cryptosController = CoreLocator.get<CryptosController>();
     _cryptosController.addListener(onControllerChange);
 
     if (widget.initialValue != null) {

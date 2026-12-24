@@ -28,9 +28,9 @@ class TransactionsDialogsBalanceSnapshots extends StatefulWidget {
 
 class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialogsBalanceSnapshots>
     with MixinsState, MixinsTable<TransactionsDialogsBalanceSnapshots, TransactionsModel> {
-  CryptosController get _cryptoController => CoreLocator.getit<CryptosController>();
-  TransactionsController get _txController => CoreLocator.getit<TransactionsController>();
-  RatesController get _rateController => CoreLocator.getit<RatesController>();
+  CryptosController get _cryptoController => CoreLocator.get<CryptosController>();
+  TransactionsController get _txController => CoreLocator.get<TransactionsController>();
+  RatesController get _rateController => CoreLocator.get<RatesController>();
 
   final Map<int, CoreDecimal> _cachedRates = {};
 

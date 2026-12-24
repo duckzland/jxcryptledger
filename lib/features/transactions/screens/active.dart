@@ -54,8 +54,8 @@ class _TransactionsActiveViewState extends State<TransactionsActiveView>
   @override
   void initState() {
     super.initState();
-    txController = CoreLocator.getit<TransactionsController>();
-    cryptosController = CoreLocator.getit<CryptosController>();
+    txController = CoreLocator.get<TransactionsController>();
+    cryptosController = CoreLocator.get<CryptosController>();
 
     txs = widget.transactions;
 

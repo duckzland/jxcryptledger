@@ -50,11 +50,11 @@ class _ArchivesPageState extends State<ArchivesPage>
         MixinsScrollToTable<ArchivesPage, ArchivesModel> {
   late final ArchivesController _controller;
 
-  final CryptosController _cryptosController = CoreLocator.getit<CryptosController>();
-  final TransactionsController _txController = CoreLocator.getit<TransactionsController>();
-  final PanelsController _pxController = CoreLocator.getit<PanelsController>();
-  final WatchersController _wxController = CoreLocator.getit<WatchersController>();
-  final SettingsController _sxController = CoreLocator.getit<SettingsController>();
+  final CryptosController _cryptosController = CoreLocator.get<CryptosController>();
+  final TransactionsController _txController = CoreLocator.get<TransactionsController>();
+  final PanelsController _pxController = CoreLocator.get<PanelsController>();
+  final WatchersController _wxController = CoreLocator.get<WatchersController>();
+  final SettingsController _sxController = CoreLocator.get<SettingsController>();
 
   late List<ArchivesModel> txs;
 
@@ -72,7 +72,7 @@ class _ArchivesPageState extends State<ArchivesPage>
   @override
   void initState() {
     super.initState();
-    _controller = CoreLocator.getit<ArchivesController>();
+    _controller = CoreLocator.get<ArchivesController>();
     _controller.addListener(_onControllerChanged);
 
     _cryptosController.addListener(_onControllerChanged);

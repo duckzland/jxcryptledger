@@ -23,7 +23,7 @@ class ToolsPage extends StatefulWidget {
 
 class _ToolsPageState extends State<ToolsPage> with MixinsActionBar<ToolsPage>, MixinsState {
   ToolsViewMode _viewMode = ToolsViewMode.calculator;
-  final CryptosController crxController = CoreLocator.getit<CryptosController>();
+  final CryptosController crxController = CoreLocator.get<CryptosController>();
 
   @override
   void initState() {

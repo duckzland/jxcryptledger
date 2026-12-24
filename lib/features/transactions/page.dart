@@ -36,8 +36,8 @@ class TransactionsPage extends StatefulWidget {
 }
 
 class TransactionsPageState extends State<TransactionsPage> with MixinsActionable, MixinsState, MixinsActionBar<TransactionsPage> {
-  CryptosController get crxController => CoreLocator.getit<CryptosController>();
-  TransactionsController get txController => CoreLocator.getit<TransactionsController>();
+  CryptosController get crxController => CoreLocator.get<CryptosController>();
+  TransactionsController get txController => CoreLocator.get<TransactionsController>();
 
   late List<TransactionsModel> txs;
 

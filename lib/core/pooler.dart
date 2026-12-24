@@ -21,12 +21,12 @@ class CorePooler {
     if (_started) return;
     _started = true;
 
-    final rates = CoreLocator.getit<RatesService>();
-    final panels = CoreLocator.getit<PanelsService>();
-    final watchers = CoreLocator.getit<WatchersService>();
-    final tickers = CoreLocator.getit<TickersService>();
-    final transactions = CoreLocator.getit<TransactionsService>();
-    final market = CoreLocator.getit<MarketsService>();
+    final rates = CoreLocator.get<RatesService>();
+    final panels = CoreLocator.get<PanelsService>();
+    final watchers = CoreLocator.get<WatchersService>();
+    final tickers = CoreLocator.get<TickersService>();
+    final transactions = CoreLocator.get<TransactionsService>();
+    final market = CoreLocator.get<MarketsService>();
 
     logln("Cleaning old rates.", "POOLER");
     rates.cleanupOldRates();

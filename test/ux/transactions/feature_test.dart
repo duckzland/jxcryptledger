@@ -20,7 +20,7 @@ import '../../units/transactions/support.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  final locator = CoreLocator.getit;
+  final locator = CoreLocator.get;
   late TransactionsTestContext context;
   late TransactionsTreeFixture tree;
 

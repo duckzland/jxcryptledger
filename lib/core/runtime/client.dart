@@ -23,15 +23,15 @@ import '../mode.dart';
 class CoreRuntimeClient extends CoreBaseRuntime with MixinsState {
   CoreRuntimeClient();
 
-  final SettingsController _settingsController = CoreLocator.getit<SettingsController>();
-  final RatesController _ratesController = CoreLocator.getit<RatesController>();
-  final WatchersController _watchersController = CoreLocator.getit<WatchersController>();
-  final PanelsController _panelsController = CoreLocator.getit<PanelsController>();
-  final TickersController _tickersController = CoreLocator.getit<TickersController>();
-  final MarketsController _marketsController = CoreLocator.getit<MarketsController>();
-  final TransactionsController _transactionsController = CoreLocator.getit<TransactionsController>();
-  final CryptosController _cryptosController = CoreLocator.getit<CryptosController>();
-  final ArchivesController _archivesController = CoreLocator.getit<ArchivesController>();
+  final SettingsController _settingsController = CoreLocator.get<SettingsController>();
+  final RatesController _ratesController = CoreLocator.get<RatesController>();
+  final WatchersController _watchersController = CoreLocator.get<WatchersController>();
+  final PanelsController _panelsController = CoreLocator.get<PanelsController>();
+  final TickersController _tickersController = CoreLocator.get<TickersController>();
+  final MarketsController _marketsController = CoreLocator.get<MarketsController>();
+  final TransactionsController _transactionsController = CoreLocator.get<TransactionsController>();
+  final CryptosController _cryptosController = CoreLocator.get<CryptosController>();
+  final ArchivesController _archivesController = CoreLocator.get<ArchivesController>();
 
   @override
   Future<void> init() async {

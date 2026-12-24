@@ -66,6 +66,18 @@ class _WidgetsVirtualizedGridState extends State<WidgetsVirtualizedGrid> {
   Timer? _autoScrollTimer;
 
   @override
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() {
+        _cachedKey = null;
+      });
+    });
+  }
+
+  @override
   void dispose() {
     _autoScrollTimer?.cancel();
     if (widget.controller == null) {

@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../app/exceptions.dart';
 import '../../core/abstracts/controller.dart';
 import '../../core/decimal.dart';
+import '../../core/memoizer.dart';
 import '../../ipc/status/op.dart';
 import '../../ipc/protocol/event.dart';
 
@@ -10,8 +11,12 @@ import 'mixins/helper.dart';
 import 'model.dart';
 import 'repository.dart';
 
+enum RatesControllerCacheKey { oldRate, computedRate }
+
 class RatesController extends CoreBaseController<RatesModel, RatesRepository> with RatesMixinsHelper {
   RatesController(super.repo);
+
+  final CoreMemoizer<RatesControllerCacheKey> _cache = CoreMemoizer<RatesControllerCacheKey>();
 
   late bool isFetching;
   late bool hasRates;
@@ -24,6 +29,15 @@ class RatesController extends CoreBaseController<RatesModel, RatesRepository> wi
     super.init();
     isFetching = false;
     hasRates = !repo.isEmpty();
+    _snapshotCurrentAsOldRates();
+  }
+
+  void _snapshotCurrentAsOldRates() {
+    for (final rateModel in repo.extract()) {
+      final uuid = rateModel.uuid;
+      final rate = _cache.getOrCompute<CoreDecimal>(uuid, RatesControllerCacheKey.computedRate, () => rateModel.rate);
+      _cache.set(uuid, RatesControllerCacheKey.oldRate, rate);
+    }
   }
 
   @override
@@ -31,6 +45,16 @@ class RatesController extends CoreBaseController<RatesModel, RatesRepository> wi
     super.broadcasterAction(event);
 
     if (event.action == repo.boxName) {
+      for (final rateModel in repo.extract()) {
+        final uuid = rateModel.uuid;
+        final cachedNew = _cache.get<CoreDecimal>(uuid, RatesControllerCacheKey.computedRate);
+        final fresh = rateModel.rate;
+        if (cachedNew != null && cachedNew != fresh) {
+          _cache.set(uuid, RatesControllerCacheKey.oldRate, cachedNew);
+        }
+        _cache.set(uuid, RatesControllerCacheKey.computedRate, fresh);
+      }
+
       if (hasRates != !repo.isEmpty()) {
         hasRates = !repo.isEmpty();
         debounceNotify();
@@ -39,6 +63,9 @@ class RatesController extends CoreBaseController<RatesModel, RatesRepository> wi
 
     if (event.actionCode == IpcStatusOp.getCode("refreshRates")) {
       if (event.action == "start") {
+        // Snapshot right before the fetch overwrites repo
+        _snapshotCurrentAsOldRates();
+
         if (!isFetching) {
           isFetching = true;
           hasRates = !repo.isEmpty();
@@ -47,6 +74,11 @@ class RatesController extends CoreBaseController<RatesModel, RatesRepository> wi
       }
 
       if (event.action == "complete") {
+        // Refresh computedRate cache now that repo has the new values
+        for (final rateModel in repo.extract()) {
+          _cache.set(rateModel.uuid, RatesControllerCacheKey.computedRate, rateModel.rate);
+        }
+
         isFetching = false;
         hasRates = !repo.isEmpty();
         debounceNotify();
@@ -57,15 +89,10 @@ class RatesController extends CoreBaseController<RatesModel, RatesRepository> wi
   }
 
   CoreDecimal getStoredRate(int sourceId, int targetId, {bool throwable = false}) {
-    if (sourceId == targetId) {
-      return CoreDecimal.one;
-    }
+    if (sourceId == targetId) return CoreDecimal.one;
 
     if (!isValidPair(sourceId, targetId)) {
-      if (!throwable) {
-        return CoreDecimal.fromInt(-9999);
-      }
-
+      if (!throwable) return CoreDecimal.fromInt(-9999);
       throw NetworkingException(
         AppErrorCode.netInvalidRatePayload,
         'Invalid rate pair: $sourceId -> $targetId',
@@ -73,8 +100,17 @@ class RatesController extends CoreBaseController<RatesModel, RatesRepository> wi
       );
     }
 
-    final existing = repo.get("$sourceId-$targetId");
-    return existing?.rate ?? CoreDecimal.fromInt(-9999);
+    final uuid = "$sourceId-$targetId";
+    final existing = repo.get(uuid);
+    if (existing == null) return CoreDecimal.fromInt(-9999);
+
+    return _cache.getOrCompute<CoreDecimal>(uuid, RatesControllerCacheKey.computedRate, () => existing.rate);
+  }
+
+  CoreDecimal getOldRate(int sourceId, int targetId) {
+    if (sourceId == targetId) return CoreDecimal.one;
+    final uuid = "$sourceId-$targetId";
+    return _cache.get<CoreDecimal>(uuid, RatesControllerCacheKey.oldRate) ?? getStoredRate(sourceId, targetId);
   }
 
   void addQueue(int sourceId, int targetId, {bool force = true}) {
@@ -88,6 +124,7 @@ class RatesController extends CoreBaseController<RatesModel, RatesRepository> wi
   }
 
   Future<void> deleteById(int sourceId, int targetId) async {
+    _cache.invalidate("$sourceId-$targetId");
     await repo.delete("$sourceId-$targetId");
   }
 

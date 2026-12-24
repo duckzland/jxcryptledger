@@ -64,6 +64,6 @@ void widgetsNotifyWarning(String msg, {BuildContext? ctx}) {
 }
 
 void widgetsNotifyBroadcast(String key, String payload) async {
-  final ipcClient = CoreLocator.getit<IpcClient>();
+  final ipcClient = CoreLocator.get<IpcClient>();
   await ipcClient.send(op: IpcStatusOp.getCode("broadcast"), action: "notify", key: key, payload: payload);
 }

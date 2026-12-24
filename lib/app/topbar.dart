@@ -33,8 +33,8 @@ class AppTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cryptos = CoreLocator.getit<CryptosController>();
-    final rates = CoreLocator.getit<RatesController>();
+    final cryptos = CoreLocator.get<CryptosController>();
+    final rates = CoreLocator.get<RatesController>();
 
     return Container(
       height: 52,

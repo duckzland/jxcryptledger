@@ -16,10 +16,10 @@ class ArchivesController extends CoreBaseController<ArchivesModel, ArchivesRepos
         CoreMixinsControllersExportable<ArchivesModel, ArchivesRepository> {
   ArchivesController(super.repo);
 
-  final TransactionsController _txController = CoreLocator.getit<TransactionsController>();
-  final PanelsController _pxController = CoreLocator.getit<PanelsController>();
-  final WatchersController _wxController = CoreLocator.getit<WatchersController>();
-  final SettingsController _sxController = CoreLocator.getit<SettingsController>();
+  final TransactionsController _txController = CoreLocator.get<TransactionsController>();
+  final PanelsController _pxController = CoreLocator.get<PanelsController>();
+  final WatchersController _wxController = CoreLocator.get<WatchersController>();
+  final SettingsController _sxController = CoreLocator.get<SettingsController>();
 
   Future<void> restoreData(ArchivesModel ax) async {
     switch (ax.typeEnum) {

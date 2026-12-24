@@ -10,7 +10,7 @@ class WatchboardsMarketsWidgetsNotice extends StatelessWidget {
   final void Function() callback;
   const WatchboardsMarketsWidgetsNotice({super.key, required this.callback});
 
-  MarketsController get _controller => CoreLocator.getit<MarketsController>();
+  MarketsController get _controller => CoreLocator.get<MarketsController>();
 
   @override
   Widget build(BuildContext context) {

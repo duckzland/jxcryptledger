@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 
-
 import '../../core/mode.dart';
 import '../../core/locator.dart';
 import '../../core/log.dart';
@@ -14,7 +13,7 @@ class SystemUnlockController extends ChangeNotifier {
   late CoreRuntimeClient client;
 
   Future<void> init() async {
-    client = CoreLocator.getit<CoreRuntimeClient>();
+    client = CoreLocator.get<CoreRuntimeClient>();
     notifyListeners();
   }
 

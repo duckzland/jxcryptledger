@@ -18,10 +18,10 @@ abstract class CoreBaseService<T extends CoreModelWithId, R extends CoreBaseRepo
   bool get isBroadcastable => CoreMode.isServer;
 
   @override
-  IpcClient get ipcClient => CoreLocator.getit<IpcClient>();
+  IpcClient get ipcClient => CoreLocator.get<IpcClient>();
 
   @override
-  IpcServer get ipcServer => CoreLocator.getit<IpcServer>();
+  IpcServer get ipcServer => CoreLocator.get<IpcServer>();
 
   Future<void> init() async {
     await repo.init();

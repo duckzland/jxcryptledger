@@ -53,8 +53,8 @@ class TransactionsWidgetsCardsTree extends StatefulWidget {
 }
 
 class _TransactionsWidgetsCardsTreeState extends State<TransactionsWidgetsCardsTree> {
-  CryptosController get crxController => CoreLocator.getit<CryptosController>();
-  TransactionsController get txController => CoreLocator.getit<TransactionsController>();
+  CryptosController get crxController => CoreLocator.get<CryptosController>();
+  TransactionsController get txController => CoreLocator.get<TransactionsController>();
 
   final ScrollController _leftScrollController = ScrollController();
 

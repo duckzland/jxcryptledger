@@ -118,8 +118,8 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
   void initState() {
     super.initState();
 
-    txController = CoreLocator.getit<TransactionsController>();
-    crxController = CoreLocator.getit<CryptosController>();
+    txController = CoreLocator.get<TransactionsController>();
+    crxController = CoreLocator.get<CryptosController>();
 
     _txsVersion = txController.version;
     _isOpen = widget.isOpen;

@@ -24,9 +24,9 @@ class PanelsDisplay extends StatefulWidget {
 }
 
 class _PanelsDisplayState extends State<PanelsDisplay> {
-  PanelsController get _controller => CoreLocator.getit<PanelsController>();
-  CryptosController get _cryptosController => CoreLocator.getit<CryptosController>();
-  WatchersController get _wxController => CoreLocator.getit<WatchersController>();
+  PanelsController get _controller => CoreLocator.get<PanelsController>();
+  CryptosController get _cryptosController => CoreLocator.get<CryptosController>();
+  WatchersController get _wxController => CoreLocator.get<WatchersController>();
 
   static final List<StateSetter> _subscribers = [];
 

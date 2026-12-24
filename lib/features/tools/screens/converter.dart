@@ -38,7 +38,7 @@ class _ToolsConverterViewState extends State<ToolsConverterView> with MixinsRate
   void initState() {
     super.initState();
     _formKey = GlobalKey<FormState>();
-    _cryptosController = CoreLocator.getit<CryptosController>();
+    _cryptosController = CoreLocator.get<CryptosController>();
     _sourceAmount = states.get('tool-converter-source-amount') as String?;
     _reversedRate = null;
 
@@ -78,7 +78,10 @@ class _ToolsConverterViewState extends State<ToolsConverterView> with MixinsRate
                       child: WidgetsHeader(subtitle: " ", subtitleFontSize: 13, spacing: 10, child: _buildSourceCryptoField()),
                     ),
 
-                    Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 38), child: const Icon(Icons.arrow_forward, size: 24)),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 38),
+                      child: const Icon(Icons.arrow_forward, size: 24),
+                    ),
 
                     Expanded(
                       child: WidgetsHeader(subtitle: "To:", subtitleFontSize: 13, spacing: 10, child: _buildResultCryptoField()),

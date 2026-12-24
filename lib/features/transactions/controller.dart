@@ -1,5 +1,3 @@
-import 'package:flutter/scheduler.dart';
-
 import '../../core/memoizer.dart';
 import '../../core/decimal.dart';
 import '../../core/abstracts/controller.dart';
@@ -44,14 +42,6 @@ class TransactionsController extends CoreBaseController<TransactionsModel, Trans
 
   final _cache = CoreMemoizer<TransactionsControllerCacheKey>();
   final _calc = const TransactionCalculation();
-
-  @override
-  Future<void> init() async {
-    await super.init();
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      scheduleRates();
-    });
-  }
 
   @override
   void start() {

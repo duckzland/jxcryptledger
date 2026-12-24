@@ -31,17 +31,17 @@ class AppLayout extends StatefulWidget {
 }
 
 class _AppLayoutState extends State<AppLayout> with IpcMixinsBroadcaster {
-  CryptosController get _cryptos => CoreLocator.getit<CryptosController>();
-  RatesController get _rates => CoreLocator.getit<RatesController>();
-  TransactionsController get _tx => CoreLocator.getit<TransactionsController>();
-  PanelsController get _px => CoreLocator.getit<PanelsController>();
-  WatchersController get _wx => CoreLocator.getit<WatchersController>();
+  CryptosController get _cryptos => CoreLocator.get<CryptosController>();
+  RatesController get _rates => CoreLocator.get<RatesController>();
+  TransactionsController get _tx => CoreLocator.get<TransactionsController>();
+  PanelsController get _px => CoreLocator.get<PanelsController>();
+  WatchersController get _wx => CoreLocator.get<WatchersController>();
 
   @override
-  IpcClient get ipcClient => CoreLocator.getit<IpcClient>();
+  IpcClient get ipcClient => CoreLocator.get<IpcClient>();
 
   @override
-  IpcServer get ipcServer => CoreLocator.getit<IpcServer>();
+  IpcServer get ipcServer => CoreLocator.get<IpcServer>();
 
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final ValueNotifier<Widget?> _actions = ValueNotifier(null);

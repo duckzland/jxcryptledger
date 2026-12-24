@@ -23,12 +23,12 @@ class ArchivesForm extends StatefulWidget {
 }
 
 class _ArchivesFormState extends State<ArchivesForm> with MixinsRateable<ArchivesForm> {
-  ArchivesController get _controller => CoreLocator.getit<ArchivesController>();
+  ArchivesController get _controller => CoreLocator.get<ArchivesController>();
 
-  final TransactionsController _txController = CoreLocator.getit<TransactionsController>();
-  final PanelsController _pxController = CoreLocator.getit<PanelsController>();
-  final WatchersController _wxController = CoreLocator.getit<WatchersController>();
-  final SettingsController _sxController = CoreLocator.getit<SettingsController>();
+  final TransactionsController _txController = CoreLocator.get<TransactionsController>();
+  final PanelsController _pxController = CoreLocator.get<PanelsController>();
+  final WatchersController _wxController = CoreLocator.get<WatchersController>();
+  final SettingsController _sxController = CoreLocator.get<SettingsController>();
 
   String? _type;
   String? _notes;

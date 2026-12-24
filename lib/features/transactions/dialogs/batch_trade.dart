@@ -52,8 +52,8 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
         MixinsTable<TransactionsDialogsBatchTrade, TransactionsModel>,
         MixinsSelectableTable<TransactionsDialogsBatchTrade, TransactionsModel>,
         MixinsRateable<TransactionsDialogsBatchTrade> {
-  CryptosController get cryptoController => CoreLocator.getit<CryptosController>();
-  TransactionsController get txController => CoreLocator.getit<TransactionsController>();
+  CryptosController get cryptoController => CoreLocator.get<CryptosController>();
+  TransactionsController get txController => CoreLocator.get<TransactionsController>();
 
   final _calc = const TransactionCalculation();
 

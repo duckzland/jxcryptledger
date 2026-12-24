@@ -23,7 +23,7 @@ mixin MixinsRateable<T extends StatefulWidget> on State<T> {
   String? rateableAmount;
 
   bool get rateableAllow => (rateableSource ?? 0) > 0 && (rateableTarget ?? 0) > 0;
-  RatesController get rateableController => CoreLocator.getit<RatesController>();
+  RatesController get rateableController => CoreLocator.get<RatesController>();
 
   void rateableGetCallback(bool hasNewRate) {}
 

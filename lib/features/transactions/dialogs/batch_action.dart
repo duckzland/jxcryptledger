@@ -40,8 +40,8 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
         MixinsTable<TransactionsDialogsBatchAction, TransactionsModel>,
         MixinsSelectableTable<TransactionsDialogsBatchAction, TransactionsModel>,
         MixinsRateable<TransactionsDialogsBatchAction> {
-  CryptosController get crxController => CoreLocator.getit<CryptosController>();
-  TransactionsController get txController => CoreLocator.getit<TransactionsController>();
+  CryptosController get crxController => CoreLocator.get<CryptosController>();
+  TransactionsController get txController => CoreLocator.get<TransactionsController>();
 
   late List<TransactionsModel> txs;
 

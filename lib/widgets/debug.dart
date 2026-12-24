@@ -49,7 +49,7 @@ class _WidgetsDebugState extends State<WidgetsDebug> {
 
   Future<void> _reloadServer() async {
     try {
-      final ipcClient = CoreLocator.getit<IpcClient>();
+      final ipcClient = CoreLocator.get<IpcClient>();
       await ipcClient.send(op: IpcStatusOp.getCode('reload'), action: 'reload');
     } catch (error) {
       logln('Failed to reload server: $error', 'APP');

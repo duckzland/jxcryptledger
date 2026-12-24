@@ -28,8 +28,8 @@ class TransactionFormEdit extends StatefulWidget {
 }
 
 class _TransactionFormEditState extends State<TransactionFormEdit> {
-  CryptosController get _cryptoController => CoreLocator.getit<CryptosController>();
-  TransactionsController get _txController => CoreLocator.getit<TransactionsController>();
+  CryptosController get _cryptoController => CoreLocator.get<CryptosController>();
+  TransactionsController get _txController => CoreLocator.get<TransactionsController>();
 
   int? _selectedSrId;
   int? _selectedRrId;

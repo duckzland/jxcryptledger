@@ -29,8 +29,8 @@ class TransactionFormTrade extends StatefulWidget {
 }
 
 class _TransactionFormTradeState extends State<TransactionFormTrade> {
-  CryptosController get _cryptoController => CoreLocator.getit<CryptosController>();
-  TransactionsController get _txController => CoreLocator.getit<TransactionsController>();
+  CryptosController get _cryptoController => CoreLocator.get<CryptosController>();
+  TransactionsController get _txController => CoreLocator.get<TransactionsController>();
 
   int? _selectedRrId;
   DateTime? _selectedDate;

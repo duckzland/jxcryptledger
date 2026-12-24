@@ -18,7 +18,7 @@ import '../../support/ux.dart';
 import '../../units/transactions/support.dart';
 
 void main() {
-  final locator = CoreLocator.getit;
+  final locator = CoreLocator.get;
   late TestRuntime runtime;
   late RatesControllerFaker rates;
   late TransactionsRepository transactionRepository;

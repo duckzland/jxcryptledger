@@ -27,7 +27,7 @@ class TransactionFormCreate extends StatefulWidget {
 }
 
 class _TransactionFormCreateState extends State<TransactionFormCreate> {
-  TransactionsController get _txController => CoreLocator.getit<TransactionsController>();
+  TransactionsController get _txController => CoreLocator.get<TransactionsController>();
 
   bool _isCapital = false;
   int? _selectedSrId;
