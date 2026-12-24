@@ -29,10 +29,10 @@ class RatesController extends CoreBaseController<RatesModel, RatesRepository> wi
     super.init();
     isFetching = false;
     hasRates = !repo.isEmpty();
-    _snapshotCurrentAsOldRates();
+    _snapshot();
   }
 
-  void _snapshotCurrentAsOldRates() {
+  void _snapshot() {
     for (final rateModel in repo.extract()) {
       final uuid = rateModel.uuid;
       final rate = _cache.getOrCompute<CoreDecimal>(uuid, RatesControllerCacheKey.computedRate, () => rateModel.rate);
@@ -63,7 +63,7 @@ class RatesController extends CoreBaseController<RatesModel, RatesRepository> wi
 
     if (event.actionCode == IpcStatusOp.getCode("refreshRates")) {
       if (event.action == "start") {
-        _snapshotCurrentAsOldRates();
+        _snapshot();
 
         if (!isFetching) {
           isFetching = true;
