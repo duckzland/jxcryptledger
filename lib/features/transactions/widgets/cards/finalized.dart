@@ -82,6 +82,8 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
   List<String> _finalizedBalance = [];
   List<String> _finalizedCapital = [];
 
+  bool? _hasCapital;
+
   bool _isOpen = true;
   int _txsVersion = 0;
 
@@ -122,6 +124,8 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
     _calculatePanelData();
     tablePopulateData();
     sortableApplySorting(pauseRefresh: true);
+
+    _hasCapital = _finalizedCapital.isNotEmpty;
   }
 
   @override
@@ -148,6 +152,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
     txs = List.of(widget.transactions);
 
     _txsVersion = txController.version;
+    _hasCapital = null;
 
     checkForClosable();
     checkForDeletable();
@@ -169,6 +174,18 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
       return tableData;
     }
 
+    if (_hasCapital == null) {
+      for (final tx in txs) {
+        if (_hasCapital == null && txController.getTotalCapitalUsed(tx) > CoreDecimal.zero) {
+          _hasCapital = true;
+        }
+
+        if (_hasCapital == true) break;
+      }
+
+      _hasCapital ??= false;
+    }
+
     tableData = txs;
     return tableData;
   }
@@ -186,7 +203,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
         WidgetsTableColumn(label: const Text('F.Balance '), onSort: sortableSorters["balance"]),
         WidgetsTableColumn(label: const Text('Rate '), onSort: sortableSorters["rate"]),
 
-        if (_finalizedCapital.isNotEmpty) WidgetsTableColumn(label: const Text('Capital Used '), onSort: sortableSorters["capital"]),
+        if (_hasCapital == true) WidgetsTableColumn(label: const Text('Capital Used '), onSort: sortableSorters["capital"]),
 
         WidgetsTableColumn(label: const Text('  '), fixedWidth: 50), // 50 is the minimum sane width table can handle.
       ];
@@ -223,7 +240,7 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
 
         WidgetsTextSelectable('${tx.rateText} $sourceSymbol/$resultSymbol'),
 
-        if (_finalizedCapital.isNotEmpty)
+        if (_hasCapital == true)
           (capitalUsed == CoreDecimal.zero) ? const Text('-') : WidgetsTextSelectable("${capitalUsed.toStringFormatted()} $capitalSymbol"),
 
         TransactionsWidgetsButtonsAction(
@@ -302,8 +319,8 @@ class _TransactionsWidgetsCardsFinalizedState extends State<TransactionsWidgetsC
         ),
       ],
       middle: (isNarrow, constraints) => [
-        TransactionsWidgetsPanelItem(title: "Total Finalized", subtitle: _finalizedBalance.join(" • ")),
-        TransactionsWidgetsPanelItem(title: "Capital Used", subtitle: _finalizedCapital.join(" • ")),
+        TransactionsWidgetsPanelItem(title: "Total Finalized", subtitle: _finalizedBalance.isNotEmpty ? _finalizedBalance.join(" • ") : "-"),
+        TransactionsWidgetsPanelItem(title: "Capital Used", subtitle: _finalizedCapital.isNotEmpty ? _finalizedCapital.join(" • ") : "-"),
       ],
       right: (isNarrow, constraints) => [
         TransactionsWidgetsButtonsBatch(

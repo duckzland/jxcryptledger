@@ -95,8 +95,9 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
   CoreDecimal _acquiredAmount = CoreDecimal.zero;
 
   bool _isOpen = true;
-  bool _isCompound = false;
-  bool _hasCapital = false;
+
+  bool? _isCompound;
+  bool? _hasCapital;
 
   int _txsVersion = 0;
 
@@ -174,6 +175,8 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
     txs = List.of(widget.transactions);
 
     _txsVersion = txController.version;
+    _isCompound = null;
+    _hasCapital = null;
 
     checkForClosable();
     checkForDeletable();
@@ -209,14 +212,21 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
       return tableData;
     }
 
-    for (final tx in txs) {
-      if (!_hasCapital) {
-        _hasCapital = txController.getTotalCapitalUsed(tx) > CoreDecimal.zero;
+    if (_hasCapital == null || _isCompound == null) {
+      for (final tx in txs) {
+        if (_hasCapital == null && txController.getTotalCapitalUsed(tx) > CoreDecimal.zero) {
+          _hasCapital = true;
+        }
+
+        if (_isCompound == null && txController.getTotalCompoundedGain(tx) > CoreDecimal.zero) {
+          _isCompound = true;
+        }
+
+        if (_hasCapital == true && _isCompound == true) break;
       }
 
-      if (_hasCapital) {
-        break;
-      }
+      _hasCapital ??= false;
+      _isCompound ??= false;
     }
 
     tableData = txs;
@@ -245,9 +255,9 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
       ),
       WidgetsTableColumn(label: const Text('Exchanged Rate '), onSort: sortableSorters["rate"]),
 
-      if (_hasCapital) WidgetsTableColumn(label: const Text('Capital Used '), onSort: sortableSorters["capital"]),
+      if (_hasCapital == true) WidgetsTableColumn(label: const Text('Capital Used '), onSort: sortableSorters["capital"]),
 
-      if (_isCompound)
+      if (_isCompound == true)
         WidgetsTableColumn(
           label: WidgetsHeader(title: 'Gain ', subtitle: _resultSymbol),
           onSort: sortableSorters["compound"],
@@ -302,10 +312,10 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
 
         tx.isCapital ? const Text('-') : WidgetsTextSelectable('${tx.rateText} $_resultSymbol/$sourceSymbol'),
 
-        if (_hasCapital)
+        if (_hasCapital == true)
           capitalUsed == CoreDecimal.zero ? const Text('-') : WidgetsTextSelectable("${capitalUsed.toStringFormatted()} $capitalSymbol"),
 
-        if (_isCompound)
+        if (_isCompound == true)
           compound == CoreDecimal.zero
               ? const Text('-')
               : WidgetsTextBalance(text: compound.toStringFormatted(), value: gl, hidePrefix: true),
@@ -456,7 +466,6 @@ class _TransactionsWidgetsCardsOverviewState extends State<TransactionsWidgetsCa
     _finalizedBalance = _calc.totalFinalizedBalance(atxs);
     _currentUsd = (_currentHolding * (rateableValue ?? CoreDecimal.zero));
     _totalGain = CoreDecimal.zero;
-    _isCompound = false;
 
     for (final tx in stxs) {
       if (tx.isFinalized) continue;
