@@ -39,6 +39,6 @@ class NotificationService {
       windows: WindowsNotificationDetails(),
     );
 
-    await _plugin.show(id: 0, title: null, body: message, notificationDetails: notificationDetails);
+    await _plugin.show(id: message.hashCode & 0x7FFFFFFF, title: null, body: message, notificationDetails: notificationDetails);
   }
 }
