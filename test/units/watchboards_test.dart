@@ -122,7 +122,7 @@ void main() {
 
       expect(panelRepository.get(precise.tid)!.srAmount, d('100.1234567890123456789'));
       expect(panelRepository.get(precise.tid)!.rate, d('63.8281234567890123456'));
-      expect(controller.nextHighestOrder(), 1);
+      expect(controller.nextHighestOrder(), 10000001);
       expect(controller.hasLinked(), isFalse);
 
       await controller.update(panel(tid: 'panel-linked', order: 3, meta: {'txLink': 'active-screen-1-2'}));

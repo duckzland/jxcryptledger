@@ -10,7 +10,7 @@ class PanelsModel implements CoreModelWithId, CoreModelExportable, CoreModelRate
   final CoreDecimal srAmount;
   final int digit;
   CoreDecimal rate;
-  int? order;
+  int? _order;
   Map<String, dynamic> meta;
 
   @override
@@ -29,9 +29,10 @@ class PanelsModel implements CoreModelWithId, CoreModelExportable, CoreModelRate
     required this.rrId,
     required this.digit,
     required this.rate,
-    this.order,
+    int? order,
     Map<String, dynamic>? meta,
-  }) : meta = meta ?? {} {
+  }) : _order = normalizeOrder(order),
+       meta = meta ?? {} {
     if (tid.isEmpty) {
       throw ValidationException(AppErrorCode.panelBasicInvalidTid, "tid cannot be empty.", "Please enter a watchboard panel ID.");
     }
@@ -60,7 +61,7 @@ class PanelsModel implements CoreModelWithId, CoreModelExportable, CoreModelRate
       throw ValidationException(AppErrorCode.panelBasicInvalidCoin, "srId must not equal rrId.", "Source coin must not equal target coin.");
     }
 
-    if (order != null && order! < 0) {
+    if (order != null && order < 0) {
       throw ValidationException(AppErrorCode.panelBasicInvalidOrder, "order must be > 0.", "Invalid ordering.");
     }
 
@@ -164,6 +165,16 @@ class PanelsModel implements CoreModelWithId, CoreModelExportable, CoreModelRate
     );
   }
 
+  int? get order => _order;
+
+  set order(int? value) {
+    if (value != null && value < 0) {
+      throw ValidationException(AppErrorCode.panelBasicInvalidOrder, "order must be >= 0.", "Invalid ordering.");
+    }
+
+    _order = normalizeOrder(value);
+  }
+
   void setRate(CoreDecimal newRate) {
     final oldRateStr = meta["oldRate"]?.toString();
     final oldRate = oldRateStr != null ? CoreDecimal.tryParse(oldRateStr) : null;
@@ -208,5 +219,13 @@ class PanelsModel implements CoreModelWithId, CoreModelExportable, CoreModelRate
     if (oldRateStr == null || oldRateStr.isEmpty) return CoreDecimal.zero;
 
     return CoreDecimal.tryParse(oldRateStr) ?? CoreDecimal.zero;
+  }
+
+  static int? normalizeOrder(int? order) {
+    if (order == null || order < 0) return order;
+
+    if (order >= 10000001) return order;
+
+    return (1000 + order ~/ 1000) * 10000 + (order % 1000 + 1);
   }
 }

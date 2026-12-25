@@ -16,16 +16,6 @@ class PanelsController extends CoreBaseController<PanelsModel, PanelsRepository>
 
   PanelsController(super.repo, this._txRepo);
 
-  // @override
-  // Future<PanelsModel?> processNewRate(PanelsModel tx, CoreDecimal newRate) async {
-  //   if (newRate != tx.rate) {
-  //     tx.setRate(newRate);
-  //     return tx;
-  //   }
-
-  //   return null;
-  // }
-
   PanelsModel? getLinked(String linkKey) {
     for (final wx in items) {
       if (wx.meta['txLink'] == linkKey) {
@@ -47,20 +37,18 @@ class PanelsController extends CoreBaseController<PanelsModel, PanelsRepository>
   }
 
   int nextHighestOrder() {
-    int maxOrder = 0;
+    var maxOrder = 0;
 
     for (final wx in items) {
-      final raw = wx.order;
-
-      if (raw != null) {
-        final value = raw;
-        if (value > maxOrder) {
-          maxOrder = value;
-        }
-      }
+      final order = wx.order ?? 0;
+      if (order > maxOrder) maxOrder = order;
     }
 
-    return maxOrder + 1;
+    if (maxOrder == 0) return 10000001;
+
+    final next = maxOrder + 1;
+
+    return next % 10000 == 0 ? next + 1 : next;
   }
 
   Future<bool> updateLinked() async {
@@ -133,12 +121,8 @@ class PanelsController extends CoreBaseController<PanelsModel, PanelsRepository>
     load();
   }
 
-  void updateOrder(List<PanelsModel> newOrder) {
-    for (var i = 0; i < newOrder.length; i++) {
-      newOrder[i].order = i;
-      repo.update(newOrder[i]);
-    }
-
+  void addAll(List<PanelsModel> txs) async {
+    await repo.addAll(txs);
     load();
   }
 

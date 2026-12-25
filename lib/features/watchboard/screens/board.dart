@@ -82,8 +82,8 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
     _enableDrag = states.get('px-group-enable-drag', defaultValue: false);
     _enableTickers = states.get('px-group-enable-tickers', defaultValue: true);
 
-    txs = [..._pxController.items];
-    tickers = [..._tixController.items];
+    txs = List.of(_pxController.items);
+    tickers = List.of(_tixController.items);
 
     txs.sort((a, b) => (a.order ?? 0).compareTo(b.order ?? 0));
     tickers.sort((a, b) => a.order.compareTo(b.order));
@@ -463,16 +463,48 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
   }
 
   void _panelActionDrag(int oldIndex, int newIndex) {
-    setState(() {
-      final moved = txs.removeAt(oldIndex);
-      txs.insert(newIndex, moved);
+    if (txs.length <= 1 || oldIndex == newIndex || oldIndex < 0 || oldIndex >= txs.length || newIndex < 0 || newIndex >= txs.length) {
+      return;
+    }
 
+    final mtx = txs[oldIndex];
+    final sgm = txs[newIndex].order! ~/ 10000;
+
+    txs.removeAt(oldIndex);
+    txs.insert(newIndex, mtx);
+
+    var st = newIndex;
+    var ed = newIndex + 1;
+
+    while (st > 0 && txs[st - 1].order! ~/ 10000 == sgm) {
+      st--;
+    }
+
+    while (ed < txs.length && txs[ed].order! ~/ 10000 == sgm) {
+      ed++;
+    }
+
+    if (ed - st > 9999) {
       for (var i = 0; i < txs.length; i++) {
         txs[i].order = i;
       }
-    });
 
-    _pxController.updateOrder(txs);
+      _pxController.addAll(txs);
+      setState(() {});
+      return;
+    }
+
+    final ntxs = <PanelsModel>[];
+
+    for (var i = st; i < ed; i++) {
+      final tx = txs[i];
+      tx.order = sgm * 10000 + (i - st + 1);
+      ntxs.add(tx);
+    }
+
+    _pxController.addAll(ntxs);
+
+    setState(() {});
   }
 
   Widget _tickerItemBuilder(BuildContext context, int index) {
