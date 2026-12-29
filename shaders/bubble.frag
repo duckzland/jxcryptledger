@@ -5,11 +5,8 @@ uniform vec2 u_size;
 uniform float u_time;
 uniform vec2 u_pointer;
 uniform vec4 u_greenFill;
-uniform vec4 u_greenRim;
 uniform vec4 u_redFill;
-uniform vec4 u_redRim;
 uniform vec4 u_borderColor;
-uniform float u_batchOffset;
 
 uniform vec4 u_b0;
 uniform vec4 u_b1;
@@ -40,7 +37,7 @@ float smin(float a, float b, float k) {
     return mix(b, a, h) - k * h * (1.0 - h);
 }
 
-void evalBubble(vec2 px, vec4 b, float localIdx, inout float dGreen, inout float dRed, inout vec3 fillOut, inout float hasFill) {
+void evalBubble(vec2 px, vec4 b, inout float dGreen, inout float dRed, inout vec3 fillOut, inout float hasFill) {
     float meta = b.w;
     if (meta == 0.0) return;
 
@@ -48,11 +45,12 @@ void evalBubble(vec2 px, vec4 b, float localIdx, inout float dGreen, inout float
     float maxReach = b.z + 24.0;
     if (roughDelta.x > maxReach || roughDelta.y > maxReach) return;
 
-    float fi = u_batchOffset + localIdx;
     bool isPos = meta > 0.0;
     float absMeta = abs(meta);
-    float motion = clamp(floor(absMeta / 10000.0) / 100.0, 0.0, 1.0);
-    float flipTime = mod(absMeta, 10000.0) - 11.0;
+    float fi = floor(absMeta / 200000.0);
+    float rem = mod(absMeta, 200000.0);
+    float motion = clamp(floor(rem / 1500.0) / 100.0, 0.0, 1.0);
+    float flipTime = mod(rem, 1500.0) - 11.0;
 
     vec2 pos = b.xy;
     float r = b.z;
@@ -135,15 +133,15 @@ void main() {
     vec3 fillOut = vec3(0.0);
     float hasFill = 0.0;
 
-    evalBubble(px, u_b0, 0.0, dGreen, dRed, fillOut, hasFill);
-    evalBubble(px, u_b1, 1.0, dGreen, dRed, fillOut, hasFill);
-    evalBubble(px, u_b2, 2.0, dGreen, dRed, fillOut, hasFill);
-    evalBubble(px, u_b3, 3.0, dGreen, dRed, fillOut, hasFill);
-    evalBubble(px, u_b4, 4.0, dGreen, dRed, fillOut, hasFill);
-    evalBubble(px, u_b5, 5.0, dGreen, dRed, fillOut, hasFill);
-    evalBubble(px, u_b6, 6.0, dGreen, dRed, fillOut, hasFill);
-    evalBubble(px, u_b7, 7.0, dGreen, dRed, fillOut, hasFill);
-    evalBubble(px, u_b8, 8.0, dGreen, dRed, fillOut, hasFill);
+    evalBubble(px, u_b0, dGreen, dRed, fillOut, hasFill);
+    evalBubble(px, u_b1, dGreen, dRed, fillOut, hasFill);
+    evalBubble(px, u_b2, dGreen, dRed, fillOut, hasFill);
+    evalBubble(px, u_b3, dGreen, dRed, fillOut, hasFill);
+    evalBubble(px, u_b4, dGreen, dRed, fillOut, hasFill);
+    evalBubble(px, u_b5, dGreen, dRed, fillOut, hasFill);
+    evalBubble(px, u_b6, dGreen, dRed, fillOut, hasFill);
+    evalBubble(px, u_b7, dGreen, dRed, fillOut, hasFill);
+    evalBubble(px, u_b8, dGreen, dRed, fillOut, hasFill);
 
     float d = min(dGreen, dRed);
     if (d > 1.0) {
@@ -152,8 +150,9 @@ void main() {
     }
 
     bool isGreen = dGreen < dRed;
-    vec3 baseFill = hasFill > 0.5 ? fillOut : (isGreen ? u_greenFill.rgb : u_redFill.rgb);
-    vec3 rimTint = isGreen ? u_greenRim.rgb : u_redRim.rgb;
+    vec3 pureFill = isGreen ? u_greenFill.rgb : u_redFill.rgb;
+    vec3 baseFill = hasFill > 0.5 ? fillOut : pureFill;
+    vec3 rimTint = pureFill * 1.45 + 0.12;
 
     float borderWidth = 2.0;
     float innerEdge = -borderWidth;
