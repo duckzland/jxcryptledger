@@ -43,7 +43,8 @@ flutter:
   uses-material-design: true
 
   shaders:
-    - shaders/pixelated_bg.frag
+    - shaders/pixelated.frag
+    - shaders/aurora.frag
 
   fonts:
     - family: Inter

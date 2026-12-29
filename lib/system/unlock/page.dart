@@ -9,7 +9,7 @@ import '../../ipc/client.dart';
 import '../../ipc/mixins/broadcaster.dart';
 import '../../ipc/protocol/event.dart';
 import '../../ipc/server.dart';
-import '../../widgets/backgrounds/gridorbs.dart';
+import '../../widgets/backgrounds/aurora.dart';
 import '../../widgets/buttons/action.dart';
 import '../../widgets/context_menu.dart';
 import '../../widgets/header.dart';
@@ -76,7 +76,8 @@ class _SystemUnlockPageState extends State<SystemUnlockPage> with IpcMixinsBroad
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: WidgetsBackgroundsGridOrbs(
+      body: WidgetsBackgroundsAuroraGrid(
+        animate: !_isProcessing,
         child: Stack(
           children: [
             Center(
