@@ -9,6 +9,7 @@ out vec4 fragColor;
 
 const float RADIUS = 8.0;
 const float HALF_BORDER = 0.5;
+const float LIGHT_STRENGTH = 0.7;
 
 float hash21(vec2 p) {
     p = fract(p * vec2(234.34, 435.345));
@@ -37,19 +38,20 @@ void main() {
     float brDist = length(size - px);
 
     float tlGlow = pow(clamp(1.0 - tlDist / 190.0, 0.0, 1.0), 1.6);
-    float brGlow = pow(clamp(1.0 - brDist / 190.0, 0.0, 1.0), 1.6);
+    float brGlow = pow(clamp(1.0 - brDist / 190.0, 0.0, 1.0), 1.6) * 0.68;
     float cornerGlow = max(tlGlow, brGlow);
 
     float tlBorderGlow = pow(clamp(1.0 - tlDist / 145.0, 0.0, 1.0), 1.5);
-    float brBorderGlow = pow(clamp(1.0 - brDist / 145.0, 0.0, 1.0), 1.5);
+    float brBorderGlow = pow(clamp(1.0 - brDist / 145.0, 0.0, 1.0), 1.5) * 0.68;
     float borderCornerGlow = max(tlBorderGlow, brBorderGlow);
 
-    vec3 fillCol = u_tintColor.rgb + vec3(0.025, 0.088, 0.175) * cornerGlow;
+    vec3 fillCol = u_tintColor.rgb + vec3(0.025, 0.088, 0.175) * (cornerGlow * LIGHT_STRENGTH);
     fillCol += (hash21(floor(px)) - 0.5) * 0.015;
     vec4 v4FillColor = vec4(fillCol, u_tintColor.a);
 
     vec3 blueBorderTint = u_borderColor.rgb * 1.12 + vec3(0.11, 0.28, 0.38);
-    vec3 borderCol = mix(u_borderColor.rgb, blueBorderTint, borderCornerGlow * 0.78);
+    vec3 borderCol = mix(u_borderColor.rgb, blueBorderTint, clamp(borderCornerGlow * 0.78 * LIGHT_STRENGTH, 0.0, 1.0));
+
     vec4 v4FromColor = vec4(borderCol, u_borderColor.a);
     vec4 v4ToColor = vec4(0.0);
 
