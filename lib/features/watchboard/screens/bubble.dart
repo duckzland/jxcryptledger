@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/content.dart';
@@ -138,17 +139,18 @@ class _WatchboardScreensBubbleState extends State<WatchboardScreensBubble>
     super.dispose();
   }
 
-  void _updateHover(Offset localPos) {
-    _targetPointer = localPos;
+  void _updateHover(PointerHoverEvent event) {
+    final ps = event.localPosition;
+    _targetPointer = ps;
     int? hit;
     for (int i = 0; i < bubbles.length; i++) {
-      final slot = bubbles[i];
-      if (!slot.showPercentage) break;
-      final dx = localPos.dx - slot.x;
-      final dy = localPos.dy - slot.y;
-      final r = slot.diameter * 0.5;
+      final sx = bubbles[i];
+      if (!sx.showPercentage) break;
+      final dx = ps.dx - sx.x;
+      final dy = ps.dy - sx.y;
+      final r = sx.diameter * 0.5;
       if ((dx * dx + dy * dy) <= (r * r)) {
-        hit = slot.index;
+        hit = sx.index;
         break;
       }
     }
@@ -197,7 +199,7 @@ class _WatchboardScreensBubbleState extends State<WatchboardScreensBubble>
 
             return MouseRegion(
               opaque: false,
-              onHover: (event) => _updateHover(event.localPosition),
+              onHover: _updateHover,
               onExit: (_) {
                 _targetPointer = null;
                 if (_hoveredIndex != null) {
@@ -252,7 +254,7 @@ class _WatchboardScreensBubbleState extends State<WatchboardScreensBubble>
     );
   }
 
-  static double _round2(double v) => (v * 100.0).roundToDouble() * 0.01;
+  double _round2(double v) => (v * 100.0).roundToDouble() * 0.01;
 
   void _generateSlots(Size currentSize) {
     if (txs.isEmpty || currentSize == Size.zero) return;
