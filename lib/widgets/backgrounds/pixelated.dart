@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:jxledger/app/shader.dart';
 import 'package:material_ui/material_ui.dart';
 
 class WidgetsBackgroundsPixelated extends StatefulWidget {
@@ -20,16 +21,6 @@ class WidgetsBackgroundsPixelated extends StatefulWidget {
     this.duration = const Duration(milliseconds: 800),
   });
 
-  static ui.FragmentProgram? _program;
-  static Future<void>? _loading;
-
-  static Future<void> warmUp() {
-    if (_program != null) return Future.value();
-    return _loading ??= ui.FragmentProgram.fromAsset('shaders/pixelated.frag').then((p) {
-      _program = p;
-    });
-  }
-
   @override
   State<WidgetsBackgroundsPixelated> createState() => _WidgetsBackgroundsPixelatedState();
 }
@@ -41,22 +32,15 @@ class _WidgetsBackgroundsPixelatedState extends State<WidgetsBackgroundsPixelate
   @override
   void initState() {
     super.initState();
-    _ensureShader();
-  }
 
-  void _ensureShader() {
-    final prog = WidgetsBackgroundsPixelated._program;
-    if (prog != null) {
-      _shader ??= prog.fragmentShader();
-    } else {
-      WidgetsBackgroundsPixelated.warmUp().then((_) {
+    _shader = AppShaders.get(
+      'shaders/pixelated.frag',
+      onLoaded: (p) {
         if (mounted && _shader == null) {
-          setState(() {
-            _shader = WidgetsBackgroundsPixelated._program?.fragmentShader();
-          });
+          setState(() => _shader = p.fragmentShader());
         }
-      });
-    }
+      },
+    )?.fragmentShader();
   }
 
   @override

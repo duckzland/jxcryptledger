@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:jxledger/app/shader.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/theme.dart';
@@ -20,22 +21,6 @@ class WidgetsPanel extends StatefulWidget {
     this.frosted = true,
   });
 
-  static ui.FragmentProgram? _program;
-  static Future<void>? _loading;
-  static bool _failed = false;
-
-  static Future<void> warmUp() {
-    if (_program != null || _failed) return Future.value();
-    return _loading ??= ui.FragmentProgram.fromAsset('shaders/frosted.frag')
-        .then((p) {
-          _program = p;
-        })
-        .catchError((_) {
-          _failed = true;
-          _loading = null;
-        });
-  }
-
   @override
   State<WidgetsPanel> createState() => _WidgetsPanelState();
 }
@@ -47,30 +32,14 @@ class _WidgetsPanelState extends State<WidgetsPanel> {
   void initState() {
     super.initState();
     if (widget.frosted) {
-      _ensureShader();
-    }
-  }
-
-  @override
-  void didUpdateWidget(covariant WidgetsPanel oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.frosted && _shader == null) {
-      _ensureShader();
-    }
-  }
-
-  void _ensureShader() {
-    final prog = WidgetsPanel._program;
-    if (prog != null) {
-      _shader ??= prog.fragmentShader();
-    } else {
-      WidgetsPanel.warmUp().then((_) {
-        if (mounted && _shader == null && WidgetsPanel._program != null) {
-          setState(() {
-            _shader = WidgetsPanel._program!.fragmentShader();
-          });
-        }
-      });
+      _shader = AppShaders.get(
+        'shaders/frosted.frag',
+        onLoaded: (p) {
+          if (mounted && _shader == null) {
+            setState(() => _shader = p.fragmentShader());
+          }
+        },
+      )?.fragmentShader();
     }
   }
 

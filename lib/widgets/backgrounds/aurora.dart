@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/shader.dart';
 import '../../app/theme.dart';
 
 class WidgetsBackgroundsAuroraGrid extends StatefulWidget {
@@ -21,16 +22,6 @@ class WidgetsBackgroundsAuroraGrid extends StatefulWidget {
     this.targetFps = 24,
   });
 
-  static ui.FragmentProgram? _program;
-  static Future<void>? _loading;
-
-  static Future<void> warmUp() {
-    if (_program != null) return Future.value();
-    return _loading ??= ui.FragmentProgram.fromAsset('shaders/aurora.frag').then((p) {
-      _program = p;
-    });
-  }
-
   @override
   State<WidgetsBackgroundsAuroraGrid> createState() => _WidgetsBackgroundsAuroraGridState();
 }
@@ -44,18 +35,14 @@ class _WidgetsBackgroundsAuroraGridState extends State<WidgetsBackgroundsAuroraG
   @override
   void initState() {
     super.initState();
-    final prog = WidgetsBackgroundsAuroraGrid._program;
-    if (prog != null) {
-      _shader = prog.fragmentShader();
-    } else {
-      WidgetsBackgroundsAuroraGrid.warmUp().then((_) {
+    _shader = AppShaders.get(
+      'shaders/aurora.frag',
+      onLoaded: (p) {
         if (mounted && _shader == null) {
-          setState(() {
-            _shader = WidgetsBackgroundsAuroraGrid._program?.fragmentShader();
-          });
+          setState(() => _shader = p.fragmentShader());
         }
-      });
-    }
+      },
+    )?.fragmentShader();
 
     if (widget.animate) {
       _startTicker();
