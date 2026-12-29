@@ -1,7 +1,8 @@
 import 'dart:ui' as ui;
 
-import 'package:jxledger/app/shaders.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../app/shaders.dart';
 
 class WidgetsBackgroundsPixelated extends StatefulWidget {
   final Color color;
@@ -60,16 +61,16 @@ class _WidgetsBackgroundsPixelatedState extends State<WidgetsBackgroundsPixelate
 
   @override
   Widget build(BuildContext context) {
-    final shader = _shader;
-    if (shader == null) return widget.child;
+    if (_shader == null) return widget.child;
 
+    final shader = _shader;
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final previousColor = _previousColor;
 
     if (previousColor == null) {
       return CustomPaint(
-        painter: _PixelatedShaderPainter(
-          shader: shader,
+        painter: _WidgetsBackgroundsPixelatedPainter(
+          shader: shader!,
           sizeScale: dpr,
           radius: widget.radius,
           progress: 1.0,
@@ -94,8 +95,8 @@ class _WidgetsBackgroundsPixelatedState extends State<WidgetsBackgroundsPixelate
       },
       builder: (context, progress, child) {
         return CustomPaint(
-          painter: _PixelatedShaderPainter(
-            shader: shader,
+          painter: _WidgetsBackgroundsPixelatedPainter(
+            shader: shader!,
             sizeScale: dpr,
             radius: widget.radius,
             progress: progress,
@@ -112,7 +113,7 @@ class _WidgetsBackgroundsPixelatedState extends State<WidgetsBackgroundsPixelate
   }
 }
 
-class _PixelatedShaderPainter extends CustomPainter {
+class _WidgetsBackgroundsPixelatedPainter extends CustomPainter {
   final ui.FragmentShader shader;
   final double sizeScale;
   final double radius;
@@ -122,7 +123,7 @@ class _PixelatedShaderPainter extends CustomPainter {
   final Color borderColor;
   final double borderWidth;
 
-  const _PixelatedShaderPainter({
+  const _WidgetsBackgroundsPixelatedPainter({
     required this.shader,
     required this.sizeScale,
     required this.radius,
@@ -159,7 +160,7 @@ class _PixelatedShaderPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _PixelatedShaderPainter oldDelegate) =>
+  bool shouldRepaint(covariant _WidgetsBackgroundsPixelatedPainter oldDelegate) =>
       progress != oldDelegate.progress ||
       prevColor != oldDelegate.prevColor ||
       nextColor != oldDelegate.nextColor ||
