@@ -4,8 +4,6 @@
 uniform vec2 u_size;
 uniform float u_time;
 uniform vec4 u_bgColor;
-uniform vec4 u_primaryColor;
-uniform vec4 u_secondaryColor;
 uniform vec4 u_gridColor;
 
 out vec4 fragColor;
@@ -16,6 +14,20 @@ float hash21(vec2 p) {
     return fract(p.x * p.y);
 }
 
+vec3 paletteColor(int idx) {
+    if (idx == 0) return vec3(0.000, 0.533, 0.859);
+    if (idx == 1) return vec3(0.000, 0.839, 0.584);
+    if (idx == 2) return vec3(0.298, 0.475, 0.686);
+    return vec3(0.604, 0.518, 0.722);
+}
+
+vec3 samplePalette(float t) {
+    float idx = mod(t, 4.0);
+    int i0 = int(floor(idx));
+    int i1 = int(mod(float(i0 + 1), 4.0));
+    return mix(paletteColor(i0), paletteColor(i1), smoothstep(0.0, 1.0, fract(idx)));
+}
+
 void main() {
     vec2 size = max(u_size, vec2(1.0));
     vec2 px = FlutterFragCoord().xy;
@@ -24,23 +36,26 @@ void main() {
     vec3 col = u_bgColor.rgb;
 
     vec2 orb1Pos = vec2(
-        0.12 + 0.08 * sin(u_time * 0.35),
-        0.15 + 0.07 * cos(u_time * 0.28)
+        0.15 + 0.10 * sin(u_time * 0.35),
+        0.18 + 0.08 * cos(u_time * 0.28)
     ) * size;
     vec2 orb2Pos = vec2(
-        0.88 + 0.08 * cos(u_time * 0.31),
-        0.85 + 0.07 * sin(u_time * 0.25)
+        0.85 + 0.09 * cos(u_time * 0.31),
+        0.82 + 0.08 * sin(u_time * 0.25)
+    ) * size;
+    vec2 orb3Pos = vec2(
+        0.52 + 0.15 * sin(u_time * 0.22 + 1.4),
+        0.38 + 0.12 * cos(u_time * 0.26 + 0.8)
     ) * size;
 
     float maxDim = max(size.x, size.y);
-    float d1 = length(px - orb1Pos) / (maxDim * 0.55);
-    float d2 = length(px - orb2Pos) / (maxDim * 0.55);
+    float glow1 = pow(clamp(1.0 - length(px - orb1Pos) / (maxDim * 0.55), 0.0, 1.0), 2.1) * 0.22;
+    float glow2 = pow(clamp(1.0 - length(px - orb2Pos) / (maxDim * 0.52), 0.0, 1.0), 2.2) * 0.16;
+    float glow3 = pow(clamp(1.0 - length(px - orb3Pos) / (maxDim * 0.48), 0.0, 1.0), 2.3) * 0.14;
 
-    float glow1 = pow(clamp(1.0 - d1, 0.0, 1.0), 2.2) * 0.22;
-    float glow2 = pow(clamp(1.0 - d2, 0.0, 1.0), 2.2) * 0.20;
-
-    col += u_primaryColor.rgb * glow1;
-    col += u_secondaryColor.rgb * glow2;
+    col += paletteColor(0) * glow1;
+    col += paletteColor(1) * glow2;
+    col += paletteColor(3) * glow3;
 
     float spacing = 36.0;
     vec2 wave = vec2(
@@ -53,18 +68,28 @@ void main() {
     vec2 distToLine = min(f, 1.0 - f) * spacing;
     float lineMask = 1.0 - smoothstep(0.0, 1.35, min(distToLine.x, distToLine.y));
 
-    float edgeFade = smoothstep(0.0, 0.15, uv.x) * smoothstep(1.0, 0.85, uv.x) *
-                     smoothstep(0.0, 0.15, uv.y) * smoothstep(1.0, 0.85, uv.y);
+    float edgeFade = smoothstep(0.0, 0.14, uv.x) * smoothstep(1.0, 0.86, uv.x) *
+                     smoothstep(0.0, 0.14, uv.y) * smoothstep(1.0, 0.86, uv.y);
 
-    col = mix(col, u_gridColor.rgb, lineMask * 0.22 * edgeFade);
+    float sweep = (uv.x * 2.5 - uv.y * 2.0) + u_time * 0.35;
+    vec3 dynamicGridCol = mix(u_gridColor.rgb, samplePalette(sweep), 0.24);
+
+    col = mix(col, dynamicGridCol, lineMask * 0.25 * edgeFade);
 
     vec2 nearestNode = floor(gridCoord + 0.5);
     float nodeDist = length((gridCoord - nearestNode) * spacing);
     float seed = hash21(nearestNode);
-    float pulse = pow(max(0.0, sin(u_time * 1.4 + seed * 6.2831)), 10.0);
-    float nodeDot = (1.0 - smoothstep(1.0, 3.2, nodeDist)) * pulse * edgeFade;
+    float seed2 = hash21(nearestNode + vec2(17.3, 29.1));
 
-    col += mix(u_primaryColor.rgb, u_secondaryColor.rgb, seed) * nodeDot * 0.65;
+    float pulse = pow(max(0.0, sin(u_time * 1.5 + seed * 6.2831)), 8.0);
+    float coreDot = 1.0 - smoothstep(0.9, 2.4, nodeDist);
+    float haloDot = (1.0 - smoothstep(1.5, 6.5, nodeDist)) * 0.42;
+    float nodeIntensity = (coreDot + haloDot) * pulse * edgeFade;
+
+    int colorIndex = int(floor(mod(seed2 * 4.0, 4.0)));
+    vec3 dotColor = paletteColor(colorIndex);
+
+    col += dotColor * nodeIntensity * 0.82;
 
     float dither = (hash21(px + fract(u_time)) - 0.5) / 255.0;
     col += dither;

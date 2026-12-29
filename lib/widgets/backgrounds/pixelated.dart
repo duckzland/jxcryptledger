@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 class WidgetsBackgroundsPixelated extends StatefulWidget {
   final Color color;
+  final Color borderColor;
+  final double borderWidth;
   final double radius;
   final Duration duration;
   final Widget child;
@@ -11,9 +13,11 @@ class WidgetsBackgroundsPixelated extends StatefulWidget {
   const WidgetsBackgroundsPixelated({
     super.key,
     required this.color,
+    required this.child,
+    this.borderColor = Colors.transparent,
+    this.borderWidth = 1.0,
     this.radius = 6.0,
     this.duration = const Duration(milliseconds: 800),
-    required this.child,
   });
 
   static ui.FragmentProgram? _program;
@@ -72,12 +76,24 @@ class _WidgetsBackgroundsPixelatedState extends State<WidgetsBackgroundsPixelate
 
   @override
   Widget build(BuildContext context) {
-    final previousColor = _previousColor;
-    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final shader = _shader;
+    if (shader == null) return widget.child;
 
-    if (previousColor == null || _shader == null) {
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final previousColor = _previousColor;
+
+    if (previousColor == null) {
       return CustomPaint(
-        painter: _SolidRoundedPainter(color: widget.color, radius: widget.radius),
+        painter: _PixelatedShaderPainter(
+          shader: shader,
+          sizeScale: dpr,
+          radius: widget.radius,
+          progress: 1.0,
+          prevColor: widget.color,
+          nextColor: widget.color,
+          borderColor: widget.borderColor,
+          borderWidth: widget.borderWidth,
+        ),
         child: widget.child,
       );
     }
@@ -95,12 +111,14 @@ class _WidgetsBackgroundsPixelatedState extends State<WidgetsBackgroundsPixelate
       builder: (context, progress, child) {
         return CustomPaint(
           painter: _PixelatedShaderPainter(
-            shader: _shader!,
+            shader: shader,
             sizeScale: dpr,
             radius: widget.radius,
             progress: progress,
             prevColor: previousColor,
             nextColor: widget.color,
+            borderColor: widget.borderColor,
+            borderWidth: widget.borderWidth,
           ),
           child: child,
         );
@@ -110,26 +128,6 @@ class _WidgetsBackgroundsPixelatedState extends State<WidgetsBackgroundsPixelate
   }
 }
 
-class _SolidRoundedPainter extends CustomPainter {
-  final Color color;
-  final double radius;
-
-  const _SolidRoundedPainter({required this.color, required this.radius});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = color;
-    if (radius > 0) {
-      canvas.drawRRect(RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)), paint);
-    } else {
-      canvas.drawRect(Offset.zero & size, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _SolidRoundedPainter oldDelegate) => color != oldDelegate.color || radius != oldDelegate.radius;
-}
-
 class _PixelatedShaderPainter extends CustomPainter {
   final ui.FragmentShader shader;
   final double sizeScale;
@@ -137,6 +135,8 @@ class _PixelatedShaderPainter extends CustomPainter {
   final double progress;
   final Color prevColor;
   final Color nextColor;
+  final Color borderColor;
+  final double borderWidth;
 
   const _PixelatedShaderPainter({
     required this.shader,
@@ -145,6 +145,8 @@ class _PixelatedShaderPainter extends CustomPainter {
     required this.progress,
     required this.prevColor,
     required this.nextColor,
+    required this.borderColor,
+    required this.borderWidth,
   });
 
   @override
@@ -162,7 +164,12 @@ class _PixelatedShaderPainter extends CustomPainter {
       ..setFloat(9, nextColor.r)
       ..setFloat(10, nextColor.g)
       ..setFloat(11, nextColor.b)
-      ..setFloat(12, nextColor.a);
+      ..setFloat(12, nextColor.a)
+      ..setFloat(13, borderColor.r)
+      ..setFloat(14, borderColor.g)
+      ..setFloat(15, borderColor.b)
+      ..setFloat(16, borderColor.a)
+      ..setFloat(17, borderWidth);
 
     canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
   }
@@ -172,6 +179,8 @@ class _PixelatedShaderPainter extends CustomPainter {
       progress != oldDelegate.progress ||
       prevColor != oldDelegate.prevColor ||
       nextColor != oldDelegate.nextColor ||
+      borderColor != oldDelegate.borderColor ||
+      borderWidth != oldDelegate.borderWidth ||
       radius != oldDelegate.radius ||
       sizeScale != oldDelegate.sizeScale;
 }

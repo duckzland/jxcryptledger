@@ -8,8 +8,6 @@ import '../../app/theme.dart';
 class WidgetsBackgroundsAuroraGrid extends StatefulWidget {
   final Widget child;
   final Color backgroundColor;
-  final Color primaryGlowColor;
-  final Color secondaryGlowColor;
   final Color gridColor;
   final bool animate;
   final int targetFps;
@@ -18,8 +16,6 @@ class WidgetsBackgroundsAuroraGrid extends StatefulWidget {
     super.key,
     required this.child,
     this.backgroundColor = AppTheme.background,
-    this.primaryGlowColor = AppTheme.primary,
-    this.secondaryGlowColor = AppTheme.primary,
     this.gridColor = AppTheme.separator,
     this.animate = true,
     this.targetFps = 24,
@@ -105,7 +101,7 @@ class _WidgetsBackgroundsAuroraGridState extends State<WidgetsBackgroundsAuroraG
   Widget build(BuildContext context) {
     final shader = _shader;
 
-    return Container(
+    return ColoredBox(
       color: widget.backgroundColor,
       child: Stack(
         fit: StackFit.expand,
@@ -119,8 +115,6 @@ class _WidgetsBackgroundsAuroraGridState extends State<WidgetsBackgroundsAuroraG
                     shader: shader,
                     timeNotifier: _timeNotifier,
                     bgColor: widget.backgroundColor,
-                    primaryColor: widget.primaryGlowColor,
-                    secondaryColor: widget.secondaryGlowColor,
                     gridColor: widget.gridColor,
                   ),
                 ),
@@ -137,18 +131,10 @@ class _AuroraGridPainter extends CustomPainter {
   final ui.FragmentShader shader;
   final ValueNotifier<double> timeNotifier;
   final Color bgColor;
-  final Color primaryColor;
-  final Color secondaryColor;
   final Color gridColor;
 
-  _AuroraGridPainter({
-    required this.shader,
-    required this.timeNotifier,
-    required this.bgColor,
-    required this.primaryColor,
-    required this.secondaryColor,
-    required this.gridColor,
-  }) : super(repaint: timeNotifier);
+  _AuroraGridPainter({required this.shader, required this.timeNotifier, required this.bgColor, required this.gridColor})
+    : super(repaint: timeNotifier);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -160,26 +146,14 @@ class _AuroraGridPainter extends CustomPainter {
       ..setFloat(4, bgColor.g)
       ..setFloat(5, bgColor.b)
       ..setFloat(6, bgColor.a)
-      ..setFloat(7, primaryColor.r)
-      ..setFloat(8, primaryColor.g)
-      ..setFloat(9, primaryColor.b)
-      ..setFloat(10, primaryColor.a)
-      ..setFloat(11, secondaryColor.r)
-      ..setFloat(12, secondaryColor.g)
-      ..setFloat(13, secondaryColor.b)
-      ..setFloat(14, secondaryColor.a)
-      ..setFloat(15, gridColor.r)
-      ..setFloat(16, gridColor.g)
-      ..setFloat(17, gridColor.b)
-      ..setFloat(18, gridColor.a);
+      ..setFloat(7, gridColor.r)
+      ..setFloat(8, gridColor.g)
+      ..setFloat(9, gridColor.b)
+      ..setFloat(10, gridColor.a);
 
     canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
   }
 
   @override
-  bool shouldRepaint(covariant _AuroraGridPainter oldDelegate) =>
-      bgColor != oldDelegate.bgColor ||
-      primaryColor != oldDelegate.primaryColor ||
-      secondaryColor != oldDelegate.secondaryColor ||
-      gridColor != oldDelegate.gridColor;
+  bool shouldRepaint(covariant _AuroraGridPainter oldDelegate) => bgColor != oldDelegate.bgColor || gridColor != oldDelegate.gridColor;
 }

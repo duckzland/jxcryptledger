@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme.dart';
 import '../../../core/locator.dart';
 import '../../../widgets/numbers/flow.dart';
-import '../../../widgets/panel.dart';
 import '../../../widgets/backgrounds/pixelated.dart';
 import '../../../widgets/text/selectable.dart';
 import 'controller.dart';
@@ -52,40 +51,36 @@ class _TickersDisplayState extends State<TickersDisplay> {
 
     _currentValue = tix.value;
 
-    final content = WidgetsPanel(
-      padding: const EdgeInsets.all(0),
-      background: Colors.transparent,
+    final content = WidgetsBackgroundsPixelated(
+      color: targetColor,
       borderColor: AppTheme.background,
-      child: WidgetsBackgroundsPixelated(
-        color: targetColor,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: tix.getContent() != ""
-              ? [
-                  WidgetsTextSelectable(
-                    tix.getTitle(),
-                    softWrap: false,
-                    overflow: TextOverflow.visible,
-                    style: const TextStyle(fontSize: 10, height: 1.3, fontWeight: FontWeight.w400),
-                    selectable: !widget.isDragging,
-                  ),
-                  WidgetsNumbersFlow(
-                    begin: currentValue != null ? oldContent : null,
-                    end: tix.formatValue(_currentValue ?? ""),
-                    style: const TextStyle(fontSize: 18, height: 1.2, fontWeight: FontWeight.w600),
-                    selectable: !widget.isDragging,
-                  ),
-                ]
-              : [
-                  Text(
-                    "Loading...",
-                    softWrap: false,
-                    overflow: TextOverflow.visible,
-                    style: const TextStyle(fontSize: 10, height: 1.4, fontWeight: FontWeight.w600),
-                  ),
-                ],
-        ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: tix.getContent() != ""
+            ? [
+                WidgetsTextSelectable(
+                  tix.getTitle(),
+                  softWrap: false,
+                  overflow: TextOverflow.visible,
+                  style: const TextStyle(fontSize: 10, height: 1.3, fontWeight: FontWeight.w400),
+                  selectable: !widget.isDragging,
+                ),
+                WidgetsNumbersFlow(
+                  begin: currentValue != null ? oldContent : null,
+                  end: tix.formatValue(_currentValue ?? ""),
+                  style: const TextStyle(fontSize: 18, height: 1.2, fontWeight: FontWeight.w600),
+                  selectable: !widget.isDragging,
+                ),
+              ]
+            : [
+                Text(
+                  "Loading...",
+                  softWrap: false,
+                  overflow: TextOverflow.visible,
+                  style: const TextStyle(fontSize: 10, height: 1.4, fontWeight: FontWeight.w600),
+                ),
+              ],
       ),
     );
 

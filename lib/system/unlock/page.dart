@@ -10,6 +10,7 @@ import '../../ipc/mixins/broadcaster.dart';
 import '../../ipc/protocol/event.dart';
 import '../../ipc/server.dart';
 import '../../widgets/backgrounds/aurora.dart';
+import '../../widgets/backgrounds/pixelated.dart';
 import '../../widgets/buttons/action.dart';
 import '../../widgets/context_menu.dart';
 import '../../widgets/header.dart';
@@ -48,6 +49,9 @@ class _SystemUnlockPageState extends State<SystemUnlockPage> with IpcMixinsBroad
     _confirm.addListener(_updateState);
     controller.init();
     broadcasterListen();
+
+    // Prevent black flickering
+    WidgetsBackgroundsPixelated.warmUp();
   }
 
   @override

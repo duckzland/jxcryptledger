@@ -4,7 +4,6 @@ import '../../../app/theme.dart';
 import '../../../core/decimal.dart';
 import '../../../core/locator.dart';
 import '../../../widgets/numbers/flow.dart';
-import '../../../widgets/panel.dart';
 import '../../../widgets/backgrounds/pixelated.dart';
 import '../../../widgets/text/selectable.dart';
 import '../../cryptos/controller.dart';
@@ -69,23 +68,12 @@ class _PanelsDisplayState extends State<PanelsDisplay> {
 
     final targetColor = _resolveBackground();
 
-    final content = WidgetsPanel(
-      padding: EdgeInsets.zero,
-      background: Colors.transparent,
+    final content = WidgetsBackgroundsPixelated(
+      color: targetColor,
       borderColor: AppTheme.background,
-      child: WidgetsBackgroundsPixelated(
-        color: targetColor,
-        child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(horizontal: 8, vertical: 8),
-          child: SizedBox(
-            width: double.infinity,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: _buildText(),
-            ),
-          ),
-        ),
+      child: SizedBox(
+        width: double.infinity,
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.center, children: _buildText()),
       ),
     );
 
@@ -155,12 +143,6 @@ class _PanelsDisplayState extends State<PanelsDisplay> {
     final fromText = "${tix.srAmount.toStringFormatted()} $sourceSymbol to $targetSymbol";
     final toText = "$tv $targetSymbol";
 
-    final fromStyle = TextStyle(height: 1.2, fontWeight: FontWeight.w600);
-    final toStyle = TextStyle(height: 1.3, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()]);
-
-    final fromFontSize = fromText.length > 30 ? 12.0 : 13.0;
-    final toFontSize = toText.length > 18 ? 22.0 : 25.0;
-
     final rate = _rate;
     _rate = tix.oldRate;
 
@@ -168,31 +150,35 @@ class _PanelsDisplayState extends State<PanelsDisplay> {
         ? [
             WidgetsTextSelectable(
               fromText,
-              style: fromStyle.copyWith(fontSize: fromFontSize),
+              style: fromText.length > 30
+                  ? const TextStyle(height: 1.2, fontWeight: FontWeight.w600, fontSize: 12)
+                  : const TextStyle(height: 1.2, fontWeight: FontWeight.w600, fontSize: 13),
               selectable: !widget.isDragging,
             ),
             WidgetsNumbersFlow(
               begin: rate != null ? pv : null,
               end: tv,
               suffix: " $targetSymbol",
-              style: toStyle.copyWith(fontSize: toFontSize),
+              style: toText.length > 30
+                  ? const TextStyle(height: 1.3, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()], fontSize: 22)
+                  : const TextStyle(height: 1.3, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()], fontSize: 25),
               selectable: !widget.isDragging,
             ),
             WidgetsTextSelectable(
               "1 $sourceSymbol = $tr $targetSymbol",
-              style: TextStyle(height: 1.3, fontSize: 12, fontWeight: FontWeight.w400),
+              style: const TextStyle(height: 1.3, fontSize: 12, fontWeight: FontWeight.w400),
               selectable: !widget.isDragging,
             ),
             WidgetsTextSelectable(
               "1 $targetSymbol = $rtr $sourceSymbol",
-              style: TextStyle(height: 1.3, fontSize: 12, fontWeight: FontWeight.w400),
+              style: const TextStyle(height: 1.3, fontSize: 12, fontWeight: FontWeight.w400),
               selectable: !widget.isDragging,
             ),
           ]
         : [
             Text(
               tix.rate == CoreDecimal.fromInt(-9999) ? "Fetching new rate..." : "Loading...",
-              style: TextStyle(height: 1.2, fontSize: 13, fontWeight: FontWeight.w600),
+              style: const TextStyle(height: 1.2, fontSize: 13, fontWeight: FontWeight.w400),
             ),
           ];
 

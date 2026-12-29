@@ -8,7 +8,7 @@ import '../../../../widgets/backgrounds/pixelated.dart';
 import '../../../../widgets/text/selectable.dart';
 import '../model.dart';
 
-class WatchboardsMarketsWidgetsBubble extends StatefulWidget {
+class WatchboardsMarketsWidgetsBubble extends StatelessWidget {
   final MarketsModel tx;
   final double x;
   final double y;
@@ -27,45 +27,27 @@ class WatchboardsMarketsWidgetsBubble extends StatefulWidget {
   });
 
   @override
-  State<WatchboardsMarketsWidgetsBubble> createState() => _WatchboardsMarketsWidgetsBubbleState();
-}
-
-class _WatchboardsMarketsWidgetsBubbleState extends State<WatchboardsMarketsWidgetsBubble> {
-  @override
-  void didUpdateWidget(covariant WatchboardsMarketsWidgetsBubble oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.x != widget.x ||
-        oldWidget.y != widget.y ||
-        oldWidget.radius != widget.radius ||
-        oldWidget.value != widget.value ||
-        oldWidget.text != widget.text ||
-        oldWidget.tx.symbol != widget.tx.symbol) {
-      setState(() {});
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    double diameter = widget.radius * 2;
-    double left = widget.x - widget.radius;
-    double top = widget.y - widget.radius;
+    double diameter = radius * 2;
+    double left = x - radius;
+    double top = y - radius;
 
-    final currentColor = widget.value >= CoreDecimal.zero ? AppTheme.green : AppTheme.red;
-    final fontSizeSymbol = (widget.radius * 0.36).clamp(8.0, 50.0);
-    final fontSizePercent = (widget.radius * 0.28).clamp(8.0, 16.0);
-    final showPercentage = widget.radius > 30.0;
+    final currentColor = value >= CoreDecimal.zero ? AppTheme.green : AppTheme.red;
+    final fontSizeSymbol = (radius * 0.36).clamp(8.0, 50.0);
+    final fontSizePercent = (radius * 0.28).clamp(8.0, 16.0);
+    final showPercentage = radius > 30.0;
 
     final symbolStyle = TextStyle(color: AppTheme.text, fontSize: fontSizeSymbol, fontWeight: FontWeight.w600, height: 1);
     final percentStyle = TextStyle(color: AppTheme.text, fontSize: fontSizePercent, fontWeight: FontWeight.w400);
 
-    diameter += _calcExtraRadius(widget.value);
+    diameter += _calcExtraRadius(value);
 
-    if (widget.tx.symbol.length > 4) {
-      final textSize = measureText("#W${widget.tx.symbol}W#", symbolStyle);
+    if (tx.symbol.length > 4) {
+      final textSize = measureText("#W${tx.symbol}W#", symbolStyle);
       if (diameter < textSize.width) {
         diameter = textSize.width;
-        left = widget.x - (diameter / 2);
-        top = widget.y - (diameter / 2);
+        left = x - (diameter / 2);
+        top = y - (diameter / 2);
       }
     }
 
@@ -80,45 +62,32 @@ class _WatchboardsMarketsWidgetsBubbleState extends State<WatchboardsMarketsWidg
       top: top,
       width: diameter,
       height: diameter,
-      child: ClipOval(
-        child: WidgetsBackgroundsPixelated(
-          color: currentColor,
-          child: Container(
-            width: diameter,
-            height: diameter,
-            decoration: BoxDecoration(
-              color: Colors.transparent,
-              shape: BoxShape.circle,
-              border: Border.all(color: AppTheme.background, width: 3.0),
-            ),
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  (showPercentage)
-                      ? AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 200),
-                          transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
-                          child: WidgetsTextSelectable(
-                            widget.tx.symbol.toUpperCase(),
-                            key: ValueKey(widget.tx.symbol),
-                            maxLines: 1,
-                            textAlign: TextAlign.center,
-                            style: symbolStyle,
-                          ),
-                        )
-                      : WidgetsTextSelectable(widget.tx.symbol.toUpperCase(), maxLines: 1, textAlign: TextAlign.center, style: symbolStyle),
-
-                  if (showPercentage)
-                    WidgetsTextSelectable(
-                      "${widget.value >= CoreDecimal.zero ? '+' : ''}${widget.text}%",
-                      textAlign: TextAlign.center,
-                      style: percentStyle,
-                    ),
-                ],
-              ),
-            ),
+      child: WidgetsBackgroundsPixelated(
+        color: currentColor,
+        borderColor: AppTheme.background,
+        borderWidth: 3.0,
+        radius: diameter * 0.5,
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              (showPercentage)
+                  ? AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 200),
+                      transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
+                      child: WidgetsTextSelectable(
+                        tx.symbol.toUpperCase(),
+                        key: ValueKey(tx.symbol),
+                        maxLines: 1,
+                        textAlign: TextAlign.center,
+                        style: symbolStyle,
+                      ),
+                    )
+                  : WidgetsTextSelectable(tx.symbol.toUpperCase(), maxLines: 1, textAlign: TextAlign.center, style: symbolStyle),
+              if (showPercentage)
+                WidgetsTextSelectable("${value >= CoreDecimal.zero ? '+' : ''}$text%", textAlign: TextAlign.center, style: percentStyle),
+            ],
           ),
         ),
       ),
@@ -131,7 +100,9 @@ class _WatchboardsMarketsWidgetsBubbleState extends State<WatchboardsMarketsWidg
       textDirection: TextDirection.ltr,
     )..layout();
 
-    return painter.size;
+    final size = painter.size;
+    painter.dispose();
+    return size;
   }
 
   double _calcExtraRadius(CoreDecimal value) {
