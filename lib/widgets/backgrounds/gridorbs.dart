@@ -92,6 +92,6 @@ class _SubtleGridPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _SubtleGridPainter oldDelegate) {
-    return oldDelegate.spacing != spacing;
+    return oldDelegate.spacing != spacing || oldDelegate.color != color;
   }
 }

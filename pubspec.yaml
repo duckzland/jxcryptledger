@@ -42,6 +42,9 @@ flutter:
     - assets/app_icon.ico
   uses-material-design: true
 
+  shaders:
+    - shaders/pixelated_bg.frag
+
   fonts:
     - family: Inter
       fonts:

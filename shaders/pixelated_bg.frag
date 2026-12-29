@@ -1,0 +1,84 @@
+#version 460 core
+#include <flutter/runtime_effect.glsl>
+
+uniform vec2 u_size;
+uniform float u_scale;
+uniform float u_radius;
+uniform float u_progress;
+uniform vec4 u_prevColor;
+uniform vec4 u_nextColor;
+
+out vec4 fragColor;
+
+const float MIN_COLS = 4.0;
+const float MAX_COLS = 18.0;
+const float GLOW = 0.75;
+const vec4 CELL_COLOR = vec4(1.0, 0.95, 0.7, 1.0);
+
+float hash21(vec2 p) {
+    p = mod(p, 64.0);
+    vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+
+void main() {
+    vec2 panelSize = max(u_size, vec2(1.0));
+    vec2 localPx = FlutterFragCoord().xy;
+
+    float autoScale = max(u_scale, 1.0);
+    float radiusPx = u_radius;
+
+    vec2 halfSize = panelSize * 0.5;
+    float dist = length(max(abs(localPx - halfSize) - halfSize + radiusPx, 0.0)) - radiusPx;
+    float mask = 1.0 - smoothstep(-1.0, 1.0, dist);
+    if (mask <= 0.0) {
+        fragColor = vec4(0.0);
+        return;
+    }
+
+    if (u_progress >= 1.0 || panelSize.x <= 1.0 || panelSize.y <= 1.0) {
+        float a = u_nextColor.a * mask;
+        fragColor = vec4(u_nextColor.rgb * a, a);
+        return;
+    }
+
+    vec2 uv = clamp(localPx / panelSize, 0.0, 1.0);
+    float progress = u_progress;
+
+    float cols = clamp(floor(panelSize.x / (24.0 * autoScale) + 0.5), MIN_COLS, MAX_COLS);
+    float cellSize = panelSize.x / cols;
+    float rows = max(floor(panelSize.y / cellSize + 0.5), 2.0);
+
+    vec2 cellSizePx = panelSize / vec2(cols, rows);
+    vec2 cell = vec2(
+        min(floor(uv.x * cols), cols - 1.0),
+        min(floor(uv.y * rows), rows - 1.0)
+    );
+    vec2 f = fract(uv * vec2(cols, rows));
+
+    // Exact same sporadic pop-in hash as Go/Fyne
+    float born = 0.05 + hash21(cell + vec2(7.0, 13.0)) * 0.80;
+    float flashDur = 0.10;
+
+    float live = step(born, progress) * (1.0 - step(born + flashDur, progress));
+    float env = smoothstep(0.0, 0.04, progress) * (1.0 - smoothstep(0.94, 1.0, progress));
+
+    vec4 col = born <= progress ? u_nextColor : u_prevColor;
+
+    float age = clamp((progress - born) / 0.25, 0.0, 1.0);
+    col.rgb *= 1.0 + 0.35 * (1.0 - age) * step(born, progress) * env;
+
+    float borderPx = max(min(cellSizePx.x, cellSizePx.y) * 0.04, 1.0);
+    vec2 e = min(f, 1.0 - f) * cellSizePx;
+    float edge = clamp(borderPx - min(e.x, e.y), 0.0, 1.0);
+    col.rgb *= 1.0 - 0.25 * env * edge;
+
+    vec2 inner = abs(f - 0.5) * cellSizePx;
+    float minSide = min(cellSizePx.x, cellSizePx.y);
+    float sq = clamp(0.5 * minSide * 0.86 - max(inner.x, inner.y), 0.0, 1.0);
+    col.rgb = mix(col.rgb, mix(CELL_COLOR.rgb, col.rgb * 1.8, 0.25), GLOW * live * sq * env);
+
+    float outA = col.a * mask;
+    fragColor = vec4(col.rgb * outA, outA);
+}
