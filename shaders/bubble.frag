@@ -44,27 +44,37 @@ void evalBubble(vec2 px, vec4 b, float localIdx, inout float dGreen, inout float
     float meta = b.w;
     if (meta == 0.0) return;
 
+    vec2 roughDelta = abs(px - b.xy);
+    float maxReach = b.z + 24.0;
+    if (roughDelta.x > maxReach || roughDelta.y > maxReach) return;
+
     float fi = u_batchOffset + localIdx;
     bool isPos = meta > 0.0;
     float absMeta = abs(meta);
     float motion = clamp(floor(absMeta / 10000.0) / 100.0, 0.0, 1.0);
     float flipTime = mod(absMeta, 10000.0) - 11.0;
 
-    float phase = fi * 1.6180339;
-    float speed = 0.85 + mod(fi, 5.0) * 0.12;
-    float drift = clamp(b.z * 0.075, 2.5, 7.0) * motion;
+    vec2 pos = b.xy;
+    float r = b.z;
 
-    vec2 offset = vec2(sin(u_time * speed + phase), cos(u_time * speed * 0.78 + phase)) * drift;
-    vec2 pos = b.xy + offset;
+    if (motion > 0.0) {
+        float phase = fi * 1.6180339;
+        float speed = 0.85 + mod(fi, 5.0) * 0.12;
+        float drift = clamp(b.z * 0.075, 2.5, 7.0) * motion;
 
-    vec2 pDelta = pos - u_pointer;
-    float pDist = length(pDelta);
-    if (pDist < 150.0 && pDist > 0.001 && motion > 0.0) {
-        float push = 1.0 - (pDist / 150.0);
-        pos += (pDelta / pDist) * (push * push * 10.0 * motion);
+        pos += vec2(sin(u_time * speed + phase), cos(u_time * speed * 0.78 + phase)) * drift;
+
+        vec2 pDelta = pos - u_pointer;
+        float pDistSq = dot(pDelta, pDelta);
+        if (pDistSq < 22500.0 && pDistSq > 0.0001) {
+            float pDist = sqrt(pDistSq);
+            float push = 1.0 - (pDist / 150.0);
+            pos += (pDelta / pDist) * (push * push * 10.0 * motion);
+        }
+
+        r *= 1.0 + sin(u_time * speed * 1.15 + phase) * 0.008 * motion;
     }
 
-    float r = b.z * (1.0 + sin(u_time * speed * 1.15 + phase) * 0.008 * motion);
     vec2 local = px - pos;
     float d = length(local) - r;
 
@@ -149,7 +159,7 @@ void main() {
     float innerEdge = -borderWidth;
 
     float rimFactor = smoothstep(-14.0, innerEdge, d);
-    vec3 fillCol = baseFill + rimTint * pow(rimFactor, 2.8) * 0.22;
+    vec3 fillCol = baseFill + rimTint * (rimFactor * rimFactor * rimFactor) * 0.22;
 
     float borderBlend = smoothstep(innerEdge - 0.75, innerEdge + 0.75, d);
     vec3 combined = mix(fillCol, u_borderColor.rgb, borderBlend);

@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme.dart';
 import '../../../../core/decimal.dart';
 import '../../../../widgets/numbers/flow.dart';
 import '../../../../widgets/text/flow.dart';
@@ -18,8 +17,21 @@ class WatchboardsMarketsWidgetsBubble extends StatelessWidget {
   final double x;
   final double y;
   final double radius;
+  final bool showPercentage;
+  final TextStyle symbolStyle;
+  final TextStyle percentStyle;
+  final double phase;
+  final double speed;
   final CoreDecimal value;
   final String text;
+
+  static const _animDuration = Duration(milliseconds: 200);
+  static const _repelRadius = 150.0;
+  static const _repelRadiusSq = _repelRadius * _repelRadius;
+  static const _maxExtraRadius = 10.0;
+
+  static final TextPainter _sharedPainter = TextPainter(textDirection: TextDirection.ltr, maxLines: 1);
+  static final Map<int, double> _widthCache = <int, double>{};
 
   const WatchboardsMarketsWidgetsBubble({
     super.key,
@@ -32,41 +44,36 @@ class WatchboardsMarketsWidgetsBubble extends StatelessWidget {
     required this.x,
     required this.y,
     required this.radius,
+    required this.showPercentage,
+    required this.symbolStyle,
+    required this.percentStyle,
+    required this.phase,
+    required this.speed,
     required this.value,
     required this.text,
   });
 
   @override
   Widget build(BuildContext context) {
-    final fontSizeSymbol = (radius * 0.36).clamp(8.0, 50.0);
-    final fontSizePercent = (radius * 0.28).clamp(8.0, 16.0);
-    final showPercentage = radius > 30.0;
-
-    final symbolStyle = TextStyle(color: AppTheme.text, fontSize: fontSizeSymbol, fontWeight: FontWeight.w600, height: 1);
-    final percentStyle = TextStyle(color: AppTheme.text, fontSize: fontSizePercent, fontWeight: FontWeight.w400);
-
     final extra = calcExtraRadius(value);
     double diameter = (radius * 2) + extra;
     final effectiveRadius = (radius + extra * 0.5).clamp(12.0, 200.0);
 
-    if (tx.symbol.length > 4) {
-      final textSize = measureText("#W${tx.symbol}W#", symbolStyle);
-      if (diameter < textSize.width) {
-        diameter = textSize.width;
+    final upperSymbol = tx.symbol.toUpperCase();
+    if (upperSymbol.length > 4) {
+      final minWidth = _measureTextWidth(upperSymbol, symbolStyle);
+      if (diameter < minWidth) {
+        diameter = minWidth;
       }
     }
 
-    diameter = double.parse(diameter.toStringAsFixed(2));
-    final left = double.parse((x - (diameter / 2)).toStringAsFixed(2));
-    final top = double.parse((y - (diameter / 2)).toStringAsFixed(2));
-
-    final fi = slotIndex.toDouble();
-    final phase = fi * 1.6180339;
-    final speed = 0.85 + (fi % 5.0) * 0.12;
+    diameter = _round2(diameter);
+    final left = _round2(x - (diameter * 0.5));
+    final top = _round2(y - (diameter * 0.5));
     final drift = (effectiveRadius * 0.075).clamp(2.5, 7.0);
 
     return AnimatedPositioned(
-      duration: const Duration(milliseconds: 200),
+      duration: _animDuration,
       curve: Curves.linear,
       left: left,
       top: top,
@@ -77,33 +84,30 @@ class WatchboardsMarketsWidgetsBubble extends StatelessWidget {
         onEnter: (_) => onHoverChanged(slotIndex),
         onExit: (_) => onHoverChanged(null),
         child: ListenableBuilder(
-          listenable: Listenable.merge([lavaTime, pointerNotifier, motionNotifier]),
+          listenable: lavaTime,
           builder: (context, child) {
             final motions = motionNotifier.value;
             final motion = slotIndex < motions.length ? motions[slotIndex] : 1.0;
 
-            double dx = 0.0;
-            double dy = 0.0;
+            if (motion <= 0.001) return child!;
 
-            if (motion > 0.001) {
-              final t = lavaTime.value;
-              dx = math.sin(t * speed + phase) * drift * motion;
-              dy = math.cos(t * speed * 0.78 + phase) * drift * motion;
+            final t = lavaTime.value;
+            double dx = math.sin(t * speed + phase) * drift * motion;
+            double dy = math.cos(t * speed * 0.78 + phase) * drift * motion;
 
-              final ptr = pointerNotifier.value;
-              if (ptr != null) {
-                final bx = x + dx;
-                final by = y + dy;
-                final pdx = bx - ptr.dx;
-                final pdy = by - ptr.dy;
-                final dist = math.sqrt(pdx * pdx + pdy * pdy);
-                const repelRadius = 150.0;
-                if (dist < repelRadius && dist > 0.001) {
-                  final push = 1.0 - (dist / repelRadius);
-                  final strength = push * push * 10.0 * motion;
-                  dx += (pdx / dist) * strength;
-                  dy += (pdy / dist) * strength;
-                }
+            final ptr = pointerNotifier.value;
+            if (ptr != null) {
+              final bx = x + dx;
+              final by = y + dy;
+              final pdx = bx - ptr.dx;
+              final pdy = by - ptr.dy;
+              final distSq = pdx * pdx + pdy * pdy;
+              if (distSq < _repelRadiusSq && distSq > 0.0001) {
+                final dist = math.sqrt(distSq);
+                final push = 1.0 - (dist / _repelRadius);
+                final strength = push * push * 10.0 * motion;
+                dx += (pdx / dist) * strength;
+                dy += (pdy / dist) * strength;
               }
             }
 
@@ -114,17 +118,9 @@ class WatchboardsMarketsWidgetsBubble extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                WidgetsTextFlow(
-                  end: tx.symbol.toUpperCase(),
-                  style: symbolStyle,
-                ),
+                WidgetsTextFlow(end: upperSymbol, style: symbolStyle),
                 if (showPercentage)
-                  WidgetsNumbersFlow(
-                    prefix: value >= CoreDecimal.zero ? '+' : '',
-                    end: text,
-                    suffix: '%',
-                    style: percentStyle,
-                  ),
+                  WidgetsNumbersFlow(prefix: value >= CoreDecimal.zero ? '+' : '', end: text, suffix: '%', style: percentStyle),
               ],
             ),
           ),
@@ -133,27 +129,28 @@ class WatchboardsMarketsWidgetsBubble extends StatelessWidget {
     );
   }
 
-  Size measureText(String text, TextStyle style) {
-    final TextPainter painter = TextPainter(
-      text: TextSpan(text: text, style: style),
-      textDirection: TextDirection.ltr,
-    )..layout();
+  static double _round2(double v) => (v * 100.0).roundToDouble() * 0.01;
 
-    final size = painter.size;
-    painter.dispose();
-    return size;
+  static double _measureTextWidth(String symbol, TextStyle style) {
+    final key = Object.hash(symbol, style.fontSize);
+    final cached = _widthCache[key];
+    if (cached != null) return cached;
+
+    if (_widthCache.length > 256) _widthCache.clear();
+    _sharedPainter.text = TextSpan(text: '#W${symbol}W#', style: style);
+    _sharedPainter.layout();
+    final width = _sharedPainter.width;
+    _widthCache[key] = width;
+    return width;
   }
 
   static double calcExtraRadius(CoreDecimal value) {
-    const double maxRadius = 10.0;
     if (value == CoreDecimal.zero) return 0.0;
 
-    double absVal = value.toDouble().abs();
-    double magnitude = math.pow(10, (math.log(absVal) / math.ln10).floor()).toDouble();
-    double normalized = absVal / magnitude;
-
-    if (normalized > 10.0) normalized = 10.0;
-    double radius = (normalized / 10.0) * maxRadius;
+    final absVal = value.toDouble().abs();
+    final magnitude = math.pow(10, (math.log(absVal) / math.ln10).floor()).toDouble();
+    final normalized = (absVal / magnitude).clamp(0.0, 10.0);
+    final radius = (normalized / 10.0) * _maxExtraRadius;
 
     return value.toDouble().isNegative ? -radius : radius;
   }
