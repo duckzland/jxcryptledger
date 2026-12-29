@@ -28,5 +28,6 @@ class AppShaders {
     });
   }
 
-  static Future<void> init() => Future.wait([load('shaders/frosted.frag'), load('shaders/pixelated.frag'), load('shaders/aurora.frag')]);
+  static Future<void> init() =>
+      Future.wait([load('shaders/frosted.frag'), load('shaders/pixelated.frag'), load('shaders/aurora.frag'), load('shaders/bubble.frag')]);
 }

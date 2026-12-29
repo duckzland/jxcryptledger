@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/shader.dart';
+import '../../app/shaders.dart';
 import '../../app/theme.dart';
 
 class WidgetsBackgroundsAuroraGrid extends StatefulWidget {

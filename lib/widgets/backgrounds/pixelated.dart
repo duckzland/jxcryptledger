@@ -1,6 +1,6 @@
 import 'dart:ui' as ui;
 
-import 'package:jxledger/app/shader.dart';
+import 'package:jxledger/app/shaders.dart';
 import 'package:material_ui/material_ui.dart';
 
 class WidgetsBackgroundsPixelated extends StatefulWidget {

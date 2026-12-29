@@ -1,11 +1,14 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/content.dart';
+import '../../../core/decimal.dart';
 import '../../../core/locator.dart';
 import '../../../mixins/action_bar.dart';
 import '../../../mixins/state.dart';
+import '../../../widgets/backgrounds/lava_bubbles.dart';
 import '../../../widgets/separator.dart';
 import '../markets/controller.dart';
 import '../markets/mixins/filterable.dart';
@@ -22,17 +25,22 @@ class WatchboardScreensBubble extends StatefulWidget {
 }
 
 class _WatchboardScreensBubbleState extends State<WatchboardScreensBubble>
-    with
-        MixinsState,
-        MixinsActionBar<WatchboardScreensBubble>,
-        WatchboardMarketsMixinsFilterable<WatchboardScreensBubble>,
-        SingleTickerProviderStateMixin {
+    with MixinsState, MixinsActionBar<WatchboardScreensBubble>, WatchboardMarketsMixinsFilterable<WatchboardScreensBubble> {
   late List<MarketsModel> txs;
   List<Map<String, dynamic>> bubbles = [];
   List<Map<String, dynamic>> slots = [];
 
   Size _lastSize = Size.zero;
   Size _currentSize = Size.zero;
+
+  final ValueNotifier<double> _lavaTime = ValueNotifier<double>(0.0);
+  final ValueNotifier<Offset?> _pointerPos = ValueNotifier<Offset?>(null);
+  final ValueNotifier<List<double>> _motionNotifier = ValueNotifier<List<double>>(List<double>.filled(40, 1.0));
+  int? _hoveredIndex;
+  Offset? _targetPointer;
+  Offset? _smoothedPointer;
+  final Stopwatch _lavaWatch = Stopwatch();
+  Timer? _lavaTimer;
 
   MarketsController get _controller => CoreLocator.get<MarketsController>();
 
@@ -44,10 +52,51 @@ class _WatchboardScreensBubbleState extends State<WatchboardScreensBubble>
     super.initState();
     _controller.addListener(onMarketChange);
     _processTxs();
+    _lavaWatch.start();
+    _lavaTimer = Timer.periodic(const Duration(milliseconds: 42), (_) {
+      if (!mounted) return;
+      _lavaTime.value = _lavaWatch.elapsedMilliseconds / 1000.0;
+
+      final target = _targetPointer;
+      if (target == null) {
+        if (_smoothedPointer != null) {
+          _smoothedPointer = null;
+          _pointerPos.value = null;
+        }
+      } else {
+        final current = _smoothedPointer ?? target;
+        _smoothedPointer = Offset.lerp(current, target, 0.22);
+        _pointerPos.value = _smoothedPointer;
+      }
+
+      final currentMotions = _motionNotifier.value;
+      bool changed = false;
+      final nextMotions = List<double>.of(currentMotions);
+      for (int i = 0; i < nextMotions.length; i++) {
+        final goal = _hoveredIndex == i ? 0.0 : 1.0;
+        final cur = nextMotions[i];
+        final diff = goal - cur;
+        if (diff.abs() > 0.005) {
+          nextMotions[i] = cur + diff * (goal == 0.0 ? 0.14 : 0.09);
+          changed = true;
+        } else if (cur != goal) {
+          nextMotions[i] = goal;
+          changed = true;
+        }
+      }
+      if (changed) {
+        _motionNotifier.value = nextMotions;
+      }
+    });
   }
 
   @override
   void dispose() {
+    _lavaTimer?.cancel();
+    _lavaWatch.stop();
+    _lavaTime.dispose();
+    _pointerPos.dispose();
+    _motionNotifier.dispose();
     _controller.removeListener(onMarketChange);
     super.dispose();
   }
@@ -90,18 +139,67 @@ class _WatchboardScreensBubbleState extends State<WatchboardScreensBubble>
 
             _assignBubbles();
 
-            return Stack(
-              children: bubbles.map((item) {
-                return WatchboardsMarketsWidgetsBubble(
-                  key: ObjectKey(item),
-                  tx: item['tx'] as MarketsModel,
+            final nodes = <LavaBubbleNode>[];
+            for (final item in bubbles) {
+              final tx = item['tx'] as MarketsModel;
+              final val = marketFilterableGetPercentageValue(tx);
+              final baseRadius = item['radius'] as double;
+              final extra = WatchboardsMarketsWidgetsBubble.calcExtraRadius(val);
+              nodes.add(
+                LavaBubbleNode(
                   x: item['x'] as double,
                   y: item['y'] as double,
-                  radius: item['radius'] as double,
-                  value: marketFilterableGetPercentageValue(item['tx'] as MarketsModel),
-                  text: marketFilterableGetPercentageText(item['tx'] as MarketsModel),
-                );
-              }).toList(),
+                  radius: (baseRadius + extra * 0.5).clamp(12.0, 200.0),
+                  isPositive: val >= CoreDecimal.zero,
+                  flipTime: (item['flipTime'] as double?) ?? -10.0,
+                ),
+              );
+            }
+
+            return MouseRegion(
+              opaque: false,
+              onHover: (event) => _targetPointer = event.localPosition,
+              onExit: (_) {
+                _targetPointer = null;
+                _hoveredIndex = null;
+              },
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Positioned.fill(
+                    child: WidgetsBackgroundsLavaBubbles(
+                      nodes: nodes,
+                      timeNotifier: _lavaTime,
+                      pointerNotifier: _pointerPos,
+                      motionNotifier: _motionNotifier,
+                    ),
+                  ),
+                  ...bubbles.map((item) {
+                    final tx = item['tx'] as MarketsModel;
+                    final idx = int.parse(item['uuid'] as String);
+                    return WatchboardsMarketsWidgetsBubble(
+                      key: ObjectKey(item),
+                      slotIndex: idx,
+                      lavaTime: _lavaTime,
+                      pointerNotifier: _pointerPos,
+                      motionNotifier: _motionNotifier,
+                      onHoverChanged: (hovered) {
+                        if (hovered != null) {
+                          _hoveredIndex = hovered;
+                        } else if (_hoveredIndex == idx) {
+                          _hoveredIndex = null;
+                        }
+                      },
+                      tx: tx,
+                      x: item['x'] as double,
+                      y: item['y'] as double,
+                      radius: item['radius'] as double,
+                      value: marketFilterableGetPercentageValue(tx),
+                      text: marketFilterableGetPercentageText(tx),
+                    );
+                  }),
+                ],
+              ),
             );
           },
         ),
@@ -114,27 +212,27 @@ class _WatchboardScreensBubbleState extends State<WatchboardScreensBubble>
 
     double maxRadius = 150.0;
     double minRadius = 24.0;
-    double margin = 12.0;
-    int maxSlot = 100;
+    double margin = 6.0;
+    int maxSlot = 40;
 
     if (currentSize.width < 1200) {
       maxRadius = 110.0;
       minRadius = 20.0;
-      margin = 8.0;
-      maxSlot = 50;
+      margin = 5.0;
+      maxSlot = 40;
     }
 
     if (currentSize.width < 800) {
       maxRadius = 90.0;
       minRadius = 20.0;
-      margin = 8.0;
-      maxSlot = 40;
+      margin = 4.0;
+      maxSlot = 35;
     }
 
     if (currentSize.width < 560) {
       maxRadius = 65.0;
       minRadius = 16.0;
-      margin = 6.0;
+      margin = 4.0;
       maxSlot = 25;
     }
 
@@ -237,7 +335,6 @@ class _WatchboardScreensBubbleState extends State<WatchboardScreensBubble>
       }
     }
 
-    // Normalizing decimals to prevent flutter key become invalid too soon.
     for (final item in slots) {
       item['radius'] = double.parse(item['radius'].toStringAsFixed(2));
       item['x'] = double.parse(item['x'].toStringAsFixed(2));
@@ -257,7 +354,16 @@ class _WatchboardScreensBubbleState extends State<WatchboardScreensBubble>
 
     for (int i = 0; i < activeItems.length; i++) {
       final slot = slots[i];
-      slot['tx'] = activeItems[i];
+      final nextTx = activeItems[i];
+      final nextPositive = marketFilterableGetPercentageValue(nextTx) >= CoreDecimal.zero;
+      final lastPositive = slot['lastPositive'] as bool?;
+
+      if (lastPositive != null && lastPositive != nextPositive) {
+        slot['flipTime'] = _lavaTime.value;
+      }
+
+      slot['lastPositive'] = nextPositive;
+      slot['tx'] = nextTx;
       bubbles.add(slot);
     }
   }

@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/constants.dart';
 import '../../app/router.dart';
-import '../../app/shader.dart';
+import '../../app/shaders.dart';
 import '../../app/theme.dart';
 import '../../core/mode.dart';
 import '../../core/locator.dart';
