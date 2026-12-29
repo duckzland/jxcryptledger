@@ -14,7 +14,7 @@ out vec4 fragColor;
 
 const float MIN_COLS = 4.0;
 const float MAX_COLS = 18.0;
-const float GLOW = 0.75;
+const float GLOW = 0.35;
 const vec4 CELL_COLOR = vec4(1.0, 0.95, 0.7, 1.0);
 
 float hash21(vec2 p) {
