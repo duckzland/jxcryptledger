@@ -21,7 +21,7 @@ class WidgetsBackgroundsPixelated extends StatefulWidget {
 
   static Future<void> warmUp() {
     if (_program != null) return Future.value();
-    return _loading ??= ui.FragmentProgram.fromAsset('shaders/pixelated_bg.frag').then((p) {
+    return _loading ??= ui.FragmentProgram.fromAsset('shaders/pixelated.frag').then((p) {
       _program = p;
     });
   }
@@ -74,7 +74,6 @@ class _WidgetsBackgroundsPixelatedState extends State<WidgetsBackgroundsPixelate
   Widget build(BuildContext context) {
     final previousColor = _previousColor;
     final dpr = MediaQuery.devicePixelRatioOf(context);
-
 
     if (previousColor == null || _shader == null) {
       return CustomPaint(
