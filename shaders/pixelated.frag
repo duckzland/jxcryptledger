@@ -55,11 +55,11 @@ void main() {
         float maxCols = 24.0;
 
         if (logicalSize.x < 140.0) {
-            baseCell = 6.0;
+            baseCell = 10.0;
             minCols = 4.0;
             maxCols = 24.0;
         } else if (logicalSize.x < 360.0) {
-            baseCell = 12.0;
+            baseCell = 15.0;
             minCols = 6.0;
             maxCols = 28.0;
         }
