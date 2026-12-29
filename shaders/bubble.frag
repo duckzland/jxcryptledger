@@ -7,23 +7,13 @@ uniform vec2 u_pointer;
 uniform vec4 u_greenFill;
 uniform vec4 u_redFill;
 uniform vec4 u_borderColor;
-
-uniform vec4 u_b0;
-uniform vec4 u_b1;
-uniform vec4 u_b2;
-uniform vec4 u_b3;
-uniform vec4 u_b4;
-uniform vec4 u_b5;
-uniform vec4 u_b6;
-uniform vec4 u_b7;
-uniform vec4 u_b8;
+uniform float u_count;
+uniform vec4 u_b[40];
 
 out vec4 fragColor;
 
-const float MIN_COLS = 4.0;
-const float MAX_COLS = 18.0;
-const float GLOW = 0.35;
-const vec4 CELL_COLOR = vec4(1.0, 0.95, 0.7, 1.0);
+const float GLOW = 0.45;
+const vec3 CELL_COLOR = vec3(1.0, 0.95, 0.7);
 
 float hash21(vec2 p) {
     p = mod(p, 64.0);
@@ -41,78 +31,86 @@ void evalBubble(vec2 px, vec4 b, inout float dGreen, inout float dRed, inout vec
     float meta = b.w;
     if (meta == 0.0) return;
 
+    float r = b.z;
+    float maxReach = r + 24.0;
     vec2 roughDelta = abs(px - b.xy);
-    float maxReach = b.z + 24.0;
     if (roughDelta.x > maxReach || roughDelta.y > maxReach) return;
 
     bool isPos = meta > 0.0;
     float absMeta = abs(meta);
-    float fi = floor(absMeta / 200000.0);
-    float rem = mod(absMeta, 200000.0);
-    float motion = clamp(floor(rem / 1500.0) / 100.0, 0.0, 1.0);
-    float flipTime = mod(rem, 1500.0) - 11.0;
+    float fi = floor(absMeta * 0.0000025);
+    float rem = absMeta - fi * 400000.0;
+    float motion = clamp(floor(rem * 0.00285714285) * 0.001, 0.0, 1.0);
+    float flipTime = mod(rem, 350.0) - 11.0;
 
     vec2 pos = b.xy;
-    float r = b.z;
 
     if (motion > 0.0) {
         float phase = fi * 1.6180339;
         float speed = 0.85 + mod(fi, 5.0) * 0.12;
-        float drift = clamp(b.z * 0.075, 2.5, 7.0) * motion;
+        float drift = clamp(r * 0.075, 2.5, 7.0) * motion;
+        float wt = u_time * speed;
 
-        pos += vec2(sin(u_time * speed + phase), cos(u_time * speed * 0.78 + phase)) * drift;
+        pos += vec2(sin(wt + phase), cos(wt * 0.78 + phase)) * drift;
 
         vec2 pDelta = pos - u_pointer;
         float pDistSq = dot(pDelta, pDelta);
         if (pDistSq < 22500.0 && pDistSq > 0.0001) {
-            float pDist = sqrt(pDistSq);
-            float push = 1.0 - (pDist / 150.0);
-            pos += (pDelta / pDist) * (push * push * 10.0 * motion);
+            float invPDist = inversesqrt(pDistSq);
+            float push = 1.0 - (1.0 / (invPDist * 150.0));
+            pos += pDelta * (invPDist * push * push * 10.0 * motion);
         }
 
-        r *= 1.0 + sin(u_time * speed * 1.15 + phase) * 0.008 * motion;
+        r *= 1.0 + sin(wt * 1.15 + phase) * 0.008 * motion;
     }
 
     vec2 local = px - pos;
-    float d = length(local) - r;
+    float distSq = dot(local, local);
+    float cullR = r + 8.0;
+    if (distSq > cullR * cullR) return;
 
-    float age = u_time - flipTime;
-    float dur = 0.80;
-    if (flipTime > 0.0 && age >= 0.0 && age < dur && d < 0.0) {
-        float progress = age / dur;
-        vec2 panelSize = vec2(max(r * 2.0, 1.0));
-        vec2 uv = clamp((local + r) / panelSize, 0.0, 1.0);
+    float d = sqrt(distSq) - r;
 
-        float cols = clamp(floor(panelSize.x / 24.0 + 0.5), MIN_COLS, MAX_COLS);
-        float cellSize = panelSize.x / cols;
-        float rows = max(floor(panelSize.y / cellSize + 0.5), 2.0);
+    float age = mod(u_time - flipTime + 300.0, 300.0);
+    if (flipTime > 0.0 && age >= 0.0 && age < 0.80 && d < 0.0) {
+        float progress = age * 1.25;
+        float invP = 1.0 - progress;
+        float eased = 1.0 - invP * invP;
 
-        vec2 cellSizePx = panelSize / vec2(cols, rows);
-        vec2 cell = vec2(min(floor(uv.x * cols), cols - 1.0), min(floor(uv.y * rows), rows - 1.0));
-        vec2 f = fract(uv * vec2(cols, rows));
+        float diameter = max(r * 2.0, 1.0);
+        vec2 uv = clamp((local + r) / diameter, 0.0, 1.0);
 
-        float born = 0.05 + hash21(cell + vec2(7.0, 13.0)) * 0.80;
-        float flashDur = 0.10;
+        float baseCell = clamp(r * 0.16, 4.0, 24.0);
+        float cols = clamp(floor(diameter / baseCell + 0.5), 6.0, 18.0);
+        float cellSizePx = diameter / cols;
 
-        float live = step(born, progress) * (1.0 - step(born + flashDur, progress));
+        vec2 uvGrid = uv * cols;
+        vec2 cell = min(floor(uvGrid), cols - 1.0);
+        vec2 f = fract(uvGrid);
+
+        vec2 cellCenterNorm = ((cell + 0.5) / cols) * 2.0 - 1.0;
+        float radialDist = min(length(cellCenterNorm), 1.0);
+        float rnd = hash21(cell + vec2(fi * 3.1, 13.0));
+        float born = clamp(0.02 + radialDist * 0.35 + rnd * 0.50, 0.02, 0.86);
+
+        float live = step(born, eased) * (1.0 - step(born + 0.11, eased));
         float env = smoothstep(0.0, 0.04, progress) * (1.0 - smoothstep(0.94, 1.0, progress));
 
         vec3 nextCol = isPos ? u_greenFill.rgb : u_redFill.rgb;
         vec3 prevCol = isPos ? u_redFill.rgb : u_greenFill.rgb;
-        vec3 col = born <= progress ? nextCol : prevCol;
+        vec3 col = born <= eased ? nextCol : prevCol;
 
-        float cellAge = clamp((progress - born) / 0.25, 0.0, 1.0);
-        col *= 1.0 + 0.35 * (1.0 - cellAge) * step(born, progress) * env;
+        float cellAge = clamp((eased - born) * 4.0, 0.0, 1.0);
+        col *= 1.0 + 0.40 * (1.0 - cellAge) * step(born, eased) * env;
 
-        float borderPx = max(min(cellSizePx.x, cellSizePx.y) * 0.04, 1.0);
+        float borderPx = max(cellSizePx * 0.04, 1.0);
         vec2 e = min(f, 1.0 - f) * cellSizePx;
         float edge = clamp(borderPx - min(e.x, e.y), 0.0, 1.0);
         col *= 1.0 - 0.25 * env * edge;
 
         vec2 inner = abs(f - 0.5) * cellSizePx;
-        float minSide = min(cellSizePx.x, cellSizePx.y);
-        float sq = clamp(0.5 * minSide * 0.86 - max(inner.x, inner.y), 0.0, 1.0);
-        col = mix(col, mix(CELL_COLOR.rgb, col * 1.8, 0.25), GLOW * live * sq * env);
+        float sq = clamp(0.43 * cellSizePx - max(inner.x, inner.y), 0.0, 1.0);
+        col = mix(col, mix(CELL_COLOR, col * 1.8, 0.25), GLOW * live * sq * env);
 
         fillOut = col;
         hasFill = 1.0;
@@ -126,22 +124,18 @@ void evalBubble(vec2 px, vec4 b, inout float dGreen, inout float dRed, inout vec
 }
 
 void main() {
-    vec2 px = FlutterFragCoord().xy + (u_size * 0.0);
+    vec2 px = FlutterFragCoord().xy;
 
     float dGreen = 10000.0;
     float dRed = 10000.0;
     vec3 fillOut = vec3(0.0);
     float hasFill = 0.0;
 
-    evalBubble(px, u_b0, dGreen, dRed, fillOut, hasFill);
-    evalBubble(px, u_b1, dGreen, dRed, fillOut, hasFill);
-    evalBubble(px, u_b2, dGreen, dRed, fillOut, hasFill);
-    evalBubble(px, u_b3, dGreen, dRed, fillOut, hasFill);
-    evalBubble(px, u_b4, dGreen, dRed, fillOut, hasFill);
-    evalBubble(px, u_b5, dGreen, dRed, fillOut, hasFill);
-    evalBubble(px, u_b6, dGreen, dRed, fillOut, hasFill);
-    evalBubble(px, u_b7, dGreen, dRed, fillOut, hasFill);
-    evalBubble(px, u_b8, dGreen, dRed, fillOut, hasFill);
+    int count = int(u_count);
+    for (int i = 0; i < 40; i++) {
+        if (i >= count) break;
+        evalBubble(px, u_b[i], dGreen, dRed, fillOut, hasFill);
+    }
 
     float d = min(dGreen, dRed);
     if (d > 1.0) {
@@ -154,15 +148,12 @@ void main() {
     vec3 baseFill = hasFill > 0.5 ? fillOut : pureFill;
     vec3 rimTint = pureFill * 1.45 + 0.12;
 
-    float borderWidth = 2.0;
-    float innerEdge = -borderWidth;
-
-    float rimFactor = smoothstep(-14.0, innerEdge, d);
+    float rimFactor = smoothstep(-14.0, -2.0, d);
     vec3 fillCol = baseFill + rimTint * (rimFactor * rimFactor * rimFactor) * 0.22;
 
-    float borderBlend = smoothstep(innerEdge - 0.75, innerEdge + 0.75, d);
+    float borderBlend = smoothstep(-3.0, -1.0, d);
     vec3 combined = mix(fillCol, u_borderColor.rgb, borderBlend);
 
-    float alpha = 1.0 - smoothstep(-0.75, 0.75, d);
+    float alpha = 1.0 - smoothstep(-1.0, 1.0, d);
     fragColor = vec4(combined * alpha, alpha);
 }

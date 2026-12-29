@@ -12,7 +12,6 @@ class WidgetsNumbersFlow extends StatelessWidget {
   final TextStyle style;
   final String prefix;
   final String suffix;
-
   final bool selectable;
 
   const WidgetsNumbersFlow({
@@ -29,21 +28,15 @@ class WidgetsNumbersFlow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textStyle = style.copyWith(fontFeatures: [...(style.fontFeatures ?? []), const FontFeature.tabularFigures()]);
+
     return TweenAnimationBuilder<String>(
       tween: WidgetsNumberFlowTween(begin: begin, end: end),
       duration: duration,
       curve: curve,
       builder: (context, value, child) {
-        final textStyle = style.copyWith(fontFeatures: [...(style.fontFeatures ?? []), const FontFeature.tabularFigures()]);
         final text = '$prefix$value$suffix';
-
-        Widget output = (selectable) ? WidgetsTextSelectable(text, style: textStyle) : Text(text, style: textStyle);
-
-        if (value != end) {
-          output = RepaintBoundary(child: output);
-        }
-
-        return output;
+        return selectable ? WidgetsTextSelectable(text, style: textStyle) : Text(text, style: textStyle, maxLines: 1, softWrap: false);
       },
     );
   }
@@ -126,7 +119,7 @@ class WidgetsNumberFlowTween extends Tween<String> {
       rightToLeftAccumulator += slotWeights[digitOrder];
     }
 
-    final double staggerFactor = 0.4;
+    const double staggerFactor = 0.4;
     final resultChars = List<String>.from(targetChars);
 
     for (int digitOrder = 0; digitOrder < digitPositions.length; digitOrder++) {
@@ -167,7 +160,9 @@ class WidgetsNumberFlowTween extends Tween<String> {
   }
 
   static bool _isDigit(String value) {
-    return RegExp(r'\d').hasMatch(value);
+    if (value.isEmpty) return false;
+    final code = value.codeUnitAt(0);
+    return code >= 48 && code <= 57;
   }
 
   static int _stepDigit(int start, int target, double progress) {

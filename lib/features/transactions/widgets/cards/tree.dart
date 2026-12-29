@@ -5,10 +5,11 @@ import '../../../../core/decimal.dart';
 import '../../../../core/locator.dart';
 import '../../../../widgets/buttons/action.dart';
 import '../../../../widgets/header.dart';
+import '../../../../widgets/panel.dart';
 import '../../../../widgets/with_tooltip.dart';
 import '../../../cryptos/controller.dart';
-import '../../model.dart';
 import '../../controller.dart';
+import '../../model.dart';
 import '../buttons/action.dart';
 import '../status_text.dart';
 
@@ -82,7 +83,7 @@ class _TransactionsWidgetsCardsTreeState extends State<TransactionsWidgetsCardsT
 
     if (!mounted) return;
 
-    final txChanged = _txsVersion == txController.version && identical(oldWidget.tx, widget.tx);
+    final txChanged = _txsVersion != txController.version || !identical(oldWidget.tx, widget.tx);
     final expandChanged = oldWidget.isExpanded != widget.isExpanded;
     final activeChanged = oldWidget.isActive != widget.isActive;
 
@@ -211,27 +212,20 @@ class _TransactionsWidgetsCardsTreeState extends State<TransactionsWidgetsCardsT
           )
         : null;
 
-    return Card(
-      color: _bgColor,
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          return Padding(
-            padding: const EdgeInsets.only(top: 6, bottom: 6, left: 12, right: 12),
-            child: Row(
-              spacing: 8,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                ?trailing,
-                statusWidget,
-                Expanded(
-                  child: _wrapHorizScroll(Row(spacing: 20, mainAxisSize: MainAxisSize.min, children: [titleWidget, ?balanceWidget])),
-                ),
-              ],
-            ),
-          );
-        },
+    return WidgetsPanel(
+      background: _bgColor,
+      borderColor: AppTheme.separator,
+      padding: const EdgeInsets.only(top: 6, bottom: 6, left: 12, right: 12),
+      child: Row(
+        spacing: 8,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          ?trailing,
+          statusWidget,
+          Expanded(
+            child: _wrapHorizScroll(Row(spacing: 20, mainAxisSize: MainAxisSize.min, children: [titleWidget, ?balanceWidget])),
+          ),
+        ],
       ),
     );
   }

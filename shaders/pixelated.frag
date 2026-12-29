@@ -12,8 +12,6 @@ uniform float u_borderWidth;
 
 out vec4 fragColor;
 
-const float MIN_COLS = 4.0;
-const float MAX_COLS = 18.0;
 const float GLOW = 0.35;
 const vec4 CELL_COLOR = vec4(1.0, 0.95, 0.7, 1.0);
 
@@ -48,10 +46,28 @@ void main() {
         fillCol = u_nextColor;
     } else {
         float autoScale = max(u_scale, 1.0);
+        vec2 logicalSize = panelSize / autoScale;
         vec2 uv = clamp(localPx / panelSize, 0.0, 1.0);
         float progress = u_progress;
 
-        float cols = clamp(floor(panelSize.x / (24.0 * autoScale) + 0.5), MIN_COLS, MAX_COLS);
+        float baseCell = 24.0;
+        float minCols = 8.0;
+        float maxCols = 24.0;
+
+        if (logicalSize.x < 140.0) {
+            baseCell = 6.0;
+            minCols = 4.0;
+            maxCols = 24.0;
+        } else if (logicalSize.x < 360.0) {
+            baseCell = 12.0;
+            minCols = 6.0;
+            maxCols = 28.0;
+        }
+
+        float maxCellByHeight = max(panelSize.y / 3.0, 4.0 * autoScale);
+        float targetCellPx = min(baseCell * autoScale, maxCellByHeight);
+
+        float cols = clamp(floor(panelSize.x / targetCellPx + 0.5), minCols, maxCols);
         float cellSize = panelSize.x / cols;
         float rows = max(floor(panelSize.y / cellSize + 0.5), 2.0);
 
