@@ -10,6 +10,7 @@ import '../../../widgets/async_loader.dart';
 import '../../../widgets/buttons/action.dart';
 import '../../../widgets/dialogs/alert.dart';
 import '../../../widgets/notify.dart';
+import '../../../widgets/panel.dart';
 import '../../../widgets/table/column.dart';
 import '../../../widgets/table/row.dart';
 import '../../../widgets/table/table.dart';
@@ -223,30 +224,33 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
 
     return RepaintBoundary(
       child: Dialog(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
         insetPadding: const EdgeInsets.all(24),
         constraints: const BoxConstraints(maxWidth: 1200),
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          children: [
-            SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.all(24.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 20,
-                  children: [
-                    if (txs.isNotEmpty) Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
-                    if (txs.isNotEmpty) tableBuild(),
-                    if (txs.isEmpty) Text(emptyMessage, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
-
-                    _buildButton(),
-                  ],
+        child: WidgetsPanel(
+          padding: EdgeInsets.zero,
+          child: Stack(
+            children: [
+              SingleChildScrollView(
+                child: Padding(
+                  padding: const EdgeInsets.all(24.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 20,
+                    children: [
+                      if (txs.isNotEmpty) Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
+                      if (txs.isNotEmpty) tableBuild(),
+                      if (txs.isEmpty) Text(emptyMessage, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
+                      _buildButton(),
+                    ],
+                  ),
                 ),
               ),
-            ),
-
-            if (_isProcessing) WidgetsAsyncLoader.mask(),
-          ],
+              if (_isProcessing) Positioned.fill(child: WidgetsAsyncLoader.mask()),
+            ],
+          ),
         ),
       ),
     );

@@ -7,6 +7,7 @@ import '../../widgets/buttons/action.dart';
 import '../../mixins/rateable.dart';
 import '../../system/settings/controller.dart';
 import '../../widgets/header.dart';
+import '../../widgets/panel.dart';
 import '../transactions/controller.dart';
 import '../watchboard/panels/controller.dart';
 import '../watchers/controller.dart';
@@ -38,21 +39,27 @@ class _ArchivesFormState extends State<ArchivesForm> with MixinsRateable<Archive
   @override
   Widget build(BuildContext context) {
     return Dialog(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
       insetPadding: const EdgeInsets.all(24.0),
       constraints: const BoxConstraints(maxWidth: 1600),
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: _canArchive()
-              ? Form(
-                  key: _formKey,
-                  child: Column(
-                    spacing: 30,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [_buildTitle(), _buildTypePanel(), _buildNotesPanel(), _buildButtonPanel()],
-                  ),
-                )
-              : Center(child: Text("No valid data that can be archived.")),
+      child: WidgetsPanel(
+        padding: EdgeInsets.zero,
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: _canArchive()
+                ? Form(
+                    key: _formKey,
+                    child: Column(
+                      spacing: 30,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [_buildTitle(), _buildTypePanel(), _buildNotesPanel(), _buildButtonPanel()],
+                    ),
+                  )
+                : const Center(child: Text("No valid data that can be archived.")),
+          ),
         ),
       ),
     );

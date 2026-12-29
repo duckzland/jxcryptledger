@@ -10,6 +10,7 @@ import '../../mixins/rateable.dart';
 import '../../widgets/buttons/action.dart';
 import '../../widgets/context_menu.dart';
 import '../../widgets/header.dart';
+import '../../widgets/panel.dart';
 import 'controller.dart';
 import 'model.dart';
 
@@ -82,52 +83,57 @@ class _WatchersFormState extends State<WatchersForm> with MixinsRateable<Watcher
   @override
   Widget build(BuildContext context) {
     return Dialog(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
       insetPadding: const EdgeInsets.all(24),
       constraints: const BoxConstraints(maxWidth: 1600),
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              spacing: 30,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildTitle(),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    if (constraints.maxWidth > 900) {
-                      return Column(
-                        spacing: 24,
-                        children: [
-                          Row(
-                            spacing: 24,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(child: _buildFromPanel()),
-                              Expanded(child: _buildToPanel()),
-                              Expanded(child: _buildOpsPanel()),
-                              Expanded(child: _buildTargetPanel()),
-                            ],
-                          ),
-                          Row(
-                            spacing: 24,
-                            children: [
-                              Expanded(child: _buildLimitPanel()),
-                              Expanded(child: _buildDurationPanel()),
-                            ],
-                          ),
-                        ],
-                      );
-                    } else {
-                      return Column(spacing: 30, children: [_buildFromPanel(), _buildToPanel(), _buildOpsPanel(), _buildTargetPanel()]);
-                    }
-                  },
-                ),
-
-                _buildMessagePanel(),
-                _buildButtonPanel(),
-              ],
+      child: WidgetsPanel(
+        padding: EdgeInsets.zero,
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                spacing: 30,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildTitle(),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      if (constraints.maxWidth > 900) {
+                        return Column(
+                          spacing: 24,
+                          children: [
+                            Row(
+                              spacing: 24,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(child: _buildFromPanel()),
+                                Expanded(child: _buildToPanel()),
+                                Expanded(child: _buildOpsPanel()),
+                                Expanded(child: _buildTargetPanel()),
+                              ],
+                            ),
+                            Row(
+                              spacing: 24,
+                              children: [
+                                Expanded(child: _buildLimitPanel()),
+                                Expanded(child: _buildDurationPanel()),
+                              ],
+                            ),
+                          ],
+                        );
+                      } else {
+                        return Column(spacing: 30, children: [_buildFromPanel(), _buildToPanel(), _buildOpsPanel(), _buildTargetPanel()]);
+                      }
+                    },
+                  ),
+                  _buildMessagePanel(),
+                  _buildButtonPanel(),
+                ],
+              ),
             ),
           ),
         ),

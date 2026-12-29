@@ -22,6 +22,7 @@ import '../../../widgets/fields/crypto_search.dart';
 import '../../../widgets/fields/textarea.dart';
 import '../../../widgets/header.dart';
 import '../../../widgets/notify.dart';
+import '../../../widgets/panel.dart';
 import '../../../widgets/table/column.dart';
 import '../../../widgets/table/row.dart';
 import '../../../widgets/table/table.dart';
@@ -359,32 +360,37 @@ class _TransactionsDialogsBatchTradeState extends State<TransactionsDialogsBatch
 
     return RepaintBoundary(
       child: Dialog(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
         insetPadding: const EdgeInsets.all(24),
         constraints: const BoxConstraints(maxWidth: 1600),
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          children: [
-            SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.all(24.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 16,
-                  children: [
-                    if (txs.isNotEmpty) _buildSwitch(),
-                    if (txs.isNotEmpty) _buildForm(),
-                    if (txs.isNotEmpty) tableBuild(),
-                    if (txs.isEmpty)
-                      const Center(
-                        child: Text("No transactions to trade", style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
-                      ),
-                    _buildActionButton(),
-                  ],
+        child: WidgetsPanel(
+          padding: EdgeInsets.zero,
+          child: Stack(
+            children: [
+              SingleChildScrollView(
+                child: Padding(
+                  padding: const EdgeInsets.all(24.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 16,
+                    children: [
+                      if (txs.isNotEmpty) _buildSwitch(),
+                      if (txs.isNotEmpty) _buildForm(),
+                      if (txs.isNotEmpty) tableBuild(),
+                      if (txs.isEmpty)
+                        const Center(
+                          child: Text("No transactions to trade", style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
+                        ),
+                      _buildActionButton(),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            if (_isProcessing) WidgetsAsyncLoader.mask(),
-          ],
+              if (_isProcessing) Positioned.fill(child: WidgetsAsyncLoader.mask()),
+            ],
+          ),
         ),
       ),
     );

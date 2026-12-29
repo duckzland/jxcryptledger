@@ -70,7 +70,6 @@ class WidgetsVirtualizedPager extends StatelessWidget {
 
     return WidgetsPanel(
       padding: EdgeInsets.zero,
-      borderRadius: 12.0,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         spacing: 0.0,

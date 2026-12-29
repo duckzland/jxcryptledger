@@ -4,6 +4,7 @@ import '../../../core/decimal.dart';
 import '../../../core/locator.dart';
 import '../../../mixins/state.dart';
 import '../../../mixins/table.dart';
+import '../../../widgets/panel.dart';
 import '../../../widgets/table/column.dart';
 import '../../../widgets/table/row.dart';
 import '../../../widgets/table/table.dart';
@@ -267,15 +268,21 @@ class _TransactionsDialogsBalanceSnapshotsState extends State<TransactionsDialog
   @override
   Widget build(BuildContext context) {
     return Dialog(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
       insetPadding: const EdgeInsets.all(24),
       constraints: const BoxConstraints(maxWidth: 1200),
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 20,
-            children: [_buildTitle(), tableBuild(), _buildButtonPanel()],
+      child: WidgetsPanel(
+        padding: EdgeInsets.zero,
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 20,
+              children: [_buildTitle(), tableBuild(), _buildButtonPanel()],
+            ),
           ),
         ),
       ),

@@ -12,6 +12,7 @@ import '../../../widgets/fields/datepicker.dart';
 import '../../../widgets/fields/textarea.dart';
 import '../../../widgets/fields/crypto_search.dart';
 import '../../../widgets/header.dart';
+import '../../../widgets/panel.dart';
 import '../../cryptos/controller.dart';
 import '../controller.dart';
 import '../helper.dart';
@@ -85,57 +86,60 @@ class _TransactionFormTradeState extends State<TransactionFormTrade> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
       insetPadding: const EdgeInsets.all(24),
       constraints: const BoxConstraints(maxWidth: 1600),
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 30,
-              children: [
-                _buildTitle(),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    if (constraints.maxWidth > 900) {
-                      return Column(
-                        spacing: 30,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            spacing: 16,
-                            children: [
-                              SizedBox(width: 260, child: _buildDatePanel()),
-
-                              Expanded(child: _buildFromPanel()),
-
-                              Column(children: const [SizedBox(height: 42), Icon(Icons.arrow_forward, size: 24)]),
-
-                              Expanded(child: _buildToPanel()),
-                            ],
-                          ),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            spacing: 16,
-                            children: [
-                              Flexible(flex: 2, child: _buildNotesPanel()),
-                              Flexible(flex: 2, child: _buildAccentColorsPanel()),
-                            ],
-                          ),
-                        ],
-                      );
-                    } else {
-                      return Column(
-                        spacing: 30,
-                        children: [_buildDatePanel(), _buildFromPanel(), _buildToPanel(), _buildAccentColorsPanel(), _buildNotesPanel()],
-                      );
-                    }
-                  },
-                ),
-                _buildButtonPanel(),
-              ],
+      child: WidgetsPanel(
+        padding: EdgeInsets.zero,
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 30,
+                children: [
+                  _buildTitle(),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      if (constraints.maxWidth > 900) {
+                        return Column(
+                          spacing: 30,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              spacing: 16,
+                              children: [
+                                SizedBox(width: 260, child: _buildDatePanel()),
+                                Expanded(child: _buildFromPanel()),
+                                Column(children: const [SizedBox(height: 42), Icon(Icons.arrow_forward, size: 24)]),
+                                Expanded(child: _buildToPanel()),
+                              ],
+                            ),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              spacing: 16,
+                              children: [
+                                Flexible(flex: 2, child: _buildNotesPanel()),
+                                Flexible(flex: 2, child: _buildAccentColorsPanel()),
+                              ],
+                            ),
+                          ],
+                        );
+                      } else {
+                        return Column(
+                          spacing: 30,
+                          children: [_buildDatePanel(), _buildFromPanel(), _buildToPanel(), _buildAccentColorsPanel(), _buildNotesPanel()],
+                        );
+                      }
+                    },
+                  ),
+                  _buildButtonPanel(),
+                ],
+              ),
             ),
           ),
         ),

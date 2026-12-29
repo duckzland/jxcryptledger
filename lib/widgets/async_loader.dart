@@ -29,7 +29,6 @@ class WidgetsAsyncLoader extends StatelessWidget {
           child: WidgetsPanel(
             padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
             background: AppTheme.dialogBg,
-            borderRadius: 12,
             child: _content(message),
           ),
         ),

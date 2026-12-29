@@ -1,3 +1,4 @@
+import 'package:jxledger/widgets/panel.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../widgets/fields/amount.dart';
@@ -116,38 +117,42 @@ class _PanelsFormState extends State<PanelsForm> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
       insetPadding: const EdgeInsets.all(24),
       constraints: const BoxConstraints(maxWidth: 1200),
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              spacing: 24,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildTitle(),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    if (constraints.maxWidth > 900) {
-                      return Row(
-                        spacing: 24,
-                        children: [
-                          Expanded(child: _buildFromPanel()),
-                          Expanded(child: _buildToPanel()),
-                        ],
-                      );
-                    } else {
-                      return Column(spacing: 30, children: [_buildFromPanel(), _buildToPanel()]);
-                    }
-                  },
-                ),
-
-                _buildPrecisionPanel(),
-
-                _buildButtonPanel(),
-              ],
+      child: WidgetsPanel(
+        padding: EdgeInsets.zero,
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                spacing: 24,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildTitle(),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      if (constraints.maxWidth > 900) {
+                        return Row(
+                          spacing: 24,
+                          children: [
+                            Expanded(child: _buildFromPanel()),
+                            Expanded(child: _buildToPanel()),
+                          ],
+                        );
+                      } else {
+                        return Column(spacing: 30, children: [_buildFromPanel(), _buildToPanel()]);
+                      }
+                    },
+                  ),
+                  _buildPrecisionPanel(),
+                  _buildButtonPanel(),
+                ],
+              ),
             ),
           ),
         ),

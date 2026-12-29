@@ -5,6 +5,7 @@ import '../../../core/locator.dart';
 import '../../../mixins/state.dart';
 import '../../../widgets/buttons/action.dart';
 import '../../../widgets/header.dart';
+import '../../../widgets/panel.dart';
 import '../../../widgets/scrollable.dart';
 import '../../../widgets/virtualized/tree.dart';
 import '../../cryptos/controller.dart';
@@ -28,49 +29,55 @@ class TransactionsDialogsDetails extends StatelessWidget with MixinsState {
     const divider = Divider(height: 1, thickness: 1);
 
     return Dialog(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
       insetPadding: const EdgeInsets.all(24.0),
       constraints: const BoxConstraints(maxWidth: 1200),
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 30,
-            children: [
-              const Text("Transaction Information", style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
+      child: WidgetsPanel(
+        padding: EdgeInsets.zero,
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 30,
+              children: [
+                const Text("Transaction Information", style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
 
-              _buildInformation(),
+                _buildInformation(),
 
-              WidgetsHeader(
-                title: ((notes == null || notes.isEmpty) && (groupNotes == null || groupNotes.isEmpty)) ? "No notes available" : null,
-                subtitle: "Notes",
-                reversed: true,
-                selectable: true,
-                child: Column(
-                  spacing: 10,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (notes != null && notes.isNotEmpty) Text(notes),
-                    if (notes != null && notes.isNotEmpty && groupNotes != null && groupNotes.isNotEmpty) divider,
-                    if (groupNotes != null && groupNotes.isNotEmpty) Text(groupNotes),
-                  ],
+                WidgetsHeader(
+                  title: ((notes == null || notes.isEmpty) && (groupNotes == null || groupNotes.isEmpty)) ? "No notes available" : null,
+                  subtitle: "Notes",
+                  reversed: true,
+                  selectable: true,
+                  child: Column(
+                    spacing: 10,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (notes != null && notes.isNotEmpty) Text(notes),
+                      if (notes != null && notes.isNotEmpty && groupNotes != null && groupNotes.isNotEmpty) divider,
+                      if (groupNotes != null && groupNotes.isNotEmpty) Text(groupNotes),
+                    ],
+                  ),
                 ),
-              ),
 
-              WidgetsHeader(
-                subtitle: "History",
-                reversed: true,
-                spacing: 5,
-                child: SizedBox(width: double.infinity, height: calculateAdjustedMaxHeight(), child: _buildHistory(context)),
-              ),
-
-              Padding(
-                padding: const EdgeInsets.only(top: 15.0, bottom: 5),
-                child: Center(
-                  child: WidgetsButtonsAction(label: 'Close', onPressed: (_) => Navigator.pop(context)),
+                WidgetsHeader(
+                  subtitle: "History",
+                  reversed: true,
+                  spacing: 5,
+                  child: SizedBox(width: double.infinity, height: calculateAdjustedMaxHeight(), child: _buildHistory(context)),
                 ),
-              ),
-            ],
+
+                Padding(
+                  padding: const EdgeInsets.only(top: 15.0, bottom: 5),
+                  child: Center(
+                    child: WidgetsButtonsAction(label: 'Close', onPressed: (_) => Navigator.pop(context)),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

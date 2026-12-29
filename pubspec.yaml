@@ -45,6 +45,7 @@ flutter:
   shaders:
     - shaders/pixelated.frag
     - shaders/aurora.frag
+    - shaders/frosted.frag
 
   fonts:
     - family: Inter

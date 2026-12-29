@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../mixins/actionable.dart';
 import '../buttons/action.dart';
+import '../panel.dart';
 
 class WidgetsDialogsAlert<T> extends StatefulWidget with MixinsActionable {
   final String? label;
@@ -130,57 +132,69 @@ class WidgetsDialogsAlert<T> extends StatefulWidget with MixinsActionable {
 
 class _WidgetsDialogsAlertState<T> extends State<WidgetsDialogsAlert<T>> with MixinsActionable {
   Future<void> _showDialog(BuildContext context) async {
-    final screenWidth = MediaQuery.of(context).size.width;
-    double dialogWidth;
-    if (screenWidth > 360) {
-      dialogWidth = 300;
-    } else {
-      dialogWidth = screenWidth * 0.9;
-    }
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final dialogWidth = screenWidth > 360 ? 300.0 : screenWidth * 0.9;
 
     await showDialog(
       context: context,
-      builder: (dialogContext) => Scaffold(
-        backgroundColor: Colors.transparent,
-        body: Center(
-          child: AlertDialog(
-            actionsAlignment: MainAxisAlignment.center,
-            title: Text(widget.dialogTitle),
-            content: ConstrainedBox(
-              constraints: BoxConstraints(minWidth: dialogWidth),
-              child: Text(widget.dialogMessage),
-            ),
-            actions: [
-              Wrap(
-                direction: Axis.horizontal,
-                runSpacing: 14,
-                spacing: 10,
-                runAlignment: WrapAlignment.center,
-                alignment: WrapAlignment.center,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  WidgetsButtonsAction(label: widget.dialogCancelLabel, onPressed: (_) => Navigator.pop(dialogContext)),
-                  WidgetsButtonsAction(
-                    label: widget.dialogConfirmLabel,
-                    initialState: widget.initialState,
-                    onPressed: (_) => actionableAction<T>(
-                      context,
-                      dialogContext: dialogContext,
-                      data: widget.actionData,
-                      action: widget.actionCallback,
-                      onStart: widget.actionStartCallback,
-                      onComplete: widget.actionCompleteCallback,
-                      successMessage: widget.actionSuccessMessage,
-                      errorMessage: widget.actionErrorMessage,
-                      showMessage: widget.showMessage,
+      builder: (dialogContext) {
+        final theme = Theme.of(dialogContext);
+        final dialogTheme = DialogTheme.of(dialogContext);
+        final titleStyle = dialogTheme.titleTextStyle ?? theme.textTheme.headlineSmall!;
+        final contentStyle = dialogTheme.contentTextStyle ?? theme.textTheme.bodyMedium!;
+
+        return AlertDialog(
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          contentPadding: EdgeInsets.zero,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          content: WidgetsPanel(
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
+            child: IntrinsicWidth(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minWidth: dialogWidth),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    DefaultTextStyle(style: titleStyle, child: Text(widget.dialogTitle)),
+                    const SizedBox(height: 16),
+                    DefaultTextStyle(style: contentStyle, child: Text(widget.dialogMessage)),
+                    const SizedBox(height: 24),
+                    Wrap(
+                      direction: Axis.horizontal,
+                      runSpacing: 14,
+                      spacing: 10,
+                      runAlignment: WrapAlignment.center,
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        WidgetsButtonsAction(label: widget.dialogCancelLabel, onPressed: (_) => Navigator.pop(dialogContext)),
+                        WidgetsButtonsAction(
+                          label: widget.dialogConfirmLabel,
+                          initialState: widget.initialState,
+                          onPressed: (_) => actionableAction<T>(
+                            context,
+                            dialogContext: dialogContext,
+                            data: widget.actionData,
+                            action: widget.actionCallback,
+                            onStart: widget.actionStartCallback,
+                            onComplete: widget.actionCompleteCallback,
+                            successMessage: widget.actionSuccessMessage,
+                            errorMessage: widget.actionErrorMessage,
+                            showMessage: widget.showMessage,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
