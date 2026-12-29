@@ -106,7 +106,7 @@ class _WidgetsPanelState extends State<WidgetsPanel> {
       return Padding(padding: widget.padding, child: widget.child);
     }
 
-    final tint = baseBg.a < 0.95 ? baseBg : baseBg.withValues(alpha: 0.74);
+    final tint = baseBg.a < 0.95 ? baseBg : baseBg.withValues(alpha: 0.90);
 
     return RepaintBoundary(
       child: CustomPaint(
