@@ -79,17 +79,23 @@ void main() {
     vec2 nearestNode = floor(gridCoord + 0.5);
     float nodeDist = length((gridCoord - nearestNode) * spacing);
     float seed = hash21(nearestNode);
-    float seed2 = hash21(nearestNode + vec2(17.3, 29.1));
 
-    float pulse = pow(max(0.0, sin(u_time * 1.5 + seed * 6.2831)), 8.0);
-    float coreDot = 1.0 - smoothstep(0.9, 2.4, nodeDist);
-    float haloDot = (1.0 - smoothstep(1.5, 6.5, nodeDist)) * 0.42;
+    float phase = u_time * 1.5 + seed * 6.2831853;
+    float cycle = floor((phase + 1.5707963) / 6.2831853);
+    float cycleSeed = hash21(nearestNode + vec2(cycle * 13.7, cycle * 31.3));
+    float colorSeed = hash21(nearestNode + vec2(cycle * 27.1 + 17.3, 29.1));
+
+    float pulse = pow(max(0.0, sin(phase)), 8.0);
+    float radiusScale = mix(0.55, 2.35, cycleSeed) * mix(0.65, 1.0, pulse);
+
+    float coreDot = 1.0 - smoothstep(0.8 * radiusScale, 2.2 * radiusScale, nodeDist);
+    float haloDot = (1.0 - smoothstep(1.4 * radiusScale, 6.2 * radiusScale, nodeDist)) * 0.45;
     float nodeIntensity = (coreDot + haloDot) * pulse * edgeFade;
 
-    int colorIndex = int(floor(mod(seed2 * 4.0, 4.0)));
+    int colorIndex = int(floor(mod(colorSeed * 4.0, 4.0)));
     vec3 dotColor = paletteColor(colorIndex);
 
-    col += dotColor * nodeIntensity * 0.82;
+    col += dotColor * nodeIntensity * 0.85;
 
     float dither = (hash21(px + fract(u_time)) - 0.5) / 255.0;
     col += dither;
