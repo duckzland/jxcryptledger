@@ -209,9 +209,10 @@ class AppTheme {
   static ThemeData get dark {
     final menuDecoration = MenuThemeData(
       style: MenuStyle(
+        elevation: WidgetStateProperty.all(0),
         mouseCursor: WidgetStateProperty.all(SystemMouseCursors.click),
         backgroundColor: WidgetStateProperty.all(menuBackground),
-        surfaceTintColor: WidgetStateProperty.all(menuBackground),
+        surfaceTintColor: WidgetStateProperty.all(Colors.transparent),
         shadowColor: WidgetStateProperty.all(Colors.transparent),
         padding: WidgetStateProperty.all(menuPadding),
         shape: WidgetStateProperty.all(

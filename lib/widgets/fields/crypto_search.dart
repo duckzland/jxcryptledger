@@ -147,21 +147,18 @@ class _WidgetsFieldsCryptoSearchState extends State<WidgetsFieldsCryptoSearch>
             );
           },
           optionsViewBuilder: (context, onSelected, options) {
-            final menuTheme = MenuTheme.of(context);
-            final style = menuTheme.style;
             final currentDirection = _computeDirection();
 
             return Align(
               alignment: currentDirection == OptionsViewOpenDirection.up ? Alignment.bottomLeft : Alignment.topLeft,
-              child: Material(
-                color: style?.backgroundColor?.resolve({}),
-                shape: style?.shape?.resolve({}),
-                shadowColor: style?.shadowColor?.resolve({}),
-                elevation: style?.elevation?.resolve({}) ?? 4.0,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: 250, maxWidth: constraints.maxWidth),
+              child: Container(
+                padding: AppTheme.menuPadding,
+                decoration: AppTheme.contextMenuDecoration,
+                constraints: BoxConstraints(maxHeight: 250, maxWidth: constraints.maxWidth),
+                child: Material(
+                  type: MaterialType.transparency,
                   child: ListView.builder(
-                    padding: style?.padding?.resolve({}) ?? EdgeInsets.zero,
+                    padding: EdgeInsets.zero,
                     shrinkWrap: true,
                     itemCount: options.length,
                     itemBuilder: (context, index) {
@@ -180,8 +177,12 @@ class _WidgetsFieldsCryptoSearchState extends State<WidgetsFieldsCryptoSearch>
 
                           return InkWell(
                             onTap: () => onSelected(suggestion),
-                            child: Container(
-                              color: highlight ? Theme.of(context).focusColor : null,
+                            hoverColor: AppTheme.buttonBg,
+                            focusColor: Colors.transparent,
+                            highlightColor: Colors.transparent,
+                            splashColor: Colors.transparent,
+                            borderRadius: AppTheme.borderRadius,
+                            child: Padding(
                               padding: const EdgeInsets.all(8.0),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -189,7 +190,7 @@ class _WidgetsFieldsCryptoSearchState extends State<WidgetsFieldsCryptoSearch>
                                   Text(
                                     _formatCrypto(suggestion),
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
                                   ),
                                   Text(
                                     suggestion.name,
