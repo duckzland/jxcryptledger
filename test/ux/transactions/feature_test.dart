@@ -1,5 +1,4 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_test/flutter_test.dart';
+import 'package:jxledger/app/layout.dart';
 import 'package:jxledger/core/locator.dart';
 import 'package:jxledger/features/cryptos/controller.dart';
 import 'package:jxledger/features/rates/controller.dart';
@@ -14,8 +13,11 @@ import 'package:jxledger/features/transactions/screens/overview.dart';
 import 'package:jxledger/features/transactions/widgets/panel_item.dart';
 import 'package:jxledger/features/transactions/widgets/status_text.dart';
 import 'package:jxledger/system/settings/states.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../faker/controllers.dart';
+import '../../support/ux.dart';
 import '../../units/transactions/support.dart';
 
 void main() {
@@ -32,31 +34,36 @@ void main() {
     locator.registerSingleton<StateController>(StateControllerFaker());
     context = await TransactionsTestContext.open('transactions_feature_widgets_test');
     locator.registerSingleton<TransactionsController>(context.controller);
+
+    AppLayout.setActions = (_) {};
+    AppLayout.setTitle = (_) {};
   });
 
   tearDown(() async {
+    AppLayout.setActions = null;
+    AppLayout.setTitle = null;
     await context.close();
     locator.reset();
   });
 
+  Future<void> pumpPage(WidgetTester tester, {required Widget child, String title = 'Transactions'}) =>
+      pumpApp(tester, title: title, child: child);
+
   testWidgets('StatusText renders every transaction status', (tester) async {
     for (final status in TransactionStatus.values) {
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: TransactionsWidgetsStatusText(status))));
+      await pumpPage(tester, child: TransactionsWidgetsStatusText(status));
       expect(find.text(status.name[0].toUpperCase() + status.name.substring(1)), findsOneWidget);
     }
-  });
+  }, timeout: widgetTestTimeout);
 
   testWidgets('PanelItem renders title and balance subtitle', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: TransactionsWidgetsPanelItem(title: 'Profit', subtitle: '12.50 USD', value: 12.5),
-        ),
-      ),
+    await pumpPage(
+      tester,
+      child: const TransactionsWidgetsPanelItem(title: 'Profit', subtitle: '12.50 USD', value: 12.5),
     );
     expect(find.text('Profit'), findsOneWidget);
     expect(find.text('+12.50 USD'), findsOneWidget);
-  });
+  }, timeout: widgetTestTimeout);
 
   test('page view modes include all transaction screens', () {
     expect(TransactionsViewMode.values.map((mode) => mode.name), ['overview', 'active', 'journal', 'history', 'finalized']);
@@ -66,20 +73,18 @@ void main() {
     locator.unregister<CryptosController>();
     locator.registerSingleton<CryptosController>(CryptosControllerFaker.empty());
 
-    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: TransactionsPage())));
-    await tester.pump();
+    await pumpPage(tester, child: const TransactionsPage());
 
     expect(find.text('Cryptocurrency data not available'), findsOneWidget);
     expect(find.text('You need to fetch the latest crypto list before adding transactions.'), findsOneWidget);
-  });
+  }, timeout: widgetTestTimeout);
 
   testWidgets('transactions page shows its empty-database action screen', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: TransactionsPage())));
-    await tester.pump();
+    await pumpPage(tester, child: const TransactionsPage());
 
     expect(find.text('Add Transaction'), findsOneWidget);
     expect(find.text('Add New'), findsOneWidget);
-  });
+  }, timeout: widgetTestTimeout);
 
   testWidgets('transaction screens render empty states', (tester) async {
     final screens = <Widget>[
@@ -99,15 +104,13 @@ void main() {
     ];
 
     for (var index = 0; index < screens.length; index++) {
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: screens[index])));
-      await tester.pump();
+      await pumpPage(tester, child: screens[index]);
       final message = emptyMessages[index];
       if (message != null) {
         expect(find.text(message), findsOneWidget);
       }
     }
-    await tester.pump(const Duration(milliseconds: 100));
-  });
+  }, timeout: widgetTestTimeout);
 
   test('controller computes and caches capabilities for a canonical transaction', () async {
     final ctx = await TransactionsTestContext.open('capabilities_test');
@@ -116,12 +119,10 @@ void main() {
 
     final controller = ctx.controller;
 
-    // Cold evaluation
     expect(controller.isTradable(tree.leaf), isTrue);
     expect(controller.isClosable(tree.leaf), isTrue);
     expect(controller.hasLeaf(tree.leaf), isFalse);
 
-    // Warm cache hit (returns same results without re-evaluating rules)
     expect(controller.isTradable(tree.leaf), isTrue);
     expect(controller.isClosable(tree.leaf), isTrue);
     expect(controller.hasLeaf(tree.leaf), isFalse);

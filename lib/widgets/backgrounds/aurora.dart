@@ -6,14 +6,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/shaders.dart';
 import '../../app/theme.dart';
 
-class WidgetsBackgroundsAuroraGrid extends StatefulWidget {
+class WidgetsBackgroundsAurora extends StatefulWidget {
   final Widget child;
   final Color backgroundColor;
   final Color gridColor;
   final bool animate;
   final int targetFps;
 
-  const WidgetsBackgroundsAuroraGrid({
+  const WidgetsBackgroundsAurora({
     super.key,
     required this.child,
     this.backgroundColor = AppTheme.background,
@@ -23,10 +23,10 @@ class WidgetsBackgroundsAuroraGrid extends StatefulWidget {
   });
 
   @override
-  State<WidgetsBackgroundsAuroraGrid> createState() => _WidgetsBackgroundsAuroraGridState();
+  State<WidgetsBackgroundsAurora> createState() => _WidgetsBackgroundsAuroraState();
 }
 
-class _WidgetsBackgroundsAuroraGridState extends State<WidgetsBackgroundsAuroraGrid> {
+class _WidgetsBackgroundsAuroraState extends State<WidgetsBackgroundsAurora> {
   final ValueNotifier<double> _timeNotifier = ValueNotifier<double>(0.0);
   final Stopwatch _stopwatch = Stopwatch();
   Timer? _timer;
@@ -65,7 +65,7 @@ class _WidgetsBackgroundsAuroraGridState extends State<WidgetsBackgroundsAuroraG
   }
 
   @override
-  void didUpdateWidget(covariant WidgetsBackgroundsAuroraGrid oldWidget) {
+  void didUpdateWidget(covariant WidgetsBackgroundsAurora oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.animate != oldWidget.animate) {
       if (widget.animate) {

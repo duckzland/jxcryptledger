@@ -79,7 +79,7 @@ class _SystemUnlockPageState extends State<SystemUnlockPage> with IpcMixinsBroad
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: WidgetsBackgroundsAuroraGrid(
+      body: WidgetsBackgroundsAurora(
         animate: !_isProcessing,
         child: Stack(
           children: [

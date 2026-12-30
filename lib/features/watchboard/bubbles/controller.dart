@@ -31,7 +31,7 @@ class BubblesController {
   Duration _lastElapsed = Duration.zero;
 
   BubblesController(TickerProvider vsync) {
-    _ticker = vsync.createTicker(_onTick)..start();
+    _ticker = vsync.createTicker(_onTick);
   }
 
   List<BubblesModel> get bubbles => _bubbles;
@@ -205,6 +205,16 @@ class BubblesController {
     }, growable: false);
 
     _bubbles = nextBubbles;
+    _syncTicker();
+  }
+
+  void _syncTicker() {
+    if (_bubbles.isEmpty) {
+      if (_ticker.isActive) _ticker.stop();
+    } else if (!_ticker.isActive) {
+      _lastElapsed = Duration.zero;
+      _ticker.start();
+    }
   }
 
   double _calcExtraRadius(double absVal, bool isNegative) {

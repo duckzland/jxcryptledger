@@ -1,3 +1,4 @@
+import 'package:jxledger/app/root.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jxledger/core/locator.dart';
@@ -12,6 +13,7 @@ import '../../faker/runtime.dart';
 import '../../support/ux.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   final locator = CoreLocator.get;
   late TestRuntime runtime;
 
@@ -21,16 +23,21 @@ void main() {
   });
 
   tearDown(() async {
+    CoreMode.isFirstRun = false;
     await runtime.dispose();
     locator.reset();
   });
+
+  Future<void> pumpPage(WidgetTester tester, Widget child) => pumpApp(
+    tester,
+    app: MaterialApp(navigatorKey: rootNavigatorKey, home: child),
+  );
 
   testWidgets('unlock page renders first-run registration UI', (tester) async {
     CoreMode.isFirstRun = true;
     locator.registerSingleton<SystemUnlockController>(_UnlockControllerFaker());
 
-    await tester.pumpWidget(const MaterialApp(home: SystemUnlockPage()));
-    await settleWidgets(tester);
+    await pumpPage(tester, const SystemUnlockPage());
 
     expect(find.text('Welcome!'), findsOneWidget);
     expect(find.text('Create a password for securing your vault'), findsOneWidget);
@@ -46,8 +53,7 @@ void main() {
     CoreMode.isFirstRun = false;
     locator.registerSingleton<SystemUnlockController>(_UnlockControllerFaker(allowUnlock: false));
 
-    await tester.pumpWidget(const MaterialApp(home: SystemUnlockPage()));
-    await settleWidgets(tester);
+    await pumpPage(tester, const SystemUnlockPage());
 
     expect(find.text('Please enter password to unlock'), findsOneWidget);
     await tester.enterText(find.widgetWithText(TextField, 'Password'), 'invalid');
@@ -59,8 +65,7 @@ void main() {
 
   testWidgets('error page renders critical recovery instructions', (tester) async {
     locator.registerSingleton<SystemErrorController>(SystemErrorController());
-    await tester.pumpWidget(const MaterialApp(home: SystemErrorPage()));
-    await settleWidgets(tester);
+    await pumpPage(tester, const SystemErrorPage());
 
     expect(find.text('Critical Error'), findsOneWidget);
     expect(find.textContaining('Oops, something went wrong'), findsOneWidget);

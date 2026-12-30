@@ -1,4 +1,3 @@
-import 'package:jxledger/app/root.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jxledger/core/locator.dart';
@@ -93,31 +92,22 @@ void main() {
     locator.reset();
   });
 
-  Future<void> pumpWatchboard(WidgetTester tester) async {
-    await tester.binding.setSurfaceSize(const Size(1800, 1100));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(
-      MaterialApp(
-        navigatorKey: rootNavigatorKey,
-        home: StatefulBuilder(
-          builder: (context, setState) {
-            AppLayout.setActions = (widget) {
-              setState(() => actionBar = widget);
-            };
-            return Scaffold(
-              body: Column(
-                children: [
-                  if (actionBar != null) actionBar!,
-                  const Expanded(child: WatchboardPage()),
-                ],
-              ),
-            );
-          },
-        ),
-      ),
-    );
-    await settleWidgets(tester);
-  }
+  Future<void> pumpWatchboard(WidgetTester tester) => pumpApp(
+    tester,
+    child: StatefulBuilder(
+      builder: (context, setState) {
+        AppLayout.setActions = (widget) {
+          setState(() => actionBar = widget);
+        };
+        return Column(
+          children: [
+            if (actionBar != null) actionBar!,
+            const Expanded(child: WatchboardPage()),
+          ],
+        );
+      },
+    ),
+  );
 
   testWidgets('renders board navigation and switches all watchboard views', (tester) async {
     await pumpWatchboard(tester);

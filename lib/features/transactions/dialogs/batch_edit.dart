@@ -201,7 +201,7 @@ class _TransactionsDialogsBatchEditState extends State<TransactionsDialogsBatchE
                   ),
                 ),
               ),
-              if (_isProcessing) Positioned.fill(child: WidgetsAsyncLoader.mask()),
+              if (_isProcessing) WidgetsAsyncLoader.mask(),
             ],
           ),
         ),

@@ -1,4 +1,3 @@
-import 'package:jxledger/app/root.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jxledger/core/locator.dart';
@@ -16,10 +15,12 @@ import '../../faker/controllers.dart';
 import '../../support/ux.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   final locator = CoreLocator.get;
   late TestRuntime runtime;
   late SettingsRepository repository;
   late SettingsController controller;
+
   setUp(() async {
     runtime = await bootTestRuntime();
     locator.registerSingleton<IpcServer>(IpcServer());
@@ -41,27 +42,18 @@ void main() {
     locator.reset();
   });
 
-  Future<void> pumpSettings(WidgetTester tester) async {
-    await tester.binding.setSurfaceSize(const Size(1200, 900));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(
-      MaterialApp(
-        navigatorKey: rootNavigatorKey,
-        home: const Scaffold(body: SettingsPage()),
-      ),
-    );
-    await settleWidgets(tester);
-  }
+  Future<void> pumpPage(WidgetTester tester) =>
+      pumpApp(tester, title: 'Settings', surfaceSize: const Size(1200, 900), child: const SettingsPage());
 
   testWidgets('settings page renders editable fields and save button', (tester) async {
-    await pumpSettings(tester);
+    await pumpPage(tester);
 
     expect(find.text('Cryptos Endpoint'), findsOneWidget);
     expect(find.text('Exchange Endpoint'), findsOneWidget);
   }, timeout: widgetTestTimeout);
 
   testWidgets('editing and saving an endpoint updates the settings repository', (tester) async {
-    await pumpSettings(tester);
+    await pumpPage(tester);
 
     final textField = find.byType(TextFormField).first;
     await tester.enterText(textField, 'https://example.com/custom/cryptos');

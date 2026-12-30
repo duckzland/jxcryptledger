@@ -1,9 +1,9 @@
+import 'package:jxledger/app/layout.dart';
 import 'package:jxledger/app/root.dart';
 import 'package:jxledger/core/decimal.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jxledger/core/locator.dart';
-
 import 'package:jxledger/features/cryptos/controller.dart';
 import 'package:jxledger/features/rates/controller.dart';
 import 'package:jxledger/features/transactions/controller.dart';
@@ -18,6 +18,8 @@ import '../../support/ux.dart';
 import '../../units/transactions/support.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   final locator = CoreLocator.get;
   late TestRuntime runtime;
   late RatesControllerFaker rates;
@@ -42,45 +44,43 @@ void main() {
     await transactionRepository.box.replace(tree.transactions);
     transactionRepository.resetIndexes();
     transactionController.start();
+
+    AppLayout.setActions = (_) {};
+    AppLayout.setTitle = (_) {};
   });
 
   tearDown(() async {
+    AppLayout.setActions = null;
+    AppLayout.setTitle = null;
     transactionController.dispose();
     await runtime.dispose();
     locator.reset();
   });
 
-  Future<void> pumpTrade(WidgetTester tester, List<TransactionsModel> txs, {int sourceId = 1}) async {
-    await tester.binding.setSurfaceSize(const Size(1500, 1100));
-    await tester.pumpWidget(
-      MaterialApp(
-        key: UniqueKey(),
-        navigatorKey: rootNavigatorKey,
-        theme: ThemeData(fontFamily: 'Inter'),
-        home: Scaffold(
-          body: TransactionsDialogsBatchTrade(srId: sourceId, transactions: txs, onSave: (error) {}),
-        ),
+  Future<void> pumpDialog(WidgetTester tester, List<TransactionsModel> txs, {int sourceId = 1}) => pumpApp(
+    tester,
+    surfaceSize: const Size(1500, 1100),
+    app: MaterialApp(
+      key: UniqueKey(),
+      navigatorKey: rootNavigatorKey,
+      theme: ThemeData(fontFamily: 'Inter'),
+      home: Scaffold(
+        body: TransactionsDialogsBatchTrade(srId: sourceId, transactions: txs, onSave: (error) {}),
       ),
-    );
-    await settleWidgets(tester);
-  }
-
-  Finder fieldByLabel(String label, {int index = 0}) {
-    final decorators = find.byWidgetPredicate((w) => w is InputDecorator && w.decoration.labelText == label);
-    return find.ancestor(of: decorators.at(index), matching: find.byType(TextField)).first;
-  }
+    ),
+  );
 
   String fieldText(WidgetTester tester, String label, {int index = 0}) =>
-      tester.widget<TextField>(fieldByLabel(label, index: index)).controller!.text;
+      tester.widget<TextField>(uxTextField(tester, label, index: index)).controller!.text;
 
   Future<void> enterField(WidgetTester tester, String label, String value, {int index = 0}) async {
-    await tester.enterText(fieldByLabel(label, index: index), value);
+    await tester.enterText(uxTextField(tester, label, index: index), value);
     await tester.pump(const Duration(milliseconds: 150));
     await settleWidgets(tester);
   }
 
   Future<void> chooseTargetCoin(WidgetTester tester) async {
-    final coinField = fieldByLabel('Coin');
+    final coinField = uxTextField(tester, 'Coin');
     await tester.ensureVisible(coinField);
     await tester.tap(coinField);
     await tester.enterText(coinField, 'EUR');
@@ -122,22 +122,18 @@ void main() {
   }
 
   testWidgets('UX visibility: mode toggles, notes panel, rate retrieval, and take-profit visibility', (tester) async {
-    await pumpTrade(tester, [tree.leaf], sourceId: 1);
+    await pumpDialog(tester, [tree.leaf], sourceId: 1);
 
-    // Profitable leaf displays Take Profit checkbox, notes panel starts hidden
     expect(find.text('Take profit'), findsOneWidget);
     expect(find.text('Trading Notes'), findsNothing);
 
-    // Toggle Notes panel
     await tester.tap(find.byTooltip('Show Notes'));
     await settleWidgets(tester);
     expect(find.text('Trading Notes'), findsOneWidget);
 
-    // Toggle Custom Amount mode
     await toggleCustomAmount(tester, enable: true);
     expect(find.byTooltip('Use auto amount'), findsOneWidget);
 
-    // Retrieve current rate updates Rate field
     await chooseTargetCoin(tester);
     await tester.tap(find.byTooltip('Retrieve current rate'));
     await settleWidgets(tester);
@@ -148,10 +144,9 @@ void main() {
   }, timeout: widgetTestTimeout);
 
   testWidgets('Fractal precision: 30-digit rate clamps cleanly to 18 decimals across checked rows', (tester) async {
-    await pumpTrade(tester, [tree.root, tree.tx3, tree.leaf], sourceId: 1);
+    await pumpDialog(tester, [tree.root, tree.tx3, tree.leaf], sourceId: 1);
     await chooseTargetCoin(tester);
 
-    // Uncheck last row (tree.leaf)
     await tester.tap(find.byType(Checkbox).last);
     await settleWidgets(tester);
 
@@ -175,12 +170,11 @@ void main() {
     }
 
     expect(actualTotalTo, expectedTotalTo);
-    // Unchecked row remains untouched
     expect(transactionRepository.get(tree.leaf.tid)!.balance, tree.leaf.balance);
   }, timeout: widgetTestTimeout);
 
   testWidgets('Fractal precision: Use Max consumes exact 18-decimal balance without dust', (tester) async {
-    await pumpTrade(tester, [tree.maxRoot], sourceId: 1437);
+    await pumpDialog(tester, [tree.maxRoot], sourceId: 1437);
     await toggleCustomAmount(tester, enable: true);
     await tester.tap(find.byTooltip('Use maximum amount'));
     await settleWidgets(tester);
@@ -198,7 +192,7 @@ void main() {
   }, timeout: widgetTestTimeout);
 
   testWidgets('Fractal precision: prime-denominator split conserves exact 18-decimal sum', (tester) async {
-    await pumpTrade(tester, [tree.root, tree.leaf], sourceId: 1);
+    await pumpDialog(tester, [tree.root, tree.leaf], sourceId: 1);
     await chooseTargetCoin(tester);
     await toggleCustomAmount(tester, enable: true);
     await enterField(tester, 'Amount', '100', index: 0);
@@ -212,18 +206,15 @@ void main() {
   }, timeout: widgetTestTimeout);
 
   testWidgets('Validation guards: rejects over-profit, zero rate, and zero target amount', (tester) async {
-    await pumpTrade(tester, [tree.leaf], sourceId: 1);
+    await pumpDialog(tester, [tree.leaf], sourceId: 1);
     await chooseTargetCoin(tester);
-    // Rejects zero rate
     await enterField(tester, 'Rate', '0');
     await confirmTrade(tester);
     expect(tradeResults(), isEmpty);
-    // Rejects zero result amount
     await enterField(tester, 'Rate', '2');
     await enterField(tester, 'Amount', '0', index: 1);
     await confirmTrade(tester);
     expect(tradeResults(), isEmpty);
-    // Rejects source amount exceeding available profit
     await toggleTakeProfit(tester);
     await toggleCustomAmount(tester, enable: true);
     await enterField(tester, 'Amount', '999999', index: 0);
@@ -233,14 +224,12 @@ void main() {
   }, timeout: widgetTestTimeout);
 
   testWidgets('Reverse rate toggle inverts display rate while preserving trade result', (tester) async {
-    await pumpTrade(tester, [tree.root], sourceId: 1);
+    await pumpDialog(tester, [tree.root], sourceId: 1);
     await chooseTargetCoin(tester);
 
-    // Enter rate = 4 -> 8000 * 4 = 32,000
     await enterField(tester, 'Rate', '4');
     expect(fieldText(tester, 'Amount', index: 1), '32,000');
 
-    // Hit reverse -> rate flips to 0.25 (1 To = 0.25 From), result remains 32,000
     await tester.tap(find.byTooltip('Reverse amount'));
     await settleWidgets(tester);
 
@@ -254,13 +243,12 @@ void main() {
   }, timeout: widgetTestTimeout);
 
   testWidgets('Comma-formatted numbers (>= 1,000) parse cleanly in custom amount mode', (tester) async {
-    await pumpTrade(tester, [tree.root], sourceId: 1);
+    await pumpDialog(tester, [tree.root], sourceId: 1);
     expect(fieldText(tester, 'Amount', index: 0), '8,000');
 
     await chooseTargetCoin(tester);
     await toggleCustomAmount(tester, enable: true);
 
-    // Enter comma-formatted custom source & result amounts
     await enterField(tester, 'Amount', '1,250.123456789012345678', index: 0);
     await enterField(tester, 'Amount', '2,500.5', index: 1);
     await confirmTrade(tester, expectedResults: 1);
@@ -272,13 +260,11 @@ void main() {
   }, timeout: widgetTestTimeout);
 
   testWidgets('Partial take-profit keeps row active with recalculated remaining profit', (tester) async {
-    // tree.tx26 has direct surplus profit: balance (833.3381) - rrAmount (807.46) = 25.8781
-    await pumpTrade(tester, [tree.tx26], sourceId: 401);
+    await pumpDialog(tester, [tree.tx26], sourceId: 401);
     await toggleTakeProfit(tester);
     await toggleCustomAmount(tester, enable: true);
     await chooseTargetCoin(tester);
 
-    // 1. Take partial profit (10 out of 25.8781) -> row stays active with 823.3381 balance & 15.8781 profit
     await enterField(tester, 'Amount', '10', index: 0);
     await enterField(tester, 'Amount', '20', index: 1);
     await confirmTrade(tester, expectedResults: 1);
@@ -287,7 +273,6 @@ void main() {
     expect(transactionRepository.get(tree.tx26.tid)!.balance, d('823.3381'));
     expect(find.text('Take profit'), findsOneWidget);
 
-    // 2. Switch back to auto mode (still in Take Profit) -> trades exact remaining 15.8781 profit, leaving 807.46 principal
     await toggleCustomAmount(tester, enable: false);
     expect(fieldText(tester, 'Amount', index: 0), '15.8781');
 
@@ -301,7 +286,7 @@ void main() {
   }, timeout: widgetTestTimeout);
 
   testWidgets('Trading notes metadata persists onto created child transactions', (tester) async {
-    await pumpTrade(tester, [tree.root], sourceId: 1);
+    await pumpDialog(tester, [tree.root], sourceId: 1);
     await chooseTargetCoin(tester);
     await enterField(tester, 'Rate', '1.5');
 

@@ -73,17 +73,7 @@ void main() {
     locator.reset();
   });
 
-  Future<void> pumpPage(WidgetTester tester) async {
-    await tester.binding.setSurfaceSize(const Size(1800, 1100));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(
-      MaterialApp(
-        navigatorKey: rootNavigatorKey,
-        home: const Scaffold(body: WatchersPage()),
-      ),
-    );
-    await settleWidgets(tester);
-  }
+  Future<void> pumpPage(WidgetTester tester) => pumpApp(tester, child: const WatchersPage());
 
   testWidgets('prompts for cryptocurrency data when none is available', (tester) async {
     cryptos.setCryptos([]);

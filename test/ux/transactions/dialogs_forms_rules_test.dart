@@ -1,9 +1,8 @@
-import 'package:jxledger/app/root.dart';
+import 'package:jxledger/app/layout.dart';
 import 'package:jxledger/core/decimal.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jxledger/core/locator.dart';
-
 import 'package:jxledger/features/cryptos/controller.dart';
 import 'package:jxledger/features/rates/controller.dart';
 import 'package:jxledger/features/transactions/controller.dart';
@@ -45,25 +44,20 @@ void main() {
     await transactionRepository.box.replace(tree.transactions);
     transactionRepository.resetIndexes();
     transactions.start();
+
+    AppLayout.setActions = (_) {};
+    AppLayout.setTitle = (_) {};
   });
 
   tearDown(() async {
+    AppLayout.setActions = null;
+    AppLayout.setTitle = null;
     transactions.dispose();
     await runtime.dispose();
     locator.reset();
   });
 
-  Future<void> pumpDialog(WidgetTester tester, Widget child) async {
-    await tester.binding.setSurfaceSize(const Size(1500, 1100));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(
-      MaterialApp(
-        navigatorKey: rootNavigatorKey,
-        home: Scaffold(body: child),
-      ),
-    );
-    await settleWidgets(tester);
-  }
+  Future<void> pumpDialog(WidgetTester tester, Widget child) => pumpApp(tester, surfaceSize: const Size(1500, 1100), child: child);
 
   Future<void> chooseCoin(WidgetTester tester, String coin, {int index = 0}) async {
     await selectUxCrypto(tester, coin, coin == 'BTC' ? 1 : 2, index: index);

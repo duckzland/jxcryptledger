@@ -248,7 +248,7 @@ class _TransactionsDialogsBatchActionState extends State<TransactionsDialogsBatc
                   ),
                 ),
               ),
-              if (_isProcessing) Positioned.fill(child: WidgetsAsyncLoader.mask()),
+              if (_isProcessing) WidgetsAsyncLoader.mask(),
             ],
           ),
         ),

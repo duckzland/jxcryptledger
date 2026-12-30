@@ -88,20 +88,13 @@ void main() {
     locator.reset();
   });
 
-  Future<void> pumpTool(WidgetTester tester, Widget child, {bool withActions = false}) async {
-    await tester.binding.setSurfaceSize(const Size(1500, 1100));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(
-      withActions
-          ? _ToolsTestHost(child: child)
-          : MaterialApp(
-              navigatorKey: rootNavigatorKey,
-              home: Scaffold(
-                body: Center(child: SizedBox(width: 1400, child: child)),
-              ),
-            ),
+  Future<void> pumpTool(WidgetTester tester, Widget child, {bool withActions = false}) {
+    return pumpApp(
+      tester,
+      surfaceSize: const Size(1500, 1100),
+      app: withActions ? _ToolsTestHost(child: child) : null,
+      child: withActions ? null : Center(child: SizedBox(width: 1400, child: child)),
     );
-    await settleWidgets(tester);
   }
 
   Future<void> pumpDebounces(WidgetTester tester) async {

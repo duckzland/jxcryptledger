@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:jxledger/app/root.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jxledger/core/locator.dart';
@@ -107,17 +106,8 @@ void main() {
     locator.reset();
   });
 
-  Future<void> pumpPage(WidgetTester tester) async {
-    await tester.binding.setSurfaceSize(const Size(1500, 1100));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(
-      MaterialApp(
-        navigatorKey: rootNavigatorKey,
-        home: const Scaffold(body: ArchivesPage()),
-      ),
-    );
-    await settleWidgets(tester);
-  }
+  Future<void> pumpPage(WidgetTester tester) =>
+      pumpApp(tester, title: 'Archives', surfaceSize: const Size(1500, 1100), child: const ArchivesPage());
 
   testWidgets('asks for crypto data before archiving', (tester) async {
     cryptos.setCryptos([]);
@@ -127,7 +117,7 @@ void main() {
     expect(find.text('Cryptocurrency data not available'), findsOneWidget);
     expect(find.text('You need to fetch the latest crypto list before archiving.'), findsOneWidget);
     expect(find.text('Download'), findsOneWidget);
-  });
+  }, timeout: widgetTestTimeout);
 
   testWidgets('shows import-only empty state when no data can be archived', (tester) async {
     await pumpPage(tester);
@@ -135,7 +125,7 @@ void main() {
     expect(find.text('Import Archived Data'), findsOneWidget);
     expect(find.text('Import'), findsOneWidget);
     expect(find.text('Add New'), findsNothing);
-  });
+  }, timeout: widgetTestTimeout);
 
   testWidgets('archives and restores watcher data from the page', (tester) async {
     final source = _sourceWatcher();
@@ -181,5 +171,5 @@ void main() {
 
     expect(watchers.items, hasLength(1));
     expect(watchers.items.single.wid, source.wid);
-  });
+  }, timeout: widgetTestTimeout);
 }
