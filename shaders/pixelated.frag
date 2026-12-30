@@ -78,7 +78,12 @@ void main() {
         );
         vec2 f = fract(uv * vec2(cols, rows));
 
-        float born = 0.05 + hash21(cell + vec2(7.0, 13.0)) * 0.80;
+        float cellCenterX = (cell.x + 0.5) / cols;
+        float distFromCenter = abs(cellCenterX - 0.5) * 2.0;
+        float jitter = (hash21(cell + vec2(7.0, 13.0)) - 0.5) * 0.60;
+        float wave = clamp(distFromCenter * 0.70 + 0.15 + jitter, 0.0, 1.0);
+
+        float born = 0.04 + wave * 0.78;
         float flashDur = 0.10;
 
         float live = step(born, progress) * (1.0 - step(born + flashDur, progress));
