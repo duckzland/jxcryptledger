@@ -53,7 +53,7 @@ class _TickersDisplayState extends State<TickersDisplay> {
 
     final content = WidgetsBackgroundsPixelated(
       color: targetColor,
-      borderColor: AppTheme.background,
+      borderColor: AppTheme.separator,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -139,8 +139,8 @@ class _TickersDisplayState extends State<TickersDisplay> {
 
         case TickerType.altcoinIndex:
           final pct = int.tryParse(rawValue) ?? 0;
-          if (pct >= 75) return Colors.blue;
-          if (pct >= 50) return Colors.purple;
+          if (pct >= 75) return AppTheme.blue;
+          if (pct >= 50) return AppTheme.purple;
           if (pct >= 25) return AppTheme.orange;
           return AppTheme.darkRed;
 

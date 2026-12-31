@@ -167,7 +167,6 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
                 }
               },
             ),
-
             if (_hasLinked)
               WidgetsDialogsAlert(
                 icon: Icons.delete_forever,
@@ -183,7 +182,6 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
                 actionSuccessMessage: "All linked watchboard deleted.",
                 actionErrorMessage: "Failed to delete linked watchboard.",
               ),
-
             if (_hasLinked)
               WidgetsDialogsAlert(
                 icon: Icons.line_axis,
@@ -198,7 +196,6 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
                 actionCompleteCallback: _actionUpdateLinked,
                 actionErrorMessage: "Failed to update linked watchboard.",
               ),
-
             WidgetsDialogsImport(
               key: const Key("import-button-batch"),
               label: "Import DB",
@@ -206,7 +203,6 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
               showDialogBeforeImport: true,
               onImport: _actionImport,
             ),
-
             if (_pxController.isNotEmpty())
               WidgetsDialogsExport(
                 key: const Key("export-button-batch"),
@@ -216,7 +212,6 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
                 onExport: _pxController.exportDatabase,
                 isEmpty: _pxController.isEmpty,
               ),
-
             if (_pxController.isNotEmpty())
               WidgetsDialogsReset(
                 key: const Key("reset-button-batch"),
@@ -264,7 +259,7 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
 
     return AppContent(
       padding: const EdgeInsets.only(left: 16, right: 16),
-      spacing: 10,
+      spacing: 12,
       children: _enableTickers ? [tickersView, Flexible(flex: 10, fit: FlexFit.loose, child: panelsView)] : [panelsView],
     );
   }
@@ -274,9 +269,9 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
       controller: scrollUtil.controller,
       padding: const EdgeInsets.only(bottom: 12),
       minCrossAxisExtent: 320,
-      itemHeight: 107,
-      mainAxisSpacing: 10,
-      crossAxisSpacing: 10,
+      itemHeight: 103,
+      mainAxisSpacing: 14,
+      crossAxisSpacing: 14,
       dragEnabled: _enableDrag,
       itemCount: txs.length,
       itemBuilder: _panelItemBuilder,
@@ -289,8 +284,8 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
     return LayoutBuilder(
       builder: (context, constraints) {
         const baseWidth = 140.0;
-        const spacing = 6.0;
-        const itemHeight = 49.0;
+        const spacing = 10.0;
+        const itemHeight = 45.0;
 
         final maxPerRow = (constraints.maxWidth / (baseWidth + spacing)).floor();
         final perRow = maxPerRow >= 8 ? 8 : (maxPerRow >= 4 ? 4 : 2);

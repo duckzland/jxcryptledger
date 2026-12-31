@@ -70,7 +70,7 @@ class _PanelsDisplayState extends State<PanelsDisplay> {
 
     final content = WidgetsBackgroundsPixelated(
       color: targetColor,
-      borderColor: AppTheme.background,
+      borderColor: AppTheme.separator,
       child: SizedBox(
         width: double.infinity,
         child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.center, children: _buildText()),
@@ -95,26 +95,24 @@ class _PanelsDisplayState extends State<PanelsDisplay> {
                     children: [
                       if (linked != null)
                         Positioned(
-                          top: 8,
-                          left: 6,
+                          top: 9,
+                          left: 8,
                           child: Icon(
                             Icons.add_alarm,
                             size: 16,
                             color: linked.isSpent ? AppTheme.textMuted.withAlpha(105) : AppTheme.text.withAlpha(205),
                           ),
                         ),
-
                       if (widget.tix.isLinked)
                         Positioned(
-                          top: 8,
-                          left: linked != null ? 24 : 6,
+                          top: 9,
+                          left: linked != null ? 26 : 8,
                           child: Icon(Icons.account_balance_wallet, size: 16, color: AppTheme.text.withAlpha(205)),
                         ),
-
                       if (isThisOneActive && !widget.isDragging)
                         Positioned(
-                          top: 8,
-                          right: 8,
+                          top: 9,
+                          right: 9,
                           child: PanelsButtons(tix: widget.tix, tixController: _controller, linkedWatcher: linked, onAction: () {}),
                         ),
                     ],

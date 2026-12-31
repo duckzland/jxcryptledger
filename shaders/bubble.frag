@@ -15,6 +15,15 @@ out vec4 fragColor;
 const float GLOW = 0.45;
 const vec3 CELL_COLOR = vec3(1.0, 0.95, 0.7);
 
+const float LIGHT_STRENGTH = 0.8;
+const float BORDER_CONTRAST = 0.26;
+const float BLEED_LIGHT_BOOST = 0.065;
+const float BOTTOM_RIGHT_RATIO = 0.68;
+const float BLEED_DISTANCE = 8.0;
+
+const float COLOR_RICHNESS = 1.8;
+const float WHITENESS = 0.06;
+
 float hash21(vec2 p) {
     p = mod(p, 64.0);
     vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
@@ -22,12 +31,20 @@ float hash21(vec2 p) {
     return fract((p3.x + p3.y) * p3.z);
 }
 
-float smin(float a, float b, float k) {
-    float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
-    return mix(b, a, h) - k * h * (1.0 - h);
+float getLuma(vec3 c) {
+    return dot(c, vec3(0.2126, 0.7152, 0.0722));
 }
 
-void evalBubble(vec2 px, vec4 b, inout float dGreen, inout float dRed, inout vec3 fillOut, inout float hasFill) {
+void evalBubble(
+    vec2 px,
+    vec4 b,
+    inout float dGreen,
+    inout vec2 nGreen,
+    inout float dRed,
+    inout vec2 nRed,
+    inout vec3 fillOut,
+    inout float hasFill
+) {
     float meta = b.w;
     if (meta == 0.0) return;
 
@@ -69,7 +86,9 @@ void evalBubble(vec2 px, vec4 b, inout float dGreen, inout float dRed, inout vec
     float cullR = r + 8.0;
     if (distSq > cullR * cullR) return;
 
-    float d = sqrt(distSq) - r;
+    float dist = sqrt(distSq);
+    float d = dist - r;
+    vec2 dir = dist > 0.0001 ? (local / dist) : vec2(0.0, -1.0);
 
     float age = mod(u_time - flipTime + 300.0, 300.0);
     if (flipTime > 0.0 && age >= 0.0 && age < 0.80 && d < 0.0) {
@@ -117,9 +136,15 @@ void evalBubble(vec2 px, vec4 b, inout float dGreen, inout float dRed, inout vec
     }
 
     if (isPos) {
-        dGreen = smin(dGreen, d, 5.5);
+        if (d < dGreen) {
+            dGreen = d;
+            nGreen = dir;
+        }
     } else {
-        dRed = smin(dRed, d, 5.5);
+        if (d < dRed) {
+            dRed = d;
+            nRed = dir;
+        }
     }
 }
 
@@ -127,14 +152,16 @@ void main() {
     vec2 px = FlutterFragCoord().xy;
 
     float dGreen = 10000.0;
+    vec2 nGreen = vec2(0.0, -1.0);
     float dRed = 10000.0;
+    vec2 nRed = vec2(0.0, -1.0);
     vec3 fillOut = vec3(0.0);
     float hasFill = 0.0;
 
     int count = int(u_count);
     for (int i = 0; i < 40; i++) {
         if (i >= count) break;
-        evalBubble(px, u_b[i], dGreen, dRed, fillOut, hasFill);
+        evalBubble(px, u_b[i], dGreen, nGreen, dRed, nRed, fillOut, hasFill);
     }
 
     float d = min(dGreen, dRed);
@@ -144,6 +171,8 @@ void main() {
     }
 
     bool isGreen = dGreen < dRed;
+    vec2 normal = isGreen ? nGreen : nRed;
+
     vec3 pureFill = isGreen ? u_greenFill.rgb : u_redFill.rgb;
     vec3 baseFill = hasFill > 0.5 ? fillOut : pureFill;
     vec3 rimTint = pureFill * 1.45 + 0.12;
@@ -151,8 +180,37 @@ void main() {
     float rimFactor = smoothstep(-14.0, -2.0, d);
     vec3 fillCol = baseFill + rimTint * (rimFactor * rimFactor * rimFactor) * 0.22;
 
+    vec2 lightDir = normalize(vec2(-0.75, -0.66));
+    float tlFocus = pow(clamp(dot(normal, lightDir), 0.0, 1.0), 1.8);
+    float brFocus = pow(clamp(dot(normal, -lightDir), 0.0, 1.0), 1.8) * BOTTOM_RIGHT_RATIO;
+    float cornerFocus = max(tlFocus, brFocus) * LIGHT_STRENGTH;
+
+    float maxCh = max(max(pureFill.r, pureFill.g), pureFill.b);
+    vec3 bgHue = maxCh > 0.001 ? (pureFill / maxCh) : vec3(1.0);
+    vec3 vividHue = pow(bgHue, vec3(COLOR_RICHNESS));
+    vec3 highlightTint = mix(vividHue, vec3(1.0), WHITENESS);
+
+    float fillLuma = getLuma(pureFill);
+    float targetBorderLuma = min(fillLuma + BORDER_CONTRAST, 0.92);
+    vec3 pureBorderTint = mix(vividHue, vec3(1.0), min(WHITENESS + 0.08, 1.0));
+    float pureLuma = max(getLuma(pureBorderTint), 0.001);
+    vec3 scaledBorder = pureBorderTint * (targetBorderLuma / pureLuma);
+
+    float overflow = max(max(scaledBorder.r, max(scaledBorder.g, scaledBorder.b)) - 1.0, 0.0);
+    vec3 peakBorder = clamp(scaledBorder, 0.0, 1.0);
+    float remLuma = max(targetBorderLuma - getLuma(peakBorder), 0.0);
+    peakBorder = clamp(peakBorder + vec3(remLuma * 1.15) + overflow * 0.25, 0.0, 1.0);
+
+    vec3 litBorderRgb = mix(u_borderColor.rgb, peakBorder, clamp(cornerFocus, 0.0, 1.0));
+
     float borderBlend = smoothstep(-3.0, -1.0, d);
-    vec3 combined = mix(fillCol, u_borderColor.rgb, borderBlend);
+    vec3 combined = mix(fillCol, litBorderRgb, borderBlend);
+
+    float rimPxMask = smoothstep(-3.2, -1.0, d);
+    float bleedMask = smoothstep(-BLEED_DISTANCE - 2.0, -2.0, d);
+    float rimLift = rimPxMask * (BORDER_CONTRAST * 0.30) * cornerFocus;
+    float bleedLift = bleedMask * BLEED_LIGHT_BOOST * cornerFocus;
+    combined += highlightTint * (rimLift + bleedLift);
 
     float alpha = 1.0 - smoothstep(-1.0, 1.0, d);
     fragColor = vec4(combined * alpha, alpha);

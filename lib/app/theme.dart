@@ -68,25 +68,25 @@ class AppTheme {
   static const red = Color(0xFF641D1D);
   static const darkRed = Color(0xFF4A1212);
 
-  static const lightGreen = Color(0xFF1D7667);
+  static const lightGreen = Color(0xFF155E4B);
   static const green = Color(0xFF0F4F34);
   static const darkGreen = Color(0xFF0B3322);
 
-  static const lightBlue = Color(0xFF4C79AF);
-  static const blue = Color(0xFF2C5EA9);
-  static const darkBlue = Color(0xFF1E3F73);
+  static const lightBlue = Color(0xFF3A64A3);
+  static const blue = Color(0xFF1D4687);
+  static const darkBlue = Color(0xFF153263);
 
-  static const lightPurple = Color(0xFF9A84B8);
-  static const purple = Color(0xFF6A3FA0);
-  static const darkPurple = Color(0xFF4E3A73);
+  static const lightPurple = Color(0xFF7B57A8);
+  static const purple = Color(0xFF522D80);
+  static const darkPurple = Color(0xFF3B1F5E);
 
-  static const lightOrange = Color(0xFFB4794C);
-  static const orange = Color(0xFF915027);
-  static const darkOrange = Color(0xFF7A2F0F);
+  static const lightOrange = Color(0xFF9E5A2B);
+  static const orange = Color(0xFF7D3B14);
+  static const darkOrange = Color(0xFF5E260B);
 
-  static const lightYellow = Color(0xFFE6D46A);
-  static const yellow = Color(0xFF927F32);
-  static const darkYellow = Color(0xFF5C4A14);
+  static const lightYellow = Color(0xFFB59B38);
+  static const yellow = Color(0xFF6E5B18);
+  static const darkYellow = Color(0xFF4D3E0E);
 
   static const darkGrey = Color(0xFF1D1D1D);
 
