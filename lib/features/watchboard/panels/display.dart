@@ -149,7 +149,7 @@ class _PanelsDisplayState extends State<PanelsDisplay> {
         ? [
             WidgetsTextSelectable(
               fromText,
-              style: const TextStyle(height: 1.2, fontWeight: FontWeight.w500, fontSize: 12, color: AppTheme.textTransparent),
+              style: const TextStyle(height: 1.2, fontWeight: FontWeight.w400, fontSize: 12, color: AppTheme.textTransparent),
               selectable: !widget.isDragging,
             ),
             WidgetsNumbersFlow(
@@ -161,12 +161,12 @@ class _PanelsDisplayState extends State<PanelsDisplay> {
             ),
             WidgetsTextSelectable(
               "1 $sourceSymbol = $tr $targetSymbol",
-              style: const TextStyle(height: 1.4, fontSize: 11, fontWeight: FontWeight.w400, color: AppTheme.textTransparent),
+              style: const TextStyle(height: 1.3, fontSize: 12, fontWeight: FontWeight.w400, color: AppTheme.textTransparent),
               selectable: !widget.isDragging,
             ),
             WidgetsTextSelectable(
               "1 $targetSymbol = $rtr $sourceSymbol",
-              style: const TextStyle(height: 1.3, fontSize: 11, fontWeight: FontWeight.w400, color: AppTheme.textTransparent),
+              style: const TextStyle(height: 1.3, fontSize: 12, fontWeight: FontWeight.w400, color: AppTheme.textTransparent),
               selectable: !widget.isDragging,
             ),
           ]
