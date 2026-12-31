@@ -141,7 +141,6 @@ class _PanelsDisplayState extends State<PanelsDisplay> {
     final rtr = (tix.rate.sign == 0 ? CoreDecimal.zero : (CoreDecimal.one / tix.rate)).toStringFormatted(maxDecimals: tix.digit);
 
     final fromText = "${tix.srAmount.toStringFormatted()} $sourceSymbol to $targetSymbol";
-    final toText = "$tv $targetSymbol";
 
     final rate = _rate;
     _rate = tix.oldRate;
@@ -150,28 +149,24 @@ class _PanelsDisplayState extends State<PanelsDisplay> {
         ? [
             WidgetsTextSelectable(
               fromText,
-              style: fromText.length > 30
-                  ? const TextStyle(height: 1.2, fontWeight: FontWeight.w600, fontSize: 12)
-                  : const TextStyle(height: 1.2, fontWeight: FontWeight.w600, fontSize: 13),
+              style: const TextStyle(height: 1.2, fontWeight: FontWeight.w500, fontSize: 12, color: AppTheme.textTransparent),
               selectable: !widget.isDragging,
             ),
             WidgetsNumbersFlow(
               begin: rate != null ? pv : null,
               end: tv,
               suffix: " $targetSymbol",
-              style: toText.length > 30
-                  ? const TextStyle(height: 1.3, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()], fontSize: 22)
-                  : const TextStyle(height: 1.3, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()], fontSize: 25),
+              style: const TextStyle(height: 1.3, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()], fontSize: 23),
               selectable: !widget.isDragging,
             ),
             WidgetsTextSelectable(
               "1 $sourceSymbol = $tr $targetSymbol",
-              style: const TextStyle(height: 1.3, fontSize: 12, fontWeight: FontWeight.w400),
+              style: const TextStyle(height: 1.4, fontSize: 11, fontWeight: FontWeight.w400, color: AppTheme.textTransparent),
               selectable: !widget.isDragging,
             ),
             WidgetsTextSelectable(
               "1 $targetSymbol = $rtr $sourceSymbol",
-              style: const TextStyle(height: 1.3, fontSize: 12, fontWeight: FontWeight.w400),
+              style: const TextStyle(height: 1.3, fontSize: 11, fontWeight: FontWeight.w400, color: AppTheme.textTransparent),
               selectable: !widget.isDragging,
             ),
           ]

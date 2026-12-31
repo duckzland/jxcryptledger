@@ -23,14 +23,15 @@ class PanelsButtons extends StatelessWidget with MixinsActionable {
     final wix = linkedWatcher;
 
     return Wrap(
-      spacing: 4,
+      spacing: 2,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         WidgetsDialogsShowForm(
           icon: Icons.add_alarm,
           initialState: WidgetsButtonActionState.action,
           padding: const EdgeInsets.only(left: 4, right: 4, top: 2, bottom: 2),
-          iconSize: 16,
+          iconSize: 14,
+          radius: 4,
           minimumSize: const Size(34, 34),
           tooltip: wix == null ? "Add new rate notification" : "Edit linked rate notification",
           filledMode: true,
@@ -64,7 +65,8 @@ class PanelsButtons extends StatelessWidget with MixinsActionable {
           tooltip: "Edit this watchboard",
           initialState: WidgetsButtonActionState.normal,
           padding: const EdgeInsets.only(left: 4, right: 4, top: 2, bottom: 2),
-          iconSize: 16,
+          iconSize: 14,
+          radius: 4,
           minimumSize: const Size(34, 34),
           buildForm: (dialogContext) {
             return PanelsForm(
@@ -87,7 +89,8 @@ class PanelsButtons extends StatelessWidget with MixinsActionable {
           initialState: WidgetsButtonActionState.error,
           tooltip: "Delete this watchboard",
           padding: const EdgeInsets.only(left: 4, right: 4, top: 2, bottom: 2),
-          iconSize: 18,
+          iconSize: 14,
+          radius: 4,
           minimumSize: const Size(34, 34),
           dialogTitle: "Delete Watchboard",
           dialogMessage: "This will delete this watchboard.\nThis action cannot be undone.",

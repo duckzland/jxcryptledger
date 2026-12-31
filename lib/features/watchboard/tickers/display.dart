@@ -63,13 +63,13 @@ class _TickersDisplayState extends State<TickersDisplay> {
                   tix.getTitle(),
                   softWrap: false,
                   overflow: TextOverflow.visible,
-                  style: const TextStyle(fontSize: 10, height: 1.3, fontWeight: FontWeight.w400),
+                  style: const TextStyle(fontSize: 10, height: 1.3, fontWeight: FontWeight.w400, color: AppTheme.textTransparent),
                   selectable: !widget.isDragging,
                 ),
                 WidgetsNumbersFlow(
                   begin: currentValue != null ? oldContent : null,
                   end: tix.formatValue(_currentValue ?? ""),
-                  style: const TextStyle(fontSize: 18, height: 1.2, fontWeight: FontWeight.w600),
+                  style: const TextStyle(fontSize: 16, height: 1.2, fontWeight: FontWeight.w700),
                   selectable: !widget.isDragging,
                 ),
               ]

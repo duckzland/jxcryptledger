@@ -44,6 +44,7 @@ class AppTheme {
   static const textMuted = Color(0xB3BEBEBE);
   static const textInactive = Color(0x72DDDDDD);
   static const textHalfInactive = Color(0x99DDDDDD);
+  static const textTransparent = Color(0xCCEEEEEE);
 
   static const appBarBg = Color(0xFF060A10);
   static const appBarTitleBg = Color(0xFF0D1421);
