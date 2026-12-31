@@ -206,7 +206,7 @@ class _BubblesDisplayState extends State<BubblesDisplay> {
       TextStyle(color: AppTheme.text, fontSize: slot.symbolFontSize, fontWeight: FontWeight.w600, height: 1);
 
   TextStyle _percentStyle(BubblesModel slot) => TextStyle(
-    color: AppTheme.text,
+    color: AppTheme.textTransparent,
     fontSize: slot.percentFontSize,
     fontWeight: FontWeight.w400,
     fontFeatures: const [FontFeature.tabularFigures()],

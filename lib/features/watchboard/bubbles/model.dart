@@ -41,7 +41,7 @@ class BubblesModel {
         drift = (radius * 0.075).clamp(2.5, 7.0),
         showPercentage = radius > 30.0,
         symbolFontSize = (radius * 0.36).clamp(8.0, 50.0),
-        percentFontSize = (radius * 0.28).clamp(8.0, 16.0),
+        percentFontSize = (radius * 0.28).clamp(8.0, 14.0),
         sign = 1.0,
         flipTime = -10.0,
         safeFlip = 1.0;

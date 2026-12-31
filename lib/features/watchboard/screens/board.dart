@@ -357,7 +357,6 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
 
     final nowEmpty = txs.isEmpty;
     if (oldEmpty != nowEmpty) {
-      // AppLayout.refreshBar?.call();
       setState(() {});
     }
   }

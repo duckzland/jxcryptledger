@@ -7,6 +7,7 @@ import '../../../../mixins/action_bar.dart';
 import '../../../app/theme.dart';
 import '../../../core/scrollto.dart';
 import '../../../mixins/state.dart';
+import '../../../widgets/panel.dart';
 import '../../../widgets/separator.dart';
 import '../../../widgets/text/selectable.dart';
 import '../markets/controller.dart';
@@ -74,64 +75,66 @@ class _WatchboardScreensDominanceState extends State<WatchboardScreensDominance>
       padding: const EdgeInsets.only(left: 16, right: 16, bottom: 12, top: 12),
       spacing: 10,
       children: [
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final double baseGap = 10.0;
-            final double barHeight = 36.0;
+        WidgetsPanel(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final double baseGap = 10.0;
+              final double barHeight = 36.0;
 
-            return ListView.builder(
-              controller: scrollUtil.controller,
-              padding: EdgeInsets.zero,
-              itemExtent: barHeight + baseGap,
-              itemCount: txs.length,
-              itemBuilder: (context, index) {
-                final tx = txs[index];
+              return ListView.builder(
+                controller: scrollUtil.controller,
+                padding: EdgeInsets.zero,
+                itemExtent: barHeight + baseGap,
+                itemCount: txs.length,
+                itemBuilder: (context, index) {
+                  final tx = txs[index];
 
-                final CoreDecimal percent1h = tx.percent1h ?? CoreDecimal.zero;
-                final CoreDecimal rawDominance = tx.dominance ?? CoreDecimal.zero;
-                final double progressFraction = ((rawDominance.toDouble() / 100.0) + 0.01).clamp(0.01, 1.00);
+                  final CoreDecimal percent1h = tx.percent1h ?? CoreDecimal.zero;
+                  final CoreDecimal rawDominance = tx.dominance ?? CoreDecimal.zero;
+                  final double progressFraction = ((rawDominance.toDouble() / 100.0) + 0.01).clamp(0.01, 1.00);
 
-                return Padding(
-                  padding: EdgeInsets.only(bottom: baseGap, right: 8),
-                  child: Row(
-                    spacing: 16,
-                    children: [
-                      SizedBox(
-                        width: 80.0,
-                        child: WidgetsTextSelectable(
-                          tx.symbol.toUpperCase(),
-                          maxLines: 1,
-                          overflow: TextOverflow.clip,
-                          textAlign: TextAlign.right,
-                          style: TextStyle(color: AppTheme.text, fontSize: 12, fontWeight: FontWeight.bold),
+                  return Padding(
+                    padding: EdgeInsets.only(bottom: baseGap, right: 8),
+                    child: Row(
+                      spacing: 16,
+                      children: [
+                        SizedBox(
+                          width: 80.0,
+                          child: WidgetsTextSelectable(
+                            tx.symbol.toUpperCase(),
+                            maxLines: 1,
+                            overflow: TextOverflow.clip,
+                            textAlign: TextAlign.right,
+                            style: TextStyle(color: AppTheme.text, fontSize: 12, fontWeight: FontWeight.bold),
+                          ),
                         ),
-                      ),
 
-                      Expanded(
-                        child: LinearProgressIndicator(
-                          minHeight: barHeight,
-                          value: progressFraction,
-                          valueColor: AlwaysStoppedAnimation<Color>(percent1h >= CoreDecimal.zero ? AppTheme.green : AppTheme.red),
-                          backgroundColor: AppTheme.inputBg,
-                          borderRadius: AppTheme.borderRadius,
+                        Expanded(
+                          child: LinearProgressIndicator(
+                            minHeight: barHeight,
+                            value: progressFraction,
+                            valueColor: AlwaysStoppedAnimation<Color>(percent1h >= CoreDecimal.zero ? AppTheme.green : AppTheme.red),
+                            backgroundColor: AppTheme.inputBg,
+                            borderRadius: AppTheme.borderRadius,
+                          ),
                         ),
-                      ),
 
-                      SizedBox(
-                        width: 40.0,
-                        child: WidgetsTextSelectable(
-                          tx.dominanceText,
-                          maxLines: 1,
-                          textAlign: TextAlign.left,
-                          style: TextStyle(color: AppTheme.textMuted, fontSize: 13, fontWeight: FontWeight.w500),
+                        SizedBox(
+                          width: 40.0,
+                          child: WidgetsTextSelectable(
+                            tx.dominanceText,
+                            maxLines: 1,
+                            textAlign: TextAlign.left,
+                            style: TextStyle(color: AppTheme.textMuted, fontSize: 13, fontWeight: FontWeight.w500),
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            );
-          },
+                      ],
+                    ),
+                  );
+                },
+              );
+            },
+          ),
         ),
       ],
     );
