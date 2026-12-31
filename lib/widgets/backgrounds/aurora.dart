@@ -27,22 +27,16 @@ class WidgetsBackgroundsAurora extends StatefulWidget {
 }
 
 class _WidgetsBackgroundsAuroraState extends State<WidgetsBackgroundsAurora> {
+  late ui.FragmentShader _shader;
+
   final ValueNotifier<double> _timeNotifier = ValueNotifier<double>(0.0);
   final Stopwatch _stopwatch = Stopwatch();
   Timer? _timer;
-  ui.FragmentShader? _shader;
 
   @override
   void initState() {
     super.initState();
-    _shader = AppShaders.get(
-      'shaders/aurora.frag',
-      onLoaded: (p) {
-        if (mounted && _shader == null) {
-          setState(() => _shader = p.fragmentShader());
-        }
-      },
-    )?.fragmentShader();
+    _shader = AppShaders.get('shaders/aurora.frag');
 
     if (widget.animate) {
       _startTicker();
@@ -80,7 +74,7 @@ class _WidgetsBackgroundsAuroraState extends State<WidgetsBackgroundsAurora> {
   void dispose() {
     _stopTicker();
     _timeNotifier.dispose();
-    _shader?.dispose();
+    _shader.dispose();
     super.dispose();
   }
 
@@ -93,20 +87,19 @@ class _WidgetsBackgroundsAuroraState extends State<WidgetsBackgroundsAurora> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (shader != null)
-            Positioned.fill(
-              child: RepaintBoundary(
-                child: CustomPaint(
-                  size: Size.infinite,
-                  painter: _AuroraGridPainter(
-                    shader: shader,
-                    timeNotifier: _timeNotifier,
-                    bgColor: widget.backgroundColor,
-                    gridColor: widget.gridColor,
-                  ),
+          Positioned.fill(
+            child: RepaintBoundary(
+              child: CustomPaint(
+                size: Size.infinite,
+                painter: _AuroraGridPainter(
+                  shader: shader,
+                  timeNotifier: _timeNotifier,
+                  bgColor: widget.backgroundColor,
+                  gridColor: widget.gridColor,
                 ),
               ),
             ),
+          ),
           SafeArea(child: widget.child),
         ],
       ),

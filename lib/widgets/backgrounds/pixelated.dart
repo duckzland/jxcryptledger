@@ -27,21 +27,14 @@ class WidgetsBackgroundsPixelated extends StatefulWidget {
 }
 
 class _WidgetsBackgroundsPixelatedState extends State<WidgetsBackgroundsPixelated> {
+  late ui.FragmentShader _shader;
+
   Color? _previousColor;
-  ui.FragmentShader? _shader;
 
   @override
   void initState() {
     super.initState();
-
-    _shader = AppShaders.get(
-      'shaders/pixelated.frag',
-      onLoaded: (p) {
-        if (mounted && _shader == null) {
-          setState(() => _shader = p.fragmentShader());
-        }
-      },
-    )?.fragmentShader();
+    _shader = AppShaders.get('shaders/pixelated.frag');
   }
 
   @override
@@ -54,15 +47,12 @@ class _WidgetsBackgroundsPixelatedState extends State<WidgetsBackgroundsPixelate
 
   @override
   void dispose() {
-    _shader?.dispose();
-    _shader = null;
+    _shader.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_shader == null) return widget.child;
-
     final shader = _shader;
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final previousColor = _previousColor;
@@ -70,7 +60,7 @@ class _WidgetsBackgroundsPixelatedState extends State<WidgetsBackgroundsPixelate
     if (previousColor == null) {
       return CustomPaint(
         painter: _WidgetsBackgroundsPixelatedPainter(
-          shader: shader!,
+          shader: shader,
           sizeScale: dpr,
           radius: widget.radius,
           progress: 1.0,
@@ -96,7 +86,7 @@ class _WidgetsBackgroundsPixelatedState extends State<WidgetsBackgroundsPixelate
       builder: (context, progress, child) {
         return CustomPaint(
           painter: _WidgetsBackgroundsPixelatedPainter(
-            shader: shader!,
+            shader: shader,
             sizeScale: dpr,
             radius: widget.radius,
             progress: progress,

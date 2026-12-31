@@ -208,7 +208,7 @@ class WidgetsTable extends StatelessWidget {
           cell: (i) => headers.length > i
               ? _buildCell(
                   label: headers[i].label,
-                  onSort: () => headers[i].onSort?.call(i, sortColumnIndex != i || !sortAscending),
+                  onSort: headers[i].onSort != null ? () => headers[i].onSort?.call(i, sortColumnIndex != i || !sortAscending) : null,
                   sorted: i == sortColumnIndex,
                   ascending: sortAscending,
                   height: AppTheme.tableHeadingRowHeight,

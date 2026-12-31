@@ -26,27 +26,19 @@ class WidgetsPanel extends StatefulWidget {
 }
 
 class _WidgetsPanelState extends State<WidgetsPanel> {
-  ui.FragmentShader? _shader;
+  late ui.FragmentShader _shader;
 
   @override
   void initState() {
     super.initState();
     if (widget.frosted) {
-      _shader = AppShaders.get(
-        'shaders/frosted.frag',
-        onLoaded: (p) {
-          if (mounted && _shader == null) {
-            setState(() => _shader = p.fragmentShader());
-          }
-        },
-      )?.fragmentShader();
+      _shader = AppShaders.get('shaders/frosted.frag');
     }
   }
 
   @override
   void dispose() {
-    _shader?.dispose();
-    _shader = null;
+    _shader.dispose();
     super.dispose();
   }
 
@@ -70,16 +62,13 @@ class _WidgetsPanelState extends State<WidgetsPanel> {
       );
     }
 
-    final shader = _shader;
-    if (shader == null) {
-      return Padding(padding: widget.padding, child: widget.child);
-    }
-
-    final tint = baseBg.a < 0.95 ? baseBg : baseBg.withValues(alpha: 0.90);
-
     return RepaintBoundary(
       child: CustomPaint(
-        painter: _FrostedPanelPainter(shader: shader, tintColor: tint, borderColor: baseBorder),
+        painter: _FrostedPanelPainter(
+          shader: _shader,
+          tintColor: baseBg.a < 0.95 ? baseBg : baseBg.withValues(alpha: 0.90),
+          borderColor: baseBorder,
+        ),
         child: Padding(padding: widget.padding, child: widget.child),
       ),
     );

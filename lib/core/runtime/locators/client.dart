@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/root.dart';
+import '../../../app/shaders.dart';
 import '../../../features/archives/controller.dart';
 import '../../../features/archives/repository.dart';
 import '../../../features/rates/repository.dart';
@@ -81,6 +82,7 @@ Future<void> init() async {
   CoreLocator.get.registerLazySingleton<CoreRuntimeClient>(() => CoreRuntimeClient());
 
   await CoreLocator.get<CoreRuntimeClient>().init();
+  await AppShaders.init();
 
   runApp(AppRoot());
 }

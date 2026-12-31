@@ -43,9 +43,10 @@ class _BubblesDisplayState extends State<BubblesDisplay> {
   final ValueNotifier<Set<int>> _animatingNotifier = ValueNotifier<Set<int>>(<int>{});
   final Map<int, Timer> _timers = <int, Timer>{};
 
+  late ui.FragmentShader _shader;
+
   TextStyle? _lastBaseTextStyle;
   TextScaler? _lastTextScaler;
-  ui.FragmentShader? _shader;
   double _lastDpr = 0.0;
 
   @override
@@ -54,23 +55,8 @@ class _BubblesDisplayState extends State<BubblesDisplay> {
 
     _symbolAtlas = BubblesAtlas(onUpdated: _onAtlasUpdated);
     _percentAtlas = BubblesAtlas(onUpdated: _onAtlasUpdated);
-
-    final prog = AppShaders.get(
-      'shaders/bubble.frag',
-      onLoaded: (p) {
-        if (mounted && _shader == null) {
-          final s = p.fragmentShader();
-          _setColors(s);
-          setState(() => _shader = s);
-        }
-      },
-    );
-
-    if (prog != null) {
-      final s = prog.fragmentShader();
-      _setColors(s);
-      _shader = s;
-    }
+    _shader = AppShaders.get('shaders/bubble.frag');
+    _setColors(_shader);
   }
 
   @override
@@ -108,8 +94,8 @@ class _BubblesDisplayState extends State<BubblesDisplay> {
     _symbolAtlas.dispose();
     _percentAtlas.dispose();
     _animatingNotifier.dispose();
-    _shader?.dispose();
-    _shader = null;
+    _shader.dispose();
+
     super.dispose();
   }
 

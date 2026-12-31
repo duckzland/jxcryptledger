@@ -1,33 +1,43 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/painting.dart';
+
 class AppShaders {
   AppShaders._();
 
   static final Map<String, ui.FragmentProgram> _programs = {};
-  static final Map<String, Future<ui.FragmentProgram>> _pending = {};
 
-  static ui.FragmentProgram? get(String asset, {void Function(ui.FragmentProgram program)? onLoaded}) {
-    final cached = _programs[asset];
-    if (cached != null) return cached;
+  static const List<String> _assets = ['shaders/frosted.frag', 'shaders/pixelated.frag', 'shaders/aurora.frag', 'shaders/bubble.frag'];
 
-    final future = load(asset);
-    if (onLoaded != null) {
-      future.then(onLoaded);
-    }
-    return null;
+  static Future<void> init() async {
+    await Future.wait(_assets.map(_load));
   }
 
-  static Future<ui.FragmentProgram> load(String asset) {
-    final cached = _programs[asset];
-    if (cached != null) return Future.value(cached);
+  static Future<void> _load(String asset) async {
+    if (_programs.containsKey(asset)) return;
 
-    return _pending[asset] ??= ui.FragmentProgram.fromAsset(asset).then((program) {
-      _programs[asset] = program;
-      _pending.remove(asset);
-      return program;
-    });
+    final program = await ui.FragmentProgram.fromAsset(asset);
+    _programs[asset] = program;
+
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    final shader = program.fragmentShader();
+
+    canvas.drawRect(const Rect.fromLTWH(0, 0, 1, 1), Paint()..shader = shader);
+
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(1, 1);
+
+    image.dispose();
+    picture.dispose();
+    shader.dispose();
   }
 
-  static Future<void> init() =>
-      Future.wait([load('shaders/frosted.frag'), load('shaders/pixelated.frag'), load('shaders/aurora.frag'), load('shaders/bubble.frag')]);
+  static ui.FragmentProgram program(String asset) {
+    final program = _programs[asset];
+    assert(program != null, 'Shader "$asset" not initialized. Await AppShaders.init() in main().');
+    return program!;
+  }
+
+  static ui.FragmentShader get(String asset) => program(asset).fragmentShader();
 }
