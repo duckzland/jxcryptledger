@@ -268,10 +268,10 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
     return WidgetsVirtualizedGrid(
       controller: scrollUtil.controller,
       padding: const EdgeInsets.only(bottom: 12),
-      minCrossAxisExtent: 320,
+      minCrossAxisExtent: 322,
       itemHeight: 103,
       mainAxisSpacing: 14,
-      crossAxisSpacing: 14,
+      crossAxisSpacing: 12,
       dragEnabled: _enableDrag,
       itemCount: txs.length,
       itemBuilder: _panelItemBuilder,
@@ -283,7 +283,7 @@ class _WatchboardScreensBoardState extends State<WatchboardScreensBoard> with Mi
   Widget _buildTickers() {
     return LayoutBuilder(
       builder: (context, constraints) {
-        const baseWidth = 140.0;
+        const baseWidth = 142.0;
         const spacing = 10.0;
         const itemHeight = 45.0;
 
