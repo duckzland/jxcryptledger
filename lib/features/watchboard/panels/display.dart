@@ -147,24 +147,24 @@ class _PanelsDisplayState extends State<PanelsDisplay> {
         ? [
             WidgetsTextSelectable(
               fromText,
-              style: const TextStyle(height: 1.2, fontWeight: FontWeight.w400, fontSize: 12, color: AppTheme.textTransparent),
+              style: const TextStyle(height: 1.2, fontSize: 12, fontWeight: FontWeight.w400, color: AppTheme.textTransparent),
               selectable: !widget.isDragging,
             ),
             WidgetsNumbersFlow(
               begin: rate != null ? pv : null,
               end: tv,
               suffix: " $targetSymbol",
-              style: const TextStyle(height: 1.3, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()], fontSize: 23),
+              style: const TextStyle(height: 1.3, fontSize: 23, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()]),
               selectable: !widget.isDragging,
             ),
             WidgetsTextSelectable(
               "1 $sourceSymbol = $tr $targetSymbol",
-              style: const TextStyle(height: 1.3, fontSize: 12, fontWeight: FontWeight.w400, color: AppTheme.textTransparent),
+              style: const TextStyle(height: 1.2, fontSize: 12, fontWeight: FontWeight.w400, color: AppTheme.textTransparent),
               selectable: !widget.isDragging,
             ),
             WidgetsTextSelectable(
               "1 $targetSymbol = $rtr $sourceSymbol",
-              style: const TextStyle(height: 1.3, fontSize: 12, fontWeight: FontWeight.w400, color: AppTheme.textTransparent),
+              style: const TextStyle(height: 1.2, fontSize: 12, fontWeight: FontWeight.w400, color: AppTheme.textTransparent),
               selectable: !widget.isDragging,
             ),
           ]
