@@ -272,9 +272,9 @@ class _BubblesDisplayState extends State<BubblesDisplay> {
       ..setFloat(10, AppTheme.red.g)
       ..setFloat(11, AppTheme.red.b)
       ..setFloat(12, AppTheme.red.a)
-      ..setFloat(13, AppTheme.background.r)
-      ..setFloat(14, AppTheme.background.g)
-      ..setFloat(15, AppTheme.background.b)
-      ..setFloat(16, AppTheme.background.a);
+      ..setFloat(13, AppTheme.separator.r)
+      ..setFloat(14, AppTheme.separator.g)
+      ..setFloat(15, AppTheme.separator.b)
+      ..setFloat(16, AppTheme.separator.a);
   }
 }
