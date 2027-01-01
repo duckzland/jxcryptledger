@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/constants.dart';
 import '../../app/router.dart';
-import '../../app/shaders.dart';
 import '../../app/theme.dart';
 import '../../core/mode.dart';
 import '../../core/locator.dart';
@@ -49,8 +48,6 @@ class _SystemUnlockPageState extends State<SystemUnlockPage> with IpcMixinsBroad
     _confirm.addListener(_updateState);
     controller.init();
     broadcasterListen();
-
-    AppShaders.init();
   }
 
   @override
