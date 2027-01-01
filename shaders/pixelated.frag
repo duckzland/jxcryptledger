@@ -26,6 +26,7 @@ const float BLEED_DISTANCE = 8.0;
 
 const float COLOR_RICHNESS = 1.8;
 const float WHITENESS = 0.06;
+const float BASE_BORDER_STRENGTH = 0.45;
 
 float hash21(vec2 p) {
     p = mod(p, 64.0);
@@ -122,13 +123,19 @@ void main() {
     }
 
     float maxCh = max(max(fillCol.r, fillCol.g), fillCol.b);
+    float minCh = min(min(fillCol.r, fillCol.g), fillCol.b);
+    float bgSaturation = maxCh > 0.001 ? (maxCh - minCh) / maxCh : 0.0;
+
     vec3 bgHue = maxCh > 0.001 ? (fillCol.rgb / maxCh) : vec3(1.0);
     vec3 vividHue = pow(bgHue, vec3(COLOR_RICHNESS));
     vec3 highlightTint = mix(vividHue, vec3(1.0), WHITENESS);
 
     vec2 normPos = localPx / panelSize;
-    float tlFocus = pow(clamp(1.0 - length(normPos * vec2(1.1, 1.35)), 0.0, 1.0), CORNER_SPREAD);
-    float brFocus = pow(clamp(1.0 - length((1.0 - normPos) * vec2(1.1, 1.35)), 0.0, 1.0), CORNER_SPREAD) * BOTTOM_RIGHT_RATIO;
+    float xScale = mix(1.55, 0.65, smoothstep(160.0, 320.0, panelSize.x));
+    vec2 focusScale = vec2(xScale, 1.35);
+
+    float tlFocus = pow(clamp(1.0 - length(normPos * focusScale), 0.0, 1.0), CORNER_SPREAD);
+    float brFocus = pow(clamp(1.0 - length((1.0 - normPos) * focusScale), 0.0, 1.0), CORNER_SPREAD) * BOTTOM_RIGHT_RATIO;
     float cornerFocus = max(tlFocus, brFocus) * LIGHT_STRENGTH;
 
     float fillLuma = getLuma(fillCol.rgb);
@@ -143,7 +150,13 @@ void main() {
     float remLuma = max(targetBorderLuma - getLuma(peakBorder), 0.0);
     peakBorder = clamp(peakBorder + vec3(remLuma * 1.15) + overflow * 0.25, 0.0, 1.0);
 
-    vec3 litBorderRgb = mix(u_borderColor.rgb, peakBorder, clamp(cornerFocus, 0.0, 1.0));
+    float baseBorderLuma = getLuma(u_borderColor.rgb);
+    vec3 hueBorder = clamp(vividHue * (baseBorderLuma / max(getLuma(vividHue), 0.001)), 0.0, 1.0);
+    float tintStrength = mix(0.15, 0.72, bgSaturation);
+    vec3 rawTintedBase = mix(u_borderColor.rgb, hueBorder, tintStrength);
+    vec3 softBase = mix(fillCol.rgb, rawTintedBase, BASE_BORDER_STRENGTH);
+
+    vec3 litBorderRgb = mix(softBase, peakBorder, clamp(cornerFocus, 0.0, 1.0));
     vec4 litBorderColor = vec4(litBorderRgb, u_borderColor.a);
 
     float bw = max(u_borderWidth, 0.0);
